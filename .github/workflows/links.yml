@@ -26,6 +26,8 @@ jobs:
             --exclude-path dpcn/shared
             --exclude-path smai/node_modules
             --exclude-path smai/src
+            --exclude-path qmd/node_modules
+            --exclude-path qmd/src
             --exclude-path 404.html
             './**/*.html'
           fail: true
