@@ -10,7 +10,7 @@ Revision notes for Intro to Sociology (HS2.201), built with plain HTML, CSS and 
 |---|---|
 | `index.html` | Landing page with two choices, H1 and H2 |
 | `h1.html` | Midsem portion: Modules 1, 3, 4 and 5, Giddens chapters 1, 2 and 9, Grint chapter 3, and the midsem paper with its answer key |
-| `h2.html` | Endsem portion: Modules 6 to 9, written to be read top to bottom before the exam |
+| `h2.html` | Endsem portion: Modules 6 to 9, written to be read top to bottom before the exam, and the endsem paper with model answers |
 
 ## Endsem readings in H2
 
