@@ -40,7 +40,7 @@
 html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0; background:var(--bg); color:var(--fg);
-  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-family:"Atkinson Hyperlegible Next",system-ui,-apple-system,sans-serif;
   font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
 .wrap{display:grid; grid-template-columns:minmax(0,1fr)}
 @media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
@@ -131,7 +131,7 @@ figure.fig svg.plot{max-width:620px}
 figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
 .figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
 .figrow figure.fig{margin:0}
-svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot text{font-family:"Atkinson Hyperlegible Next",sans-serif}
 svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
 svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
 svg.plot .lb{font-size:12px; font-weight:600}
