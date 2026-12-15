@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (Google Analytics, property "Study Guides") -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <title>Query processing · DS 2026 prep · Data Systems</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -402,7 +409,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><strong>Code generation.</strong> The plan becomes code or a sequence of function calls.</li>
 <li><strong>Execution.</strong> The <em class="t">runtime database processor</em> runs the code and returns the result.</li>
 </ol>
-<p>The word "optimiser" overstates what happens. The number of possible plans grows very fast with the number of tables, so the optimiser looks for a plan that is much cheaper than the obvious one, not for the single best plan. L25 says this directly.</p>
+<p>The word "optimiser" overstates what happens. The number of possible plans grows very fast with the number of tables, so the optimiser settles for a plan that is much cheaper than the obvious one and does not search for the single best plan. L25 says this directly.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>The order is scan, parse, validate against the catalog, build a query tree, optimise, generate code, run.</li>
 <li>SQL says what. The optimiser decides how.</li>
@@ -465,7 +472,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <figcaption>L23, slide 9. The slide writes π<sub>PNO</sub> above PROJECT, meaning its project number column PNUMBER, and π<sub>SSN, NAME</sub> above EMPLOYEE, where the column needed is LNAME.</figcaption></figure>
 
 <h3>Step 5, group operations that one algorithm can do</h3>
-<p>The last step marks subtrees that a single algorithm can run in one pass. A selection and projection on each input followed by a join is one such group, called an SPJ (select, project, join) operation. Slide 10 splits the final tree into two: Tree 1 computes the ESSNs of people on Aquarius as a temporary result, and Tree 2 joins that with the selected employees.</p>
+<p>The last step marks subtrees that a single algorithm can run in one pass. A selection and projection on each input followed by a join is one such group, called an SPJ (select, project, join) operation. Slide 10 splits the final tree into two. Tree 1 computes the ESSNs of people on Aquarius as a temporary result, and Tree 2 joins that with the selected employees.</p>
 <figure class="slide"><img src="../../assets/slides/L23/p10.webp" alt="Slide: final execution, Tree 1 joins selected PROJECT with WORKS_ON into a temp result, Tree 2 joins the temp result with selected EMPLOYEE and projects LNAME" loading="lazy">
 <figcaption>L23, slide 10. Each shaded tree is one SPJ call. Slide 11 writes them as function calls with the input tables, the columns kept, the selection and the join columns as arguments.</figcaption></figure>
 
@@ -613,7 +620,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </div>
 
 <h3>Laws for duplicate elimination</h3>
-<p>The operator δ (delta) removes duplicates, turning a bag into a set. It costs a sort or a hash, so the optimiser likes to move it to where the data are small, or drop it when it is not needed.</p>
+<p>The operator δ (delta) removes duplicates, turning a bag into a set. It costs a sort or a hash, so the optimiser tries to move it to where the data are small, or drop it when it is not needed.</p>
 <ul>
 <li><math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>R</mi></mrow></math> if <math><mi>R</mi></math> has no duplicates. That is true when <math><mi>R</mi></math> has a key, is the output of a GROUP BY, or is the output of a set operation.</li>
 <li><math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>×</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>×</mo><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> and <math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. A pair of rows repeats only if one of its parts repeats.</li>
@@ -683,7 +690,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </table>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p><strong>Equality.</strong> If the <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> values are equally common, each value is held by <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> rows. This "equally common" assumption is called the <em class="t">uniformity assumption</em>, and histograms (<a href="#cost-based">5.6</a>) are used when it is badly wrong.</p>
-<p><strong>Inequality.</strong> 1/3 is a convention, not a derivation. A range query usually asks for a smaller part of the table than half, so a third is used.</p>
+<p><strong>Inequality.</strong> 1/3 is a convention and is not derived from anything. A range query usually asks for a smaller part of the table than half, so a third is used.</p>
 <p><strong>And.</strong> Multiplying assumes the conditions are independent, so knowing a row passes one tells you nothing about the other.</p>
 <p><strong>Or.</strong> ∨ means "or". <math><mrow><mn>1</mn><mo>−</mo><msub><mtext>sf</mtext><mn>1</mn></msub></mrow></math> is the fraction failing <math><msub><mi>c</mi><mn>1</mn></msub></math>. A row fails "<math><msub><mi>c</mi><mn>1</mn></msub></math> or <math><msub><mi>c</mi><mn>2</mn></msub></math>" only if it fails both, which is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mtext>sf</mtext><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mtext>sf</mtext><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> of the rows. One minus that is the fraction passing.</p>
 <p><strong>Example.</strong> <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>10,000</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>50</mn></mrow></math>.</p>
@@ -857,7 +864,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p class="oneline">Cost a plan by adding up the sizes of the results it has to build, and use histograms when values are not equally common.</p>
 
 <h3>What a plan costs</h3>
-<p>The true cost of a plan is the number of disk block reads and writes it causes. That depends on many things the slides list. Which equivalent logical expression is used, how big each intermediate result is, which algorithm implements each operator (one-pass or two-pass, <a href="../execution/#joins">3.6</a>), the order of the joins, and whether results are stored or passed straight on (<a href="#physical">5.8</a>).</p>
+<p>The true cost of a plan is the number of disk block reads and writes it causes. The slides list what that depends on. It depends on which equivalent logical expression is used, how big each intermediate result is, which algorithm implements each operator (one-pass or two-pass, <a href="../execution/#joins">3.6</a>), the order of the joins, and whether results are stored or passed straight on (<a href="#physical">5.8</a>).</p>
 <p>For comparing logical plans the course uses a simpler measure, stated on L25 slide 11.</p>
 <div class="card goal"><span class="tag">Reading the rule</span>
 <p><strong>Cost of a plan = the sum of the sizes (in rows) of its intermediate results.</strong></p>
@@ -888,7 +895,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>δ on top. <math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1000</mn><mi>/</mi><mn>2</mn><mo separator="true">,</mo><mo>…</mo><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>500</mn></mrow></math>. Final, not counted.</li>
 <li>Cost <math><mrow><mo>=</mo><mn>100</mn><mo>+</mo><mn>1000</mn><mo>=</mo><mn>1100</mn></mrow></math>.</li>
 </ol>
-<p>The right plan is cheaper. Pushing δ down looked like a good heuristic but it forced a separate δ over all of <math><mi>S</mi></math>, a 1000-row intermediate result. This is the point of the example. Heuristics usually help, and only a cost comparison is reliable.</p>
+<p>The right plan is cheaper. Pushing δ down looked like a good heuristic, but it forced a separate δ over all of <math><mi>S</mi></math>, which made a 1000-row intermediate result. The point of the example is that heuristics usually help, but only a cost comparison is reliable.</p>
 <p>The two plans also disagree about the final size (250 against 500), which shows how rough the δ estimate is. The cost rule ignores the final size, so the comparison is unaffected.</p>
 </div>
 
@@ -946,7 +953,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <section>
 <h2 id="join-order"><span class="num">5.7</span>Join order and dynamic programming</h2>
 <p class="slides">Lecture L25, slides 3 to 13</p>
-<p class="oneline">Try join orders smartly by building the best plan for every subset of tables from the best plans of smaller subsets.</p>
+<p class="oneline">Find a good join order by building the best plan for every subset of tables from the best plans of smaller subsets.</p>
 
 <h3>Logical plans and physical plans</h3>
 <p>A <em class="t">logical plan</em> is a tree of relational algebra operators. A <em class="t">physical plan</em> also says how each operator runs (which join algorithm, which index, whether to sort). One logical plan has many physical plans, and there are many equivalent logical plans, so the number of candidates is huge. The aim is to find one that is much cheaper than the starting plan, quickly. Spending more time searching than the query would take is pointless.</p>
@@ -969,7 +976,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <figure class="slide"><img src="../../assets/slides/L25/p09.webp" alt="Slide: left-deep tree ((R join S) join T) join U, bushy tree (R join S) join (T join U), right-deep tree U join (T join (S join R)), with the formula for the number of trees" loading="lazy">
 <figcaption>L25, slide 9. Left deep, bushy and right deep trees for four relations.</figcaption></figure>
 <ul>
-<li>A <em class="t">left-deep tree</em> has a base table as the right child of every join. The result so far is always joined with one new table. One-pass algorithms like this shape, because only one new table is probed at each step.</li>
+<li>A <em class="t">left-deep tree</em> has a base table as the right child of every join. The result so far is always joined with one new table. This shape suits one-pass algorithms, because only one new table is probed at each step.</li>
 <li>A <em class="t">right-deep tree</em> is the mirror image.</li>
 <li>A <em class="t">bushy tree</em> is any other shape, where both children of a join can be joins themselves.</li>
 </ul>
@@ -980,7 +987,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </div>
 
 <h3>Dynamic programming</h3>
-<p>Trying every tree is hopeless beyond a handful of tables. <em class="t">Dynamic programming</em> avoids it with one observation. The best way to join a set of tables, as part of a bigger plan, uses the best way to join each of its parts. So we fill a table with one entry for every subset of the relations, smallest subsets first.</p>
+<p>Trying every tree is hopeless beyond a handful of tables. <em class="t">Dynamic programming</em> avoids that because of one observation, which is that the best way to join a set of tables, as part of a bigger plan, uses the best way to join each of its parts. So we fill a table with one entry for every subset of the relations, smallest subsets first.</p>
 <p>Each entry stores the estimated size of the join of that subset, the least cost of computing it, and the expression that achieves that cost. With <math><mi>n</mi></math> relations there are <math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></math> subsets of size <math><mi>k</mi></math>, so <math><mrow><msup><mn>2</mn><mi>n</mi></msup><mo>−</mo><mn>1</mn></mrow></math> entries in all, far fewer than <math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo><mspace width="0.1667em"></mspace><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Find the best join order by dynamic programming</h4>
@@ -1171,7 +1178,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <ol class="steps">
 <li>Edges. Each of the 101 nodes has an edge to each of the other 100. <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>BP</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>101</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>10,100</mn></mrow></math>.</li>
 <li>Distinct values. Every node is a start and an end, so <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>BP</mtext><mo separator="true">,</mo><mtext>VFrom</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>BP</mtext><mo separator="true">,</mo><mtext>VTo</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>101</mn></mrow></math>.</li>
-<li>Selectivity of Cost &lt; <math><mi>c</mi></math>. The task says 10%, so use sf <math><mrow><mo>=</mo><mn>1</mn><mi>/</mi><mn>10</mn></mrow></math> here, not the default 1/3 of <a href="#estimation">5.5</a>. Given information always beats a default.</li>
+<li>Selectivity of Cost &lt; <math><mi>c</mi></math>. The task says 10%, so use sf <math><mrow><mo>=</mo><mn>1</mn><mi>/</mi><mn>10</mn></mrow></math> here, not the default 1/3 of <a href="#estimation">5.5</a>. A figure given in the question always replaces a default.</li>
 <li>Call the cheap edges <math><mrow><mi>E</mi><mo>=</mo><msub><mi>σ</mi><mrow><mtext>Cost</mtext><mo>&lt;</mo><mi>c</mi></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>BP</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>10,100</mn><mi>/</mi><mn>10</mn><mo>=</mo><mn>1010</mn></mrow></math>. Each node has exactly 10 cheap edges leaving it.</li>
 <li><math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo separator="true">,</mo><mtext>VFrom</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>101</mn></mrow></math> because every node keeps 10 cheap out-edges. <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo separator="true">,</mo><mtext>VTo</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is taken as 101, since 1010 random targets over 101 nodes miss almost none of them.</li>
 </ol>

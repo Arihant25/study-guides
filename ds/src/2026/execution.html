@@ -30,7 +30,7 @@
 <h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions</h2>
 <p class="slides">Lecture L11, slides 1 to 9</p>
 <p class="oneline">A big table can be cut into smaller pieces by rows, by columns or both, as long as nothing is lost and the original can be rebuilt.</p>
-<p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Page 3.9 uses this for distributed execution.</p>
+<p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Section 3.9 uses this for distributed execution.</p>
 
 <h3>The three correctness properties</h3>
 <p>Say a relation \(R\) is split into \(n\) fragments \(R_1, R_2, \dots, R_n\). The slides ask for three properties.</p>
@@ -45,7 +45,7 @@
 <div class="eq boxed">\[R_i = \sigma_{P_i}(R),\]\[R = R_1 \cup R_2 \cup \dots \cup R_n.\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>\(\sigma_{P_i}(R)\) is the selection from <a href="../basics/#algebra">B.5</a>, the rows of \(R\) that satisfy \(P_i\). The union \(\cup\) puts all fragments back together. For the split to be complete, every row must satisfy at least one \(P_i\). For it to be disjoint, no row may satisfy two of them.</p>
-<p><strong>Example.</strong> Employee(Eno, Name, Salary, Location) with \(P_1\) = "Location = Hyderabad" and \(P_2\) = "Location = Mumbai". If some employee is in Delhi, the split is not complete. Adding \(P_3\) = "Location not in (Hyderabad, Mumbai)" fixes it. The slides warn to "beware of attribute domain and skew". The predicates must cover the whole domain, and if 90% of rows satisfy one predicate the fragments will be very unequal.</p>
+<p><strong>Example.</strong> Employee(Eno, Name, Salary, Location) with \(P_1\) = "Location = Hyderabad" and \(P_2\) = "Location = Mumbai". If some employee is in Delhi, the split is not complete. Adding \(P_3\) = "Location not in (Hyderabad, Mumbai)" fixes it. The slides warn to "beware of attribute domain and skew". This means that the predicates must cover the whole domain, and that if 90% of rows satisfy one predicate the fragments will be very unequal.</p>
 </div>
 
 <h3>Vertical partitioning</h3>
@@ -63,7 +63,7 @@
 <div class="eq">\[S_i = \sigma_{P_i}(S),\]\[R_i = R \ltimes S_i = \pi_{R}(R \join S_i).\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>\(\ltimes\) is the <em class="t">semijoin</em>. \(R \ltimes S_i\) means "the rows of \(R\) that have at least one matching row in \(S_i\)", keeping only the columns of \(R\). It is a join followed by a projection back onto \(R\)'s attributes.</p>
-<p>The foreign key decides correctness. If every Employee has a non-null department number that exists in Department (referential integrity, <a href="../storage/#relations">1.1</a>), each employee matches exactly one department, so the fragments are complete and disjoint. An employee with a null department matches no \(S_i\) and is lost. That is why the slide says the split is only "potentially complete".</p>
+<p>Whether the split is correct depends on the foreign key. If every Employee has a non-null department number that exists in Department (referential integrity, <a href="../storage/#relations">1.1</a>), each employee matches exactly one department, so the fragments are complete and disjoint. An employee with a null department matches no \(S_i\) and is lost. That is why the slide says the split is only "potentially complete".</p>
 </div>
 
 <h3>Using partitions in a query</h3>
@@ -130,7 +130,7 @@
 <p>Smaller data means fewer blocks to read, and reading blocks is the main cost (<a href="../basics/#units">B.2</a>). The methods here are called <em class="t">lightweight</em> because they are cheap enough to decode while a query runs, unlike general-purpose compressors such as gzip. Each works best on a column of one type, which is one reason column stores (3.3) compress so well.</p>
 
 <h3>Run-length encoding (RLE)</h3>
-<p>A <em class="t">run</em> is a stretch of equal values next to each other. RLE stores each run once as (value, run length). The name says exactly that, encode the length of each run.</p>
+<p>A <em class="t">run</em> is a stretch of equal values next to each other. RLE stores each run once as (value, run length). The name describes the method, which is to encode the length of each run.</p>
 <div class="card ex"><span class="tag">Example (L11, slide 11)</span>
 <p>Uncompressed: C C C C C A A A A F F F F F B B B (17 values).</p>
 <ol class="steps">
@@ -141,7 +141,7 @@
 </ol>
 <p>A run can also store its start position, (value, start, length). That is redundant, but it lets a reader jump straight to any run, so the runs can be decoded in parallel. If lengths are stored in 2 bytes, a run longer than \(2^{16} - 1 = 65535\) must be split into two runs.</p>
 </div>
-<p>RLE only helps when equal values sit together, which is true for a sorted column or a column with few distinct values.</p>
+<p>RLE only helps when equal values sit together, which is true for a sorted or clustered column. A column with few distinct values gives long runs only if equal values are stored next to each other.</p>
 
 <h3>Dictionary encoding (DICT)</h3>
 <p>Build a <em class="t">dictionary</em> listing each distinct value once, and replace every value by its position in the dictionary. A dictionary of \(|D|\) entries needs codes of \(\lceil \log_2 |D| \rceil\) bits (<a href="../basics/#logs">B.1</a>).</p>
@@ -165,11 +165,11 @@
 <li>Compressed: reference 700, then 1 −2 2 0 −1 −2 0 1 1 0 3 2.</li>
 <li>The differences lie between −2 and 3, which is 6 possible values, so 3 bits each are enough instead of the 10 bits that 703 needs.</li>
 </ol>
-<p>The slide notes FOR "cannot handle trends very well". If the values climb steadily from 700 to 900, the differences from one reference grow large and the saving disappears.</p>
+<p>The slide notes FOR "cannot handle trends very well". If the values keep climbing from 700 to 900, the differences from one reference grow large and the saving disappears.</p>
 </div>
 
 <h3>Delta encoding (DELTA)</h3>
-<p>Store the first value, then each value's difference from the <em>previous</em> value. This follows a trend, so it suits sorted columns.</p>
+<p>Store the first value, then each value's difference from the <em>previous</em> value. Because each value is compared with its neighbour, the encoding follows a trend, so it suits sorted columns.</p>
 <div class="card ex"><span class="tag">Example (L11, slide 14)</span>
 <p>Uncompressed: 5 5 6 6 7 7 7 9 9 12 13 14 15 16 17 17 18.</p>
 <ol class="steps">
@@ -179,7 +179,7 @@
 <li>Compressed: 5 0 1 0 1 0 0 2 0 3 1 1 1 1 1 0 1, which matches the slide.</li>
 <li>Check by decoding. Start at 5 and add each delta in turn. 5, 5, 6, 6, 7, 7, 7, 9, 9, 12, 13, …, 18. Correct.</li>
 </ol>
-<p>The run of 1s in the middle is an RLE opportunity, so the methods can be stacked. <em class="t">Double delta</em> takes differences of the differences, which turns a straight-line trend into a run of zeros.</p>
+<p>The run of 1s in the middle could itself be run-length encoded, so the methods can be stacked. <em class="t">Double delta</em> takes differences of the differences, which turns a straight-line trend into a run of zeros.</p>
 </div>
 
 <h3>Patched frame of reference (PFOR)</h3>
@@ -196,7 +196,7 @@
 </ol>
 <p>The decoder first fills in every slot as base plus offset, then follows the chain of exception slots and overwrites them. Neither pass needs an if-statement per value, which is what the slide means by "branchless two-pass decoding".</p>
 </div>
-<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. The survey on slide 17 found that no single method wins on all data, so systems pick per column, often by cost estimates.</p>
+<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. The survey on slide 17 found that no single method wins on all data, so systems pick a method for each column, often by cost estimates.</p>
 
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>RLE stores (value, length) per run. It needs equal values next to each other.</li>
@@ -216,7 +216,7 @@
 <li>DELTA gives 40 0 0 1 0 4 0 0 0 1, which is 10 numbers, but all after the first are small (0 to 4, so 3 bits each).</li>
 <li>DELTA then RLE. Runs in the deltas: 40 once, 0 twice, 1 once, 0 once, 4 once, 0 three times, 1 once.</li>
 <li>Encoded: (40,1) (0,2) (1,1) (0,1) (4,1) (0,3) (1,1), which is 14 numbers. Worse than plain RLE here.</li>
-<li>Check by decoding the RLE: 40 40 40 41 41 45 45 45 45 46. Correct. Stacking methods only pays when the deltas form long runs, as in a steadily climbing column.</li>
+<li>Check by decoding the RLE: 40 40 40 41 41 45 45 45 45 46. Correct. Stacking methods only pays when the deltas form long runs, as in a column that climbs by the same step each time.</li>
 </ol></div></div>
 </div></details>
 <details class="q"><summary><span class="qt">Practice</span><span>A column of 1,000,000 values has 1000 distinct strings, each 20 bytes long. Estimate its size uncompressed and with dictionary encoding.</span><span class="chev">›</span></summary>
@@ -237,10 +237,10 @@
 <section>
 <h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet</h2>
 <p class="slides">Lecture L11, slides 19 to 48 (Singhal and Tauro, Databricks)</p>
-<p class="oneline">Store each column together when queries read a few columns of many rows.</p>
+<p class="oneline">Store the values of each column together when queries read a few columns of many rows.</p>
 
 <h3>Two kinds of workload</h3>
-<p>A <em class="t">transactional</em> workload (OLTP, online transaction processing) runs many small queries that read or change a few whole rows, such as "update the balance of account 42". Each must answer in milliseconds. An <em class="t">analytical</em> workload (OLAP, online analytical processing) runs fewer, larger queries that read a few columns of most rows, such as "total revenue per region this year". These mostly read and can take seconds.</p>
+<p>A <em class="t">transactional</em> workload (OLTP, online transaction processing) runs many small queries that read or change a few whole rows, such as "update the balance of account 42". Each must answer in milliseconds. An <em class="t">analytical</em> workload (OLAP, online analytical processing) runs fewer, larger queries that read a few columns of most rows, such as "total revenue per region this year". These queries mostly read data and may take seconds each.</p>
 
 <h3>Three layouts</h3>
 <table class="tbl">
@@ -249,7 +249,7 @@
 <tr><td>Column-based</td><td>A0 A1 A2 …, then B0 B1 B2 …, then C0 …</td><td>OLAP. Only the needed columns are read, and one column compresses well (3.2).</td><td>Inserts and updates touch one place per column. Rebuilding a full row means fetching from every column.</td></tr>
 <tr><td>Hybrid</td><td>Cut the rows into groups, then store each group column by column</td><td>Both, more or less. Used by Parquet and ORC.</td><td>A column group is shorter, so compression is a little worse.</td></tr>
 </table>
-<p>The hybrid layout is horizontal partitioning followed by vertical partitioning inside each piece, the hybrid split of 3.1. New data is appended as a new row group without rewriting the old ones.</p>
+<p>The hybrid layout is horizontal partitioning followed by vertical partitioning inside each piece, which is the hybrid split of 3.1. New data is appended as a new row group without rewriting the old ones.</p>
 
 <h3>The "problem of the day"</h3>
 <div class="card ex"><span class="tag">Example (L11, slide 22)</span>
@@ -308,7 +308,7 @@
 
 <h3>Parquet encodings</h3>
 <p><strong>Plain.</strong> Fixed-width values are written back to back. Variable-width values such as strings are <em class="t">length prefixed</em>. Each string is preceded by its length, as in 7 Bikaner 6 Jaipur 6 Jaipur 9 Jaisalmer.</p>
-<p><strong>Dictionary with RLE (RLE_DICTIONARY).</strong> Parquet writes a dictionary page first, then the data page of codes, run-length encoded and bit-packed. If the dictionary grows too big, it falls back to plain encoding.</p>
+<p><strong>Dictionary with RLE (RLE_DICTIONARY).</strong> Parquet writes a dictionary page first, then the data page of codes, run-length encoded and bit-packed. If the dictionary grows too big, Parquet falls back to plain encoding.</p>
 <div class="card ex"><span class="tag">Example (L11, slides 34 to 37)</span>
 <p>City column: Bikaner, Jaipur, Jaipur, Jaisalmer, Jodhpur, Jodhpur, Jodhpur, Bikaner.</p>
 <ol class="steps">
@@ -332,7 +332,7 @@
 </ol>
 </div>
 <p><strong>Delta length byte array.</strong> For strings, the lengths are delta encoded and the strings are concatenated with no separators. "Hello", "World", "Foobar", "ABCDEF" becomes the lengths 5, 5, 6, 6 (delta encoded) followed by HelloWorldFoobarABCDEF. The reader uses the lengths to cut the long string back into pieces.</p>
-<p>On top of the encodings, whole pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version. The last slides add practical questions about where to keep the files (how close to the data source, how well it scales, what it costs).</p>
+<p>On top of the encodings, whole pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version. The last slides also raise questions about where to keep the files (how close to the data source, how well it scales, what it costs).</p>
 
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>OLTP reads whole rows, so row stores suit it. OLAP reads a few columns of many rows, so column stores suit it.</li>
@@ -516,7 +516,7 @@
 <div class="eq boxed">\[\text{cost} = B(R) + T(R)\cdot c,\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>\(c\) is the cost of one index lookup plus fetching the matching rows of \(S\). For a B+-tree with 3 levels and one matching row, \(c = 3 + 1 = 4\). For a hash index, \(c\) is about 1.2 for the bucket plus 1 for the row.</p>
-<p><strong>Example.</strong> \(A\) is the key of \(S\), so each row of \(R\) matches at most one row of \(S\), and the B+-tree has 3 levels. Cost \(1000 + 10{,}000 \times 4 = 41{,}000\). This beats the row-wise loop by far but loses to the block loop with 52 buffers, because \(R\) has many rows. Index joins shine when the outer relation is small, for example after a selection has left only 50 rows.</p>
+<p><strong>Example.</strong> \(A\) is the key of \(S\), so each row of \(R\) matches at most one row of \(S\), and the B+-tree has 3 levels. Cost \(1000 + 10{,}000 \times 4 = 41{,}000\). This beats the row-wise loop by far but loses to the block loop with 52 buffers, because \(R\) has many rows. Index joins work best when the outer relation is small, for example after a selection has left only 50 rows.</p>
 </div>
 
 <h3>Sort-merge join</h3>
@@ -688,7 +688,7 @@
 <li>Full outer join: all three of these rows.</li>
 </ol>
 </div>
-<p>Joins on conditions other than equality use the same loops and simply test the condition on each pair. Joins of many relations are done two at a time, storing each intermediate result, and the order matters a great deal. Page 5 (<a href="../queries/#join-order">5.7</a>) chooses that order.</p>
+<p>Joins on conditions other than equality use the same loops and simply test the condition on each pair. Joins of many relations are done two at a time, storing each intermediate result, and the order can change the cost a great deal. Page 5 (<a href="../queries/#join-order">5.7</a>) chooses that order.</p>
 </section>
 
 <div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
@@ -758,14 +758,14 @@
 <h3>Co-partitioned parallel join</h3>
 <p>Apply the <em>same</em> hash or range function on \(A\) to both relations, giving \(R_1, \dots, R_k\) and \(S_1, \dots, S_k\). A row of \(R_i\) can only match rows of \(S_i\), since equal values land in the same piece. So</p>
 <div class="eq">\[R \join S = \bigcup_{i=1}^{k} \left(R_i \join S_i\right),\]</div>
-<p>and the \(k\) small joins can run on \(k\) machines at once. Relations are sometimes partitioned on purpose just to do this. This is the Grace hash join of 3.7 with sites in place of disk buckets.</p>
+<p>and the \(k\) small joins can run on \(k\) machines at once. Relations are sometimes partitioned on purpose just to do this. The method is the Grace hash join of 3.7, with sites in place of disk buckets.</p>
 
 <h3>Projection on fragments</h3>
 <ul>
 <li>If \(R\) is horizontally fragmented, project each fragment and take the union, \(\pi_L(R) = \bigcup_i \pi_L(R_i)\).</li>
 <li>If \(R\) is vertically fragmented and all attributes in \(L\) are in one fragment, the projection is done at that site alone.</li>
 <li>If the attributes are spread over several vertical fragments, those fragments must first be joined on the key.</li>
-<li>For hybrid fragments, both are needed, joins inside each horizontal piece and a union over the pieces.</li>
+<li>For hybrid fragments, both steps are needed. The vertical fragments are joined inside each horizontal piece, and the results are combined by a union over the pieces.</li>
 </ul>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>\(\sigma_c(R) = \bigcup_i \sigma_c(R_i)\). Range partitioning can skip fragments, random partitioning cannot.</li>
@@ -794,7 +794,7 @@
 <h2 id="buffer"><span class="num">3.10</span>The buffer pool</h2>
 <p class="slides">Lecture L14, slides 1 to 22</p>
 <p class="oneline">The database keeps copies of disk pages in a fixed area of memory and decides itself which pages are there and when changes go back to disk.</p>
-<p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so queries rarely stall waiting for the disk).</p>
+<p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so that queries rarely wait for the disk).</p>
 
 <h3>Frames, the page table and the page directory</h3>
 <figure class="slide"><img src="{{ASSETS}}slides/L14/p05.webp" alt="Slide: a page table maps page1, page3 and page2 to frames of the buffer pool, with the disk file of page1 to page4 below" loading="lazy">
@@ -802,7 +802,7 @@
 <ul>
 <li>The <em class="t">buffer pool</em> is main memory organised as an array of fixed-size slots. Each slot is a <em class="t">frame</em>, and it holds an exact copy of one disk page.</li>
 <li>The <em class="t">page table</em> maps a page id to the frame holding it. It exists only in memory and is rebuilt empty after a restart.</li>
-<li>The <em class="t">page directory</em> (from <a href="../storage/#pages">1.7</a>) maps a page id to its location in the database files. It must be kept on disk, or the database could not find its pages after a restart. The two are easy to confuse, and that difference is a good short question.</li>
+<li>The <em class="t">page directory</em> (from <a href="../storage/#pages">1.7</a>) maps a page id to its location in the database files. It must be kept on disk, or the database could not find its pages after a restart. Because the two are easy to confuse, the difference makes a good short exam question.</li>
 </ul>
 <p>For each frame the buffer manager keeps some metadata.</p>
 <table class="tbl">
@@ -951,7 +951,7 @@
 </div>
 
 <h3>Sequential flooding, and why MRU can win</h3>
-<p>LRU is what operating systems usually use, but the slides point out it fails on a repeated sequential scan. Each page is used once and not again until the scan comes round, so the timestamps say nothing useful. This is <em class="t">sequential flooding</em>.</p>
+<p>LRU is what operating systems usually use, but the slides point out that it fails on a repeated sequential scan. Each page is used once and not again until the scan comes round, so the time of last use is no guide to the next use. This is <em class="t">sequential flooding</em>.</p>
 <div class="card ex"><span class="tag">Example</span>
 <p>3 frames, a scan of a 4-page table run three times: 1 2 3 4 1 2 3 4 1 2 3 4.</p>
 <ol class="steps">
@@ -986,7 +986,7 @@
 </div>
 
 <h3>LRU-K and 2Q</h3>
-<p><em class="t">LRU-K</em> remembers the last K access times of each page and evicts the page whose K-th most recent access is oldest. With K = 2, a page used only once has no second access at all and counts as infinitely old, so it goes first. Scanned pages are used once, so they are evicted before pages that are used repeatedly. That is how LRU-K resists sequential flooding. It estimates when a page will be needed next from the gap between its accesses.</p>
+<p><em class="t">LRU-K</em> remembers the last K access times of each page and evicts the page whose K-th most recent access is oldest. With K = 2, a page used only once has no second access at all and counts as infinitely old, so it goes first. Scanned pages are used once, so they are evicted before pages that are used repeatedly. LRU-K resists sequential flooding in this way, because it estimates when a page will be needed next from the gap between its accesses.</p>
 <p><em class="t">2Q</em> (two queues) splits pages by the same idea. Every new page enters a FIFO queue. If a page in the FIFO queue is accessed again, it moves to an LRU queue of pages that are used often. Victims come from the FIFO queue first, and from the LRU queue only when the FIFO queue is empty.</p>
 <div class="card ex"><span class="tag">2Q trace</span>
 <p>Same string A B C A D A B E A B, 3 frames in total across both queues.</p>
@@ -1002,7 +1002,7 @@
 </ol>
 </div>
 <h3>Priority hints</h3>
-<p>The DBMS knows why it reads each page. A query plan knows that the root of a B+-tree will be needed again and again, and that a page of a one-time scan will not. It can pass this to the buffer pool as "will need" and "will not need" hints, and the policy uses them before its own guess.</p>
+<p>The DBMS knows why it reads each page. From the query plan it knows that the root of a B+-tree will be needed again and again, whereas a page of a one-time scan will not. It can pass this to the buffer pool as "will need" and "will not need" hints, and the policy uses them before its own guess.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>FIFO ignores use. LRU evicts the oldest use. MRU evicts the newest use. LFU evicts the lowest count.</li>
 <li>Repeated sequential scans make LRU miss on every request (sequential flooding). MRU does well there.</li>
@@ -1063,7 +1063,7 @@
 </table>
 <h3>Quick checks on your answer</h3>
 <ul>
-<li>A join cost can never be below \(B(R) + B(S)\), because every block of both relations must be read at least once.</li>
+<li>A join that scans both relations can never cost less than \(B(R) + B(S)\), because it reads every block of both at least once. An index nested loop join is the exception, since it reads only the blocks of the inner relation that match.</li>
 <li>In a nested loop, putting the smaller relation outside should give the smaller cost. If it does not, recheck the arithmetic.</li>
 <li>Hits + misses = number of requests. The first appearance of every distinct page is always a miss.</li>
 <li>A decoded compressed column must give back exactly the original values. Decode before moving on.</li>

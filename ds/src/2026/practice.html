@@ -33,7 +33,7 @@
 <li>\(n_r = \lceil 30000/17 \rceil \)<wbr>\({}= \lceil 1764.7 \rceil \)<wbr>\({}= 1765\) blocks. Round up, because the last block holds the leftover rows.</li>
 <li>(a) Heap. The row is equally likely to be in any block, and the search stops when it finds it, so on average it reads half the file. \(1765/2 = 882.5\), about 883 block accesses.</li>
 <li>(b) Sorted. Binary search halves the blocks each step. \(2^{10} = 1024 < 1765 \le 2048 = 2^{11}\), so \(\lceil \log_2 1765 \rceil = 11\) block accesses.</li>
-<li>Check: \(17 \times 1764 = 29{,}988\), which is 12 rows short of 30,000, so a 1765th block is needed. And \(17 \times 120 = 2040 \le 2048\) while \(18 \times 120 = 2160 > 2048\).</li>
+<li>Check. \(17 \times 1764 = 29{,}988\), which is 12 rows short of 30,000, so a 1765th block is needed. And \(17 \times 120 = 2040 \le 2048\) while \(18 \times 120 = 2160 > 2048\).</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -53,7 +53,7 @@
 <li>The heap is in no order, so every row needs its own entry. \(N_{SK} = 30{,}000\).</li>
 <li>\(n_{SK} = \lceil 30000/128 \rceil = 235\) blocks (\(234 \times 128 = 29{,}952\) is 48 short).</li>
 <li>Cost: \(\lceil \log_2 235 \rceil = 8\) (since \(128 < 235 \le 256\)), plus 1 for the data block. <strong>9 block accesses.</strong></li>
-<li>Check: both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
+<li>Check. Both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -70,9 +70,9 @@
 <li>(a) Sorted on Dept, so the 75 rows sit together. They fill \(\lceil 75/17 \rceil = 5\) blocks.</li>
 <li>Cost (a) \(= 2 + 5 =\) <strong>7 block accesses</strong>. (If the department's rows start part way through a block they can touch a sixth block. Say so in one line.)</li>
 <li>(b) An indirection block holds \(\lfloor 2048/7 \rfloor = 292\) record pointers, so 75 pointers fit in 1 block.</li>
-<li>In a heap the 75 rows are scattered, so assume each is in a different block: 75 data block accesses.</li>
+<li>In a heap the 75 rows are scattered, so assume each is in a different block. That gives 75 data block accesses.</li>
 <li>Cost (b) \(= 2 + 1 + 75 =\) <strong>78 block accesses</strong>.</li>
-<li>Check: (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
+<li>Check. (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -92,7 +92,7 @@
 <li>Split "01" on the third bit. 0101 and 0100 start with 010, 0111 starts with 011. So "010" = [0101, 0100] and "011" = [0111], local depth 3.</li>
 <li>The other buckets keep local depth 2 and each gets two directory entries: 000 and 001 → [0011], 100 and 101 → [1001], 110 and 111 → [1100, 1110].</li>
 <li>Final: global depth 3, 8 directory entries, <strong>5 buckets</strong>.</li>
-<li>Check: 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
+<li>Check. 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -110,7 +110,7 @@
 <li>10: \(10 \bmod 4 = 2\), and \(2 \ge n = 0\), so b2 = [6, 10].</li>
 <li>Final: b0 = [4, 8], b1 = [9], b2 = [6, 10], b3 = [11, 15] + [3]. <strong>\(M = 4\), \(n = 0\).</strong></li>
 <li>Search for 3: \(3 \bmod 4 = 3 \ge n\), so read bucket 3 and its overflow block.</li>
-<li>Check: 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
+<li>Check. 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -129,7 +129,7 @@
 <li>Above those, \(\lceil 60/136 \rceil = 1\), the root.</li>
 <li>So the tree has <strong>3 levels</strong> (root, 60 internal nodes, 8131 leaves).</li>
 <li>Fetching a record reads one node per level and then the data block, \(3 + 1 =\) <strong>4 block accesses</strong>.</li>
-<li>Check: \(136 \times 136 \times 123 \)<wbr>\({}= 2{,}275{,}008\)<wbr>\({}\ge 1{,}000{,}000\), while two levels hold only \(136 \times 123 = 16{,}728\). So 3 levels is right.</li>
+<li>Check. \(136 \times 136 \times 123 \)<wbr>\({}= 2{,}275{,}008\)<wbr>\({}\ge 1{,}000{,}000\), while two levels hold only \(136 \times 123 = 16{,}728\). So 3 levels is right.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -147,7 +147,7 @@
 <li>Largest without recursion \(= M(M-1) = 11 \times 10 =\) <strong>110 pages</strong>.</li>
 <li>Sorting 100 pages: phase 1 makes runs of 11 pages, \(\lceil 100/11 \rceil = 10\) runs, and \(10 \le M - 1 = 10\). So <strong>two passes are enough</strong>.</li>
 <li>Cost: phase 1 reads and writes 100 pages (200), phase 2 reads 100 and writes the sorted result (200). <strong>400 I/Os</strong>, or 300 if the result is passed on without writing it.</li>
-<li>Check: this matches the L06 pattern, 100 pages with \(M = 6\) gave 600 because it needed three passes of 200.</li>
+<li>Check. This matches the L06 pattern, 100 pages with \(M = 6\) gave 600 because it needed three passes of 200.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -161,7 +161,7 @@
 <details class="q"><summary><span class="qt">Practice</span><span>Q1 (7 marks). R has 1000 blocks and S has 500 blocks, and \(M = 52\) buffer pages are free. Neither is sorted and there are no indexes. Find the block-access cost of R ⋈ S by (a) block nested loop with S as the outer relation, (b) block nested loop with R as the outer relation, (c) sort-merge join, (d) partitioned (Grace) hash join. Can a one-pass hash join be used?</span><span class="chev">›</span></summary>
 <div class="ans">
 <div class="sol"><div class="sl">Formula</div><div class="sb">Block nested loop \(B_o + \lceil B_o/(M-2) \rceil \cdot B_i\). Sort-merge with two-pass sorts \(5(B(R) + B(S))\). Grace hash \(3(B(R) + B(S))\), which needs the smaller relation to be at most about \(M(M-1)\) blocks. One-pass hash needs the build relation to fit in \(M - 2\) blocks.</div></div>
-<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas the page adds, since the slides give none.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas that the page adds, since the slides give none.</div></div>
 <div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
 <li>\(M - 2 = 50\) buffers hold a chunk of the outer relation. One buffer reads the inner relation and one holds output.</li>
 <li>(a) S outer: \(\lceil 500/50 \rceil = 10\) chunks, each scanning all of R. \(500 + 10 \times 1000 =\) <strong>10,500</strong>.</li>
@@ -169,7 +169,7 @@
 <li>(c) Two-pass sorts work, because R makes \(\lceil 1000/52 \rceil = 20\) runs and \(20 \le 51\). Cost \(5 \times 1500 =\) <strong>7500</strong>.</li>
 <li>(d) S has 500 blocks and \(500 \le 52 \times 51 = 2652\), so Grace hash works. Cost \(3 \times 1500 =\) <strong>4500</strong>.</li>
 <li>One-pass hash: neither relation fits in 50 buffers, so <strong>no</strong>.</li>
-<li>Check: the order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
+<li>Check. The order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -180,7 +180,7 @@
 <div class="sol"><div class="sl">Formula</div><div class="sb">FIFO evicts the page that came in first. LRU evicts the page whose last use is oldest. Clock clears the bit of each bit-1 frame under the hand and evicts the first bit-0 frame.</div></div>
 <div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#replacement">3.11</a>, the trace box and the clock trace.</div></div>
 <div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
-<li>All policies: 1, 2, 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
+<li>Under all three policies, 1, 2 and 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
 <li>FIFO. 4 evicts 1 (first in), giving {2, 3, 4}. 1 misses and evicts 2, giving {3, 4, 1}. 2 misses and evicts 3, giving {4, 1, 2}. 5 misses and evicts 4, giving {1, 2, 5}. Then 1 and 2 hit. <strong>3 hits</strong> (MMMHMMMMHH).</li>
 <li>LRU. After the hit on 1 the recency order is 2, 3, 1 (oldest first). 4 evicts 2, giving {3, 1, 4}. 1 hits, order 3, 4, 1. 2 evicts 3, order 4, 1, 2. 5 evicts 4, order 1, 2, 5. 1 hits and 2 hits. <strong>4 hits</strong> (MMMHMHMMHH).</li>
 <li>LRU ends with pages <strong>{5, 1, 2}</strong>.</li>
@@ -188,7 +188,7 @@
 <li>4: the hand clears all three bits, comes back to frame 0 and evicts 1. Frames 4, 2, 3, bits 1, 0, 0, hand at frame 1.</li>
 <li>1: frame 1 has bit 0, so 2 is evicted. Frames 4, 1, 3, bits 1, 1, 0, hand at frame 2. 2: frame 2 has bit 0, so 3 is evicted. Frames 4, 1, 2, bits 1, 1, 1, hand at frame 0.</li>
 <li>5: the hand clears all bits and evicts 4 at frame 0. Frames 5, 1, 2. Then 1 and 2 hit. <strong>3 hits</strong>, the same pattern as FIFO here.</li>
-<li>Check: LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU remembers that.</li>
+<li>Check. LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU keeps track of how recently each page was used.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -208,7 +208,7 @@
 <li>So T2 must commit before T3, and T3 before T1. S commits T1 first, then T3, then T2. <strong>Not recoverable</strong>.</li>
 <li>Fix: commit in the order C2, C3, C1. That is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C2, C3, C1.</li>
 <li>(c) <strong>No.</strong> T3 still reads Y before T2 commits, which is a dirty read. If T2 aborted, T3 and then T1 would have to abort too.</li>
-<li>Check: the recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
+<li>Check. The recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -225,7 +225,7 @@
 <li>W1(B): \(1 < W\text{-}TS(B) = 2\). Under the basic rules <strong>T1 aborts here</strong>.</li>
 <li>With the Thomas write rule: \(R\text{-}TS(B) = 0 \le 1\), so no later transaction has read B. Only the write-timestamp test fails, so the write is skipped and T1 continues. T2's value of B is the one a serial order T1, T2 would leave anyway.</li>
 <li>W1(A): \(1 < R\text{-}TS(A) = 2\). T2 has already read A, so T1's write would change a value T2 should have seen. <strong>T1 aborts</strong> under both rules.</li>
-<li>Check: the Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
+<li>Check. The Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -242,7 +242,7 @@
 <li>The waits-for graph has \(T_1 \to T_2\) and \(T_2 \to T_1\), a cycle, so this is a <strong>deadlock</strong>. Neither can release a lock, because under 2PL each is still in its growing phase.</li>
 <li>The slides resolve it by <strong>timeout</strong>. A transaction that waits too long releases its locks (aborts) and tries again. The alternative, a waits-for graph with victim selection, needs more bookkeeping.</li>
 <li>Strict 2PL holds locks even longer (until commit), so it <strong>does not prevent</strong> deadlock. Acquiring locks in one fixed order (X before Y) would.</li>
-<li>Check: in a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
+<li>Check. In a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -257,7 +257,7 @@
 <li>\(\{X, Y\} \cap \{Y, Z\} = \{Y\}\), which is not empty.</li>
 <li>So T2 may have read Y before T1 wrote it. <strong>T2 fails, is aborted and restarts.</strong></li>
 <li>T3 against T1: T1 finished writing before T3 started reading. That is <strong>case 1</strong>, which always passes, since T3 saw only T1's finished writes.</li>
-<li>Check: aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
+<li>Check. Aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -271,11 +271,11 @@
 <li>\(T(R \join S) \)<wbr>\({}= 2000 \times 3000/\max(100, 200)\)<wbr>\({}= 6{,}000{,}000/200\)<wbr>\({}= 30{,}000\).</li>
 <li>\(T(S \join U) \)<wbr>\({}= 3000 \times 4000/\max(300, 150)\)<wbr>\({}= 12{,}000{,}000/300\)<wbr>\({}= 40{,}000\).</li>
 <li>R and U share no attribute, so \(R \join U\) is a cross product of \(2000 \times 4000 = 8{,}000{,}000\) rows.</li>
-<li>The three orders cost their intermediate result: \((R \join S) \join U\) costs 30,000, \((S \join U) \join R\) costs 40,000, \((R \join U) \join S\) costs 8,000,000.</li>
+<li>Each order costs the size of its one intermediate result. \((R \join S) \join U\) costs 30,000, \((S \join U) \join R\) costs 40,000, \((R \join U) \join S\) costs 8,000,000.</li>
 <li>Best: <strong>\((R \join S) \join U\)</strong>, cost 30,000.</li>
 <li>Final size, first way. \(V(R \join S, c) = V(S, c) = 300\), because c is not a join attribute of R ⋈ S. So \(30000 \times 4000/\max(300, 150)\)<wbr>\({}= 120{,}000{,}000/300\)<wbr>\({}= 400{,}000\).</li>
 <li>Second way. \(V(S \join U, b) = V(S, b) = 200\). So \(40000 \times 2000/\max(100, 200)\)<wbr>\({}= 80{,}000{,}000/200\)<wbr>\({}= 400{,}000\).</li>
-<li>Check: both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: \(2000 \times 3000 \times 4000/(200 \times 300) \)<wbr>\({}= 400{,}000\).</li>
+<li>Check. Both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: \(2000 \times 3000 \times 4000/(200 \times 300) \)<wbr>\({}= 400{,}000\).</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -294,7 +294,7 @@
 <li>The product has no join condition in the query, so it stays a product (step 4 only turns a product into a join when a selection links the two sides).</li>
 <li>Step 5. Push projections down. Above R keep only a. Above S keep only c.</li>
 <li>Final tree: \[\pi_{a,c}\bigl(\pi_a(\sigma_{a=10}(R)) \times \pi_c(\sigma_{c>3}(S))\bigr)\]</li>
-<li>Check: the OR estimate must be at least the larger single estimate (\(10000/3 \approx 3333\)) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
+<li>Check. The OR estimate must be at least the larger single estimate (\(10000/3 \approx 3333\)) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -311,7 +311,7 @@
 <li>&lt;T2, B, 20&gt;: set B = 20.</li>
 <li>&lt;T1, A, 10&gt;: T1 committed, and undo logging forces its changes to disk before the commit record, so leave A alone.</li>
 <li>Stop at the start of the log, then write &lt;ABORT T2&gt; and flush the log.</li>
-<li>Check: the database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
+<li>Check. The database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -327,7 +327,7 @@
 <li>DELTA: first value 101, then \(103-101 = 2\), 0, 0, \(104-103 = 1\), 0, \(110-104 = 6\), 0, 0, 0. <strong>101, 2, 0, 0, 1, 0, 6, 0, 0, 0</strong>.</li>
 <li>Dictionary in order of first appearance: 0 = 101, 1 = 103, 2 = 104, 3 = 110. The codes are 0 1 1 1 2 2 3 3 3 3.</li>
 <li>With RLE on the codes: <strong>(0,1) (1,3) (2,2) (3,4)</strong>, plus the 4-entry dictionary. The codes need \(\lceil \log_2 4 \rceil = 2\) bits.</li>
-<li>Check: decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
+<li>Check. Decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -335,7 +335,7 @@
 
 <section>
 <h2 id="after"><span class="num">P.3</span>After the papers</h2>
-<p>Note which questions cost you the most time. Most mistakes in this course are not in the method but in one rounding step (a floor where a ceiling belongs) or one wrong size (a block pointer used in place of a record pointer). Redo those questions with new numbers a day later.</p>
+<p>Note which questions cost you the most time. Most mistakes in this course come from a single rounding step (a floor where a ceiling belongs) or a single wrong size (a block pointer used in place of a record pointer), even when the method is right. Redo those questions with new numbers a day later.</p>
 <table class="tbl">
 <tr><th>If you struggled with</th><th>Reread</th></tr>
 <tr><td>Mid Q1 to Q3</td><td><a href="../storage/#file-costs">1.10</a>, <a href="../indexing/#index-costs">2.5</a></td></tr>

@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (Google Analytics, property "Study Guides") -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <title>DS 2026 prep · Data Systems</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -361,9 +368,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>Data Systems is about what happens inside a database system after you type a SQL query. In Spring 2026 it was taught by Kamal Karlapalem. The course starts from how a single row is laid out in bytes and works upward. Rows go into pages, pages into files, and files get indexes. On top of that sit the algorithms that run select, project and join, the buffer pool that decides which pages stay in memory, the protocols that let many transactions run at once without corrupting data, and the optimiser that picks a cheap plan for a query.</p>
 <p>Almost everything in the course is measured in one unit, the <em class="t">block access</em>. Reading one block (page) from disk is so much slower than anything done in memory that the cost of an algorithm is simply the number of blocks it reads and writes. Many questions in this guide ask you to count block accesses. If that idea is new, the <a href="basics/#units">Basics page</a> explains it before anything else uses it.</p>
 <div class="notice">
-<p><strong>What this guide is based on.</strong> The 2026 course folder shared by a student who took it. It has the 25 lecture decks, 55 pages of the instructor's handwritten board notes (up to 3 February), the Query Processing Assignment, one group's typed answer to Quiz 2, and the RookDB project instructions. Where the board notes work an example with numbers, this guide works it again and says where the board's arithmetic slipped.</p>
+<p><strong>What this guide is based on.</strong> It is built from the 2026 course folder, which a student who took the course shared. The folder has the 25 lecture decks, 55 pages of the instructor's handwritten board notes (up to 3 February), the Query Processing Assignment, one group's typed answer to Quiz 2, and the RookDB project instructions. Where the board notes work an example with numbers, this guide works it again and points out any slips in the board's arithmetic.</p>
 <p><strong>What is missing.</strong> No exam papers were in the folder, so there are no real mid-sem or end-sem questions here. Questions labelled "Practice" were written for this guide in the style of the board examples, the Quiz 2 task and the assignment. The <a href="practice/">Practice papers</a> page puts them together as a mock mid-sem and a mock end-sem. Treat the exam advice on each page as an informed guess.</p>
-<p><strong>What may change.</strong> The 2027 course may reorder topics or drop some. The core of it (pages and files, indexes, joins, serializability, locking, query optimisation) is the standard database internals syllabus and will not change, so reading ahead now still pays off.</p>
+<p><strong>What may change.</strong> The 2027 course may reorder topics or drop some. The core of it (pages and files, indexes, joins, serializability, locking, query optimisation) is the standard syllabus for database internals and will not change, so reading ahead now still pays off.</p>
 </div>
 <p>The guide has a basics page, five teaching pages, a page of practice papers and a formula sheet. Read the teaching pages in order, because each one uses the ones before it. Keep the practice papers for the end and do them timed.</p>
 <table class="tbl collapse-last">
@@ -386,7 +393,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h2 id="how-to-read">How to use each page</h2>
 <p>Every topic follows the same pattern.</p>
 <ol>
-<li>A plain explanation of the idea and why a database needs it, with the slides that matter shown next to the text. The line under each heading lists the lecture and slides it comes from.</li>
+<li>A plain explanation of the idea and why a database needs it, with the relevant slides shown next to the text. The line under each heading lists the lecture and slides it comes from.</li>
 <li>Each important formula, followed by a box headed "Reading the formula". It says what every symbol means and works a small example with real numbers.</li>
 <li>A box headed "Write this in the exam" for each method you would be asked to carry out (a cost calculation, a hashing trace, a serializability test). Its numbered lines are what you would write on paper. Under a line, the small "Why" link opens the reasoning one step at a time. Read the lines first to see the shape of the method, then open the explanations you need.</li>
 <li>A "Remember" box with the results to keep.</li>
@@ -421,10 +428,10 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </tbody>
 </table>
 <div class="card watch"><span class="tag">Gaps between the outline and the 2026 slides</span>
-<p>The Spring 2026 outline lists the same five units, word for word, as the 2027 one. So the topics below were not added for 2027. They were on the 2026 syllabus and the lectures skipped them. They may be skipped again, but nothing guarantees it.</p>
+<p>Since the Spring 2026 outline lists the same five units as the 2027 one, word for word, the topics below were not added for 2027. They were on the 2026 syllabus too, but the lectures skipped them. They may be skipped again, though nothing guarantees it.</p>
 <ul>
 <li>Recovery from failures (logging, undo and redo, checkpoints) is a named unit in both years, but no 2026 deck covers it. <a href="transactions/#recovery">Section 4.13</a> teaches it from the outline's first textbook so you are not caught out.</li>
-<li>Multidimensional indexes (grid files, kd-trees, R-trees) and NoSQL systems are named in both outlines but were not in the 2026 decks. They are not covered here. If they are taught in 2027, the Garcia-Molina book's chapter on multidimensional indexes is the place to read.</li>
+<li>Multidimensional indexes (grid files, kd-trees, R-trees) and NoSQL systems are named in both outlines but were not in the 2026 decks. They are not covered here. If they are taught in 2027, read the chapter on multidimensional indexes in the Garcia-Molina book.</li>
 </ul>
 </div>
 <p>The outline lists the prerequisites as operating systems basics, SQL, the relational data model, data structures, a programming language and algorithms. Its references are Garcia-Molina, Ullman and Widom's <em>Database System Implementation</em>, Elmasri and Navathe's <em>Fundamentals of Database Systems</em>, Ramakrishnan and Gehrke's <em>Database Management Systems</em>, Silberschatz, Korth and Sudarshan's <em>Database System Concepts</em>, and research papers.</p>
@@ -432,7 +439,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="course">What the course looked like in 2026</h2>
-<p>The slide decks are short (5 to 48 slides each) and many are bullet summaries. The explaining and the numerical examples happened on the board, which is why the board notes matter so much. The decks fall into five blocks.</p>
+<p>The slide decks are short (5 to 48 slides each) and many are bullet summaries. The explaining and the numerical examples happened on the board, which is why the board notes are so important. The decks fall into five blocks.</p>
 <table class="tbl">
 <thead><tr><th>Block</th><th>Lectures</th><th>The question it answers</th></tr></thead>
 <tbody>
@@ -451,13 +458,13 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h3>Quiz 2</h3>
 <p>The folder has one group's typed answer (three students) but not the question paper, so the task has to be read back from the answer. It asked for transactions on two data items, and then on three data items with five transactions, and for schedules of several kinds built from them. These were a conflict serializable schedule, a two-phase locking schedule, a timestamp ordering schedule, a schedule that is view serializable but not conflict serializable, and a non-recoverable schedule, followed by an analysis. That is exactly the material of <a href="transactions/">Page 4</a>, and the task is solved at <a href="transactions/#quiz2">the end of that page</a> with schedules written for this guide.</p>
 <h3>Query processing assignment</h3>
-<p>A handwritten assignment on a graph stored as a relation BP(VFrom, VTo, Cost). It asks for the SQL that finds the cheapest four-hop paths using only cheap edges, the heuristic query plan, the cost-based join order using T(BP), V(BP, VFrom) and V(BP, VTo), and the final plan with its cost in tuples processed. It is solved in full at <a href="queries/#qp-assignment">the end of Page 5</a>.</p>
+<p>This is a handwritten assignment on a graph stored as a relation BP(VFrom, VTo, Cost). It asks for the SQL that finds the cheapest four-hop paths using only cheap edges, the heuristic query plan, the cost-based join order using T(BP), V(BP, VFrom) and V(BP, VTo), and the final plan with its cost in tuples processed. It is solved in full at <a href="queries/#qp-assignment">the end of Page 5</a>.</p>
 <h3>The RookDB project</h3>
 <p>RookDB is a small teaching database written in Rust. Each team was given one component to build into it (one group had the catalog manager, for example) and submitted it in phases. There was a preliminary assessment, a proposal, a solution design phase due on 18 February and an implementation report. The design phase was marked out of 100.</p>
 <table class="tbl">
 <thead><tr><th>Design phase part</th><th>Marks</th></tr></thead>
 <tbody>
-<tr><td>Database and architecture design changes, with the reasons they fit</td><td>30</td></tr>
+<tr><td>Database and architecture design changes (25 for the design, 5 for explaining why it fits)</td><td>30</td></tr>
 <tr><td>Backend data structures to create or modify (Rust structs and impl blocks)</td><td>15</td></tr>
 <tr><td>Backend functions to create or modify</td><td>30</td></tr>
 <tr><td>Frontend (CLI) changes</td><td>5</td></tr>
@@ -487,12 +494,12 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Explain what a hash table does and what a collision is.</li>
 <li>Insert keys into a binary search tree and say what "balanced" means.</li>
 </ul>
-<p>Two textbooks were in the course folder, and they match the course closely. Elmasri and Navathe, <em>Fundamentals of Database Systems</em>, covers file organisation, hashing, indexes, B-trees and serializability with the same notation as the slides (bfr, block pointers, primary and clustering indexes). Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, uses the same size-estimation rules and notation (T(R), V(R, a)) as the query processing lectures, and its join-order chapter has the same dynamic programming example. A book on distributed databases was also in the folder, for L13.</p>
+<p>The two textbooks in the course folder match the course closely. Elmasri and Navathe, <em>Fundamentals of Database Systems</em>, covers file organisation, hashing, indexes, B-trees and serializability with the same notation as the slides (bfr, block pointers, primary and clustering indexes). Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, uses the same size-estimation rules and notation (T(R), V(R, a)) as the query processing lectures, and its join-order chapter has the same dynamic programming example. A book on distributed databases was also in the folder, for L13.</p>
 </section>
 
 <section>
 <h2 id="plan">A three-week plan before the semester</h2>
-<p>The semester starts in early January, so there are about three weeks from now. Two to three hours a day fits the whole guide. If you have less time, stop after week 2.</p>
+<p>The semester starts in early January, so there are about three weeks left. At two to three hours a day you can get through the whole guide. If you have less time, stop after week 2.</p>
 <table class="tbl">
 <thead><tr><th>Week</th><th>Read</th><th>Also do</th></tr></thead>
 <tbody>
@@ -535,7 +542,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>L25</td><td>Query processing 3</td><td><a href="queries/#join-order">Join order</a>, <a href="queries/#physical">physical plans</a></td></tr>
 </tbody>
 </table>
-<p class="small">The decks are numbered in the order of the folder. L17 and L18 (locking and timestamps) come before L19 to L21 (what a transaction is and what serializability means), so Page 4 reads them in the logical order instead: transactions first, then serializability, then the protocols.</p>
+<p class="small">The decks are numbered in the order of the folder. L17 and L18 (locking and timestamps) come before L19 to L21 (what a transaction is and what serializability means), so Page 4 takes them in a more logical order, with transactions first, then serializability, then the protocols.</p>
 </section>
 
 <nav class="pager" aria-label="Previous and next page"><span></span><a class="nx" href="basics/"><small>Next</small>Basics</a></nav>

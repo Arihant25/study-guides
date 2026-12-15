@@ -7,7 +7,7 @@
 
 <section>
 <h2 id="read-first">Read this first</h2>
-<p>Page 1 showed that a heap file needs about half the file to find one row, and a sorted file needs a binary search. This page adds the structures that do better. Hashing jumps straight to a bucket. An index is a small sorted file of (value, pointer) pairs that is searched instead of the data. A B+-tree is an index arranged as a short, wide tree.</p>
+<p>Page 1 showed that a heap file needs to read about half the file to find one row, and a sorted file needs a binary search. This page adds the structures that do better. Hashing jumps straight to a bucket. An index is a small sorted file of (value, pointer) pairs that is searched instead of the data. A B+-tree is an index arranged as a short, wide tree.</p>
 <p>Most of what the course can ask from this material is computation. How many block accesses does a lookup take with each kind of index? What is the order of a B+-tree node, and how many levels does the tree need? Where does each key go when it is inserted into an extendible or linear hash file? Those are the parts this page works through in full.</p>
 <table class="tbl">
 <tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
@@ -31,7 +31,7 @@
 <h2 id="extendible"><span class="num">2.1</span>Extendible hashing</h2>
 <p class="slides">Lecture L07, slides 2, 3 and 6</p>
 <p class="oneline">Address buckets by the first few bits of the key, and double a small directory when a bucket runs out of room.</p>
-<p>Page 1 ended with a <a href="../storage/#hash-files">static hash file</a>. It has a fixed number of buckets \(M\), and a row with key \(K\) goes to bucket \(h(K)\). When the table grows, buckets overflow and chains of overflow blocks build up. When it shrinks, most buckets sit empty. Changing \(M\) means rehashing every row. The slides put it plainly. The address space is fixed.</p>
+<p>Page 1 ended with a <a href="../storage/#hash-files">static hash file</a>. It has a fixed number of buckets \(M\), and a row with key \(K\) goes to bucket \(h(K)\). When the table grows, buckets overflow and chains of overflow blocks build up. When it shrinks, most buckets sit empty. Changing \(M\) means rehashing every row. As the slides put it, the address space is fixed.</p>
 <p>Extendible hashing fixes this. It writes each key as a binary number and uses only the first \(d\) bits to pick a bucket. When a bucket fills up, it starts using one more bit, which splits that bucket into two. Only that one bucket's rows move.</p>
 
 <h3>The parts</h3>
@@ -66,8 +66,8 @@
 <p>The slide's note says the directory doubles three times, so start with global depth 0. That is a directory of \(2^0 = 1\) entry pointing at one bucket of local depth 0, which takes every key.</p>
 <ol class="steps">
 <li><strong>Insert 8 and 9.</strong> The single bucket now holds [8, 9]. It is full.</li>
-<li><strong>Insert 10.</strong> The bucket is full and \(d' = d = 0\), so rule 2 applies. Double the directory to \(d = 1\) (entries 0 and 1). Split the bucket into bucket "0" and bucket "1", both local depth 1. The first bits of 8, 9 and 10 are all 1, so all three want bucket "1". It can hold only 2.</li>
-<li>Bucket "1" is still overflowing, and \(d' = d = 1\). Double again to \(d = 2\) (entries 00, 01, 10, 11). Entries 00 and 01 both point to bucket "0" (local depth 1). Split bucket "1" into "10" and "11" (local depth 2). The first two bits of 8, 9 and 10 are all 10, so all three want bucket "10". Still overflowing.</li>
+<li><strong>Insert 10.</strong> The bucket is full and \(d' = d = 0\), so rule 2 applies. Double the directory to \(d = 1\) (entries 0 and 1). Split the bucket into bucket "0" and bucket "1", both local depth 1. The first bits of 8, 9 and 10 are all 1, so all three belong in bucket "1", which can hold only 2.</li>
+<li>Bucket "1" is still overflowing, and \(d' = d = 1\). Double again to \(d = 2\) (entries 00, 01, 10, 11). Entries 00 and 01 both point to bucket "0" (local depth 1). Split bucket "1" into "10" and "11" (local depth 2). The first two bits of 8, 9 and 10 are all 10, so all three belong in bucket "10". It is still overflowing.</li>
 <li>\(d' = d = 2\) for bucket "10", so double a third time to \(d = 3\). Split "10" into "100" and "101" (local depth 3). Now 8 = 100·0 and 9 = 100·1 go to "100", and 10 = 101·0 goes to "101". It fits.</li>
 <li><strong>Insert 15</strong> (1111). Entries 110 and 111 both point to bucket "11" (local depth 2), which is empty. It now holds [15].</li>
 <li><strong>Insert 14</strong> (1110). Same bucket, now [15, 14]. Full.</li>
@@ -160,7 +160,7 @@
 <h2 id="linear"><span class="num">2.3</span>Linear hashing</h2>
 <p class="slides">Lecture L07, slides 8 to 11</p>
 <p class="oneline">Grow the file one bucket at a time, splitting buckets in a fixed order 0, 1, 2, … no matter which bucket overflowed.</p>
-<p>Linear hashing has no directory at all. It starts with \(M\) buckets numbered 0 to \(M-1\) and the hash function \(h_0(K) = K \bmod M\). (Here mod is the remainder after division. See <a href="../basics/#binary">B.3</a>.) A full bucket gets an <em class="t">overflow chain</em>, extra blocks linked to it. Every time an overflow happens anywhere, the file grows by splitting one bucket, the one the <em class="t">split pointer</em> \(n\) names. Then \(n\) moves on by one. The name comes from this. The number of buckets grows linearly, one at a time, instead of doubling.</p>
+<p>Linear hashing has no directory at all. It starts with \(M\) buckets numbered 0 to \(M-1\) and the hash function \(h_0(K) = K \bmod M\). (Here mod is the remainder after division. See <a href="../basics/#binary">B.3</a>.) A full bucket gets an <em class="t">overflow chain</em>, extra blocks linked to it. Every time an overflow happens anywhere, the file grows by splitting one bucket, the one the <em class="t">split pointer</em> \(n\) names. Then \(n\) moves on by one. That is where the name comes from, since the number of buckets grows linearly, one at a time, instead of doubling.</p>
 
 <h3>The hash functions</h3>
 <p>The slides use a family of functions, each with twice the range of the one before.</p>
@@ -227,7 +227,7 @@
 </div>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>\(h_j(K) = K \bmod 2^jM\). Bucket \(b\) splits into \(b\) and \(b + 2^jM\).</li>
-<li>Any overflow splits bucket \(n\), then \(n\) goes up by 1. The overflowing bucket waits its turn.</li>
+<li>Any overflow splits bucket \(n\), then \(n\) goes up by 1. The overflowing bucket keeps its chain until \(n\) reaches it.</li>
 <li>To search, compute \(m = h_j(K)\), and if \(m \lt n\) use \(h_{j+1}(K)\).</li>
 <li>No directory. The file grows by one bucket per overflow.</li>
 </ul></div>
@@ -269,7 +269,7 @@
 <p class="oneline">An index is a small sorted file of (value, pointer) pairs that you binary-search instead of the data.</p>
 <p>Searching a big data file is slow because each block holds only a few rows. An <em class="t">index</em> is a second file, sorted on one attribute (the <em class="t">indexing field</em>). Each of its rows is a pair</p>
 <div class="eq">\[\langle\, \text{attribute value},\ \text{pointer} \,\rangle.\]</div>
-<p>The pointer is either a <em class="t">block pointer</em> (the address of a data block) or a <em class="t">row pointer</em> (a block address plus the row's position inside the block, also called a record pointer). Index rows are short, because they hold one value and one pointer instead of a whole row. So many more of them fit in a block, the index file has far fewer blocks than the data file, and a binary search over it is quick.</p>
+<p>The pointer is either a <em class="t">block pointer</em> (the address of a data block) or a <em class="t">row pointer</em> (a block address plus the row's position inside the block, also called a record pointer). Index rows are short, because they hold one value and one pointer instead of a whole row. Many more of them fit in a block, so the index file has far fewer blocks than the data file and a binary search over it is quick.</p>
 
 <h3>Two questions decide the kind of index</h3>
 <ol>
@@ -324,7 +324,7 @@
 <section>
 <h2 id="index-costs"><span class="num">2.5</span>Block accesses with each kind of index</h2>
 <p class="slides">Class notes, pages 13 to 30 (board work after L08)</p>
-<p class="oneline">Every retrieval cost is the number of blocks you must read, and that comes from how many rows fit in a block.</p>
+<p class="oneline">Every retrieval cost is the number of blocks you must read, which depends on how many rows fit in a block.</p>
 <p>The instructor worked one long example on the board. It is the clearest guide to the kind of calculation the course expects, so this section follows it line by line. The board's starting point was this.</p>
 <figure class="slide"><img src="{{ASSETS}}slides/CN/p15.webp" alt="Class notes: determine number of blocks to check, from number of blocks to store rows, from number of rows per block, for the relation, the primary index, the clustering index, the secondary index on key and the secondary index on non-key" loading="lazy">
 <figcaption>Class notes, page 15. Every cost starts from "how many rows per block", for the data file and for each kind of index.</figcaption></figure>
@@ -435,7 +435,7 @@
 </ol>
 
 <h3>A hash index</h3>
-<p>The board also sketched a hash index, \(h(A) = A \bmod 7\), with values 14, 28, 35, 42 and 70. All five are multiples of 7, so all land in bucket 0 and the other six buckets stay empty. A hash lookup costs one bucket read (plus its overflow blocks) when the values spread out. A badly chosen hash function piles everything into one bucket and the lookup turns into a scan of a long chain.</p>
+<p>The board also sketched a hash index, \(h(A) = A \bmod 7\), with values 14, 28, 35, 42 and 70. All five are multiples of 7, so all land in bucket 0 and the other six buckets stay empty. A hash lookup costs one bucket read (plus its overflow blocks) when the values spread out. With a badly chosen hash function, every value lands in one bucket and the lookup becomes a scan of a long chain.</p>
 
 <h3>All the answers together</h3>
 <table class="tbl">
@@ -485,7 +485,7 @@
 <li>Clustering. 5 index blocks, so 3 reads. 200 rows at 10 per block in consecutive blocks, so 20 reads. Total 23.</li>
 <li>Secondary. 5 index blocks, so 3 reads. 3 indirection blocks. 200 scattered rows, so 200 reads. Total 206.</li>
 <li>The difference is in the last term. With a clustering index the file is sorted on \(A\), so the 200 rows sit together, 10 to a block. With a secondary index the rows are scattered, so each one can cost its own block read.</li>
-<li>Check. \(206 / 23 \approx 9\), about ten times. The ratio is close to bfr = 10, which is exactly the "10 rows per block read" that sorting buys.</li>
+<li>Check. \(206 / 23 \approx 9\), about ten times. The ratio is close to bfr = 10, because sorting lets each block read return 10 matching rows.</li>
 </ol></div></div>
 </div></details>
 </section>
@@ -496,7 +496,7 @@
 <h2 id="sorting"><span class="num">2.6</span>External sorting</h2>
 <p class="slides">Lecture L09, slides 2 to 5</p>
 <p class="oneline">Sort memory-sized pieces, write them out, then merge the pieces.</p>
-<p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost that matters is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let \(b\) be the number of blocks of the relation and \(M\) the number of block-sized buffers in memory.</p>
+<p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost to count is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let \(b\) be the number of blocks of the relation and \(M\) the number of block-sized buffers in memory.</p>
 <p>L09 lists three cases. If the relation fits in memory (\(b \le M\)), read it, sort it and write it. If there is an index on the sort attribute, read the rows in index order and they come out sorted (sort-scan). Otherwise use the two-pass algorithm.</p>
 
 <h3>Two-pass sorting</h3>
@@ -509,7 +509,7 @@
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>The left side is the number of runs from phase 1. The right side is how many runs phase 2 can merge at once. <strong>Example.</strong> With \(M = 11\) buffers, phase 2 can merge 10 runs of 11 blocks, so two passes sort up to \(11 \times 10 = 110\) blocks. With \(M = 101\), up to \(101 \times 100 = 10100\) blocks. Memory grows linearly, but what can be sorted grows with its square, which is why the slide says two passes are enough in most cases.</p>
 </div>
-<p>The cost of two passes is this. Phase 1 reads every block and writes every block (\(2b\)). Phase 2 reads every block again (\(b\)) and writes the sorted result (\(b\)). That is \(4b\) in all, or \(3b\) if the sorted rows are passed straight to the next operation without being written. (The slides describe the algorithm. These cost counts are the standard textbook ones, added here.)</p>
+<p>To count the cost of two passes, note that phase 1 reads every block and writes every block (\(2b\)). Phase 2 reads every block again (\(b\)) and writes the sorted result (\(b\)). That is \(4b\) in all, or \(3b\) if the sorted rows are passed straight to the next operation without being written. (The slides describe the algorithm. These cost counts are the standard textbook ones, added here.)</p>
 
 <h3>More than two passes</h3>
 <p>If there are more than \(M-1\) runs, merge them in groups of \(M - 1\) to make longer runs, and repeat. Each pass reads and writes every block. With \(r = \lceil b/M \rceil\) initial runs, the number of merge passes is \(\lceil \log_{M-1} r \rceil\), so the total cost including the final write is</p>
@@ -549,7 +549,7 @@
 <h2 id="multilevel"><span class="num">2.7</span>Multi-level indexes and search trees</h2>
 <p class="slides">Lecture L10, slides 2 to 6</p>
 <p class="oneline">An index is itself a sorted file, so it can have an index of its own, and so on until the top fits in one block.</p>
-<p>Binary search on an index of \(n_I\) blocks costs \(\lceil \log_2 n_I \rceil\) reads. Each read cuts the search space in half. But a block holds dozens of index entries, so a single read could cut it by a factor of dozens, if there were something to tell us which block to read next. That something is a second-level index, built on the first-level index exactly as the first was built on the data.</p>
+<p>Binary search on an index of \(n_I\) blocks costs \(\lceil \log_2 n_I \rceil\) reads. Each read cuts the search space in half. But a block holds dozens of index entries, so a single read could cut it by a factor of dozens, if there were something to tell us which block to read next. A second-level index does this. It is built on the first-level index exactly as the first was built on the data.</p>
 <ul>
 <li>The first level is the ordinary index, \(n_1\) blocks.</li>
 <li>The second level has one entry per first-level block (a primary index on a sorted file), so it has \(n_2\)<wbr>\({}= \lceil n_1 / \text{fo} \rceil\) blocks.</li>
@@ -663,7 +663,7 @@
 <p class="oneline">Keep data pointers only in the leaves, chain the leaves together, and the internal nodes get a bigger fan-out.</p>
 <p>A <em class="t">B+-tree</em> changes two things.</p>
 <ul>
-<li>Internal nodes hold only keys and tree pointers. There are no data pointers in them, so each internal entry is shorter and more fit in a block. More pointers per node means a shorter tree.</li>
+<li>Internal nodes hold only keys and tree pointers. There are no data pointers in them, so each internal entry is shorter and more entries fit in a block. More pointers per node means a shorter tree.</li>
 <li>Every key appears in a leaf, with its data pointer. The leaves are linked left to right by a pointer \(P_{\text{next}}\), so a range query (all keys from 100 to 250) finds the first key and then walks along the leaves.</li>
 </ul>
 <p>The two node types have different forms.</p>
@@ -792,7 +792,7 @@
 </ol></div>
 <div class="card watch"><span class="tag">Slide slip</span>
 <p>Slide 4 writes the AND example as \((A = \text{val}_1)\) and \((A = \text{val}_2)\), on the same attribute. A row has only one value of \(A\), so that query is always empty. It means two conditions on two different attributes, as in the example above. The OR example on the same slide also says "logical and" where it means "logical or".</p></div>
-<p>L16 lists why bitmaps are useful. They are built in one scan of the relation. They answer AND, OR and range queries (a range is an OR of the values in it). They can be built when needed and dropped afterwards, even on intermediate results. This makes them a good fit for analytical and dashboard queries over columns with few distinct values, such as gender, state or product category. The size is \(l \times n\) bits, so a column with many distinct values (a key) makes a huge, mostly-zero bitmap.</p>
+<p>L16 lists the reasons bitmaps are useful. They are built in one scan of the relation. They answer AND, OR and range queries (a range is an OR of the values in it). They can be built when needed and dropped afterwards, even on intermediate results. These properties make them a good fit for analytical and dashboard queries over columns with few distinct values, such as gender, state or product category. The size is \(l \times n\) bits, so a column with many distinct values (a key) gives a huge, mostly-zero bitmap.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>One bit vector of length \(n\) per distinct value, \(l \times n\) bits in all.</li>
 <li>AND, OR and NOT of conditions become bitwise AND, OR and NOT of vectors.</li>

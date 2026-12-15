@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (Google Analytics, property "Study Guides") -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <title>Basics · DS 2026 prep · Data Systems</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -351,12 +358,12 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <header class="hero">
   <div class="kicker">DS 2026 prep · Basics</div>
   <h1>Basics</h1>
-  <p class="lead">Everything the later pages assume, taught from school maths. Logarithms and rounding, bytes and blocks, why the course counts block accesses, binary numbers and remainders, sets and bags, the symbols of relational algebra, and a little counting. Budget about 3 hours with pen and paper.</p>
+  <p class="lead">This page teaches everything the later pages assume, starting from school maths. It covers logarithms and rounding, bytes and blocks, why the course counts block accesses, binary numbers and remainders, sets and bags, the symbols of relational algebra, and a little counting. Budget about 3 hours with pen and paper.</p>
 </header>
 
 <section>
 <h2 id="read-first">Read this first</h2>
-<p>Data Systems is mostly about one question. When a database answers a query, how many blocks does it have to read from disk? Almost every calculation in the course (indexes, hashing, sorting, joins, query plans) comes down to that count. The arithmetic is simple, but it uses logarithms, rounding up and down, binary numbers and remainders all the time. This page teaches those tools once, so the later pages can use them without stopping.</p>
+<p>Data Systems is mostly about one question. When a database answers a query, how many blocks does it have to read from disk? Almost every calculation in the course (indexes, hashing, sorting, joins, query plans) comes down to that count. The arithmetic is simple, but it uses logarithms, rounding up and down, binary numbers and remainders all the time. This page teaches those tools once, so that the later pages can use them without stopping to explain.</p>
 <p>Each section explains one idea with a tiny example, then ends with two or three questions. The questions on this page were written for this guide and are labelled "Practice". Try each one on paper before opening the answer. Every answer has three rows. They give the formula to use, the place on this page it comes from, and the working with a check at the end.</p>
 <table class="tbl">
 <tr><th>Section</th><th>Used later in</th><th>Time</th></tr>
@@ -367,7 +374,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>B.5 Relational algebra</td><td>operators, query trees, optimisation</td><td>45 min</td></tr>
 <tr><td>B.6 Counting</td><td>join orders, schedules</td><td>20 min</td></tr>
 </table>
-<p>The times add up to 3 hours. If you are short of time, do B.1 and B.2 properly. They are behind most of the numbers in the course.</p>
+<p>The times add up to 3 hours. If you are short of time, do B.1 and B.2 properly, because they are behind most of the numbers in the course.</p>
 </section>
 
 <section>
@@ -380,7 +387,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi><mspace width="1em"></mspace><mtext>means</mtext><mspace width="1em"></mspace><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi><mi>.</mi></mrow></math></div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p><math><msup><mn>2</mn><mi>x</mi></msup></math> means 2 multiplied by itself <math><mi>x</mi></math> times. So <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math> because <math><mrow><mn>2</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math>, and <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1024</mn><mo>=</mo><mn>10</mn></mrow></math> because <math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn></mrow></math>.</p>
-<p><strong>Why the course cares.</strong> Binary search looks at the middle of a sorted list and throws away the half that cannot hold the answer. Each look halves what is left. Starting from <math><mi>n</mi></math> blocks, after one look <math><mrow><mi>n</mi><mi>/</mi><mn>2</mn></mrow></math> remain, after two looks <math><mrow><mi>n</mi><mi>/</mi><mn>4</mn></mrow></math>, and after <math><mi>x</mi></math> looks <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup></mrow></math>. The search ends when one block is left, so <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mn>1</mn></mrow></math>, which means <math><mrow><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math> and <math><mrow><mi>x</mi><mo>=</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math>.</p>
+<p><strong>Why the course uses it.</strong> Binary search looks at the middle of a sorted list and throws away the half that cannot hold the answer. Each look halves what is left. Starting from <math><mi>n</mi></math> blocks, after one look <math><mrow><mi>n</mi><mi>/</mi><mn>2</mn></mrow></math> remain, after two looks <math><mrow><mi>n</mi><mi>/</mi><mn>4</mn></mrow></math>, and after <math><mi>x</mi></math> looks <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup></mrow></math>. The search ends when one block is left, so <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mn>1</mn></mrow></math>, which means <math><mrow><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math> and <math><mrow><mi>x</mi><mo>=</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math>.</p>
 <p><strong>Example.</strong> A sorted file with 8 blocks. Halving gives 8, 4, 2, 1. That is 3 halvings, and <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math>.</p>
 </div>
 <p>Most numbers are not exact powers of 2. To estimate <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math>, find the two powers of 2 around <math><mi>n</mi></math>. Keep this table nearby.</p>
@@ -391,7 +398,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>For example, 4000 lies between <math><mrow><msup><mn>2</mn><mn>11</mn></msup><mo>=</mo><mn>2048</mn></mrow></math> and <math><mrow><msup><mn>2</mn><mn>12</mn></msup><mo>=</mo><mn>4096</mn></mrow></math>, so <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn></mrow></math> is between 11 and 12 (it is about 11.97).</p>
 
 <h3>Other bases</h3>
-<p>A tree whose nodes each have up to 22 children shrinks the search by a factor of 22 at each level instead of 2. Then we need the logarithm base 22. In general <math><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi></mrow></math> means <math><mrow><msup><mi>b</mi><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math>. A calculator only has <math><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> (natural log) or <math><mrow><msub><mi>log</mi><mn>10</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math>, so use</p>
+<p>When each node of a tree has up to 22 children, every level cuts the search by a factor of 22 instead of 2, so we need the logarithm base 22. In general <math><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi></mrow></math> means <math><mrow><msup><mi>b</mi><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math>. A calculator only has <math><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> (natural log) or <math><mrow><msub><mi>log</mi><mn>10</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math>, so use</p>
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mfrac><mrow><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow><mrow><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>b</mi></mrow></mfrac><mi>.</mi></mrow></math></div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>Any base works on the top and bottom as long as both use the same one. The ratio says how many factors of <math><mi>b</mi></math> fit into <math><mi>n</mi></math>.</p>
@@ -405,11 +412,11 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>The <em class="t">floor</em> <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math> rounds down to the whole number at or below <math><mi>x</mi></math>. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>.</li>
 <li>The <em class="t">ceiling</em> <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> rounds up to the whole number at or above <math><mi>x</mi></math>. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>11</mn></mrow></math>. A whole number stays as it is, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>7</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>7</mn></mrow></math>.</li>
 </ul>
-<p>Which one to use depends on the question being asked, and the choice is not arbitrary.</p>
+<p>Which one to use depends on the question being asked.</p>
 <div class="card goal"><span class="tag">Reading the rule</span>
 <p><strong>"How many fit?"</strong> rounds down. If a block has 1024 bytes and a row needs 100 bytes, then 10 rows fit and 24 bytes are left over. A part of a row cannot be stored (when rows are unspanned, see <a href="../storage/#rows">1.9</a>), so the answer is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>100</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>, not 10.24.</p>
 <p><strong>"How many are needed?"</strong> rounds up. To store 4005 rows at 10 per block, 400 blocks hold 4000 rows and the last 5 rows still need a block. The answer is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>4005</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>400.5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>401</mn></mrow></math>.</p>
-<p><strong>"How many halvings?"</strong> rounds up too. A binary search over 4000 blocks needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>11.97</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>12</mn></mrow></math> block reads in the worst case. Eleven halvings leave about two blocks, and one more look is needed.</p>
+<p><strong>"How many halvings?"</strong> rounds up too. A binary search over 4000 blocks needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>11.97</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>12</mn></mrow></math> block reads in the worst case. Since eleven halvings still leave about two blocks, one more look is needed.</p>
 </div>
 <div class="card watch"><span class="tag">Common mistake</span>
 <p>Rounding at the wrong moment. Compute <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math> first, then use that whole number in the next division. With <math><mrow><mi>B</mi><mo>=</mo><mn>1024</mn></mrow></math>, <math><mrow><mi>l</mi><mo>=</mo><mn>100</mn></mrow></math> and 4000 rows, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>4000</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>400</mn></mrow></math> blocks. Using 10.24 instead would give <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>390.6</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>391</mn></mrow></math>, which is wrong because no block can hold 10.24 rows.</p></div>
@@ -475,7 +482,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </table>
 
 <h3>Blocks and pages</h3>
-<p>A disk does not hand over single bytes. It reads and writes fixed-size chunks called <em class="t">blocks</em>. A database groups its data into <em class="t">pages</em> of a fixed size (4 KB to 16 KB in common systems), and one page is read or written as a unit. This course uses "block" and "page" for the same thing. To read one row, the system must read the whole block that holds it.</p>
+<p>A disk never reads or writes single bytes. It works in fixed-size chunks called <em class="t">blocks</em>. A database groups its data into <em class="t">pages</em> of a fixed size (4 KB to 16 KB in common systems), and one page is read or written as a unit. This course uses "block" and "page" for the same thing. To read one row, the system must read the whole block that holds it.</p>
 
 <h3>Rows, fields and pointers</h3>
 <p>A row (also called a <em class="t">record</em> or <em class="t">tuple</em>) is stored as its fields one after another. Its length <math><mi>l</mi></math> is the sum of the field lengths. A row with a 10-byte roll number, a 30-byte name and a 4-byte year has <math><mrow><mi>l</mi><mo>=</mo><mn>10</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>44</mn></mrow></math> bytes.</p>
@@ -626,7 +633,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>Bag intersection <math><mrow><mi>R</mi><msub><mo>∩</mo><mi>B</mi></msub><mi>S</mi></mrow></math></td><td><math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo separator="true">,</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>1</td></tr>
 <tr><td>Bag difference <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math></td><td><math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>2</td></tr>
 </table>
-<p>The <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mo form="prefix" stretchy="false">⋅</mo><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> stops the count going negative. If <math><mi>t</mi></math> appears once in <math><mi>R</mi></math> and three times in <math><mi>S</mi></math>, <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math> has no copies of it. Page 5 shows that some rules true for sets fail for bags (<a href="../queries/#bags">5.4</a>).</p>
+<p>The <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mo form="prefix" stretchy="false">⋅</mo><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> stops the count going negative. If <math><mi>t</mi></math> appears once in <math><mi>R</mi></math> and three times in <math><mi>S</mi></math>, <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math> has no copies of it. Page 5 shows that some rules that hold for sets fail for bags (<a href="../queries/#bags">5.4</a>).</p>
 
 <h3>Keys and distinct values</h3>
 <p>A <em class="t">key</em> of a relation is a smallest set of attributes whose values are different in every row. RollNo is a key of Student, because no two students share a roll number. Name is not, because two students can share a name. Keys and foreign keys are defined fully in <a href="../storage/#relations">1.1</a>.</p>
@@ -717,7 +724,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><math><mi>σ</mi></math> never adds rows. <math><mrow><mi>|</mi><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi><mo>≤</mo><mi>|</mi><mi>R</mi><mi>|</mi></mrow></math>, where <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi></mrow></math> means the number of rows of <math><mi>R</mi></math>.</li>
 <li><math><mrow><mi>R</mi><mo>×</mo><mi>S</mi></mrow></math> has exactly <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi><mo>×</mo><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math> rows.</li>
 <li><math><mrow><mi>R</mi><mo>⋈</mo><mi>S</mi></mrow></math> has between 0 and <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi><mo>×</mo><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math> rows.</li>
-<li><math><mi>π</mi></math> keeps the number of rows as a bag. As a set it can only shrink them.</li>
+<li>As a bag, <math><mi>π</mi></math> keeps the number of rows. As a set, it can only lower that number.</li>
 </ul>
 
 <div class="card remember"><span class="tag">Remember</span><ul>

@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (Google Analytics, property "Study Guides") -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <title>Practice papers · DS 2026 prep · Data Systems</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -376,7 +383,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>17</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1764.7</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1765</mn></mrow></math> blocks. Round up, because the last block holds the leftover rows.</li>
 <li>(a) Heap. The row is equally likely to be in any block, and the search stops when it finds it, so on average it reads half the file. <math><mrow><mn>1765</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>882.5</mn></mrow></math>, about 883 block accesses.</li>
 <li>(b) Sorted. Binary search halves the blocks each step. <math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn><mo>&lt;</mo><mn>1765</mn><mo>≤</mo><mn>2048</mn><mo>=</mo><msup><mn>2</mn><mn>11</mn></msup></mrow></math>, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1765</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>11</mn></mrow></math> block accesses.</li>
-<li>Check: <math><mrow><mn>17</mn><mo>×</mo><mn>1764</mn><mo>=</mo><mn>29,988</mn></mrow></math>, which is 12 rows short of 30,000, so a 1765th block is needed. And <math><mrow><mn>17</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2040</mn><mo>≤</mo><mn>2048</mn></mrow></math> while <math><mrow><mn>18</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2160</mn><mo>&gt;</mo><mn>2048</mn></mrow></math>.</li>
+<li>Check. <math><mrow><mn>17</mn><mo>×</mo><mn>1764</mn><mo>=</mo><mn>29,988</mn></mrow></math>, which is 12 rows short of 30,000, so a 1765th block is needed. And <math><mrow><mn>17</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2040</mn><mo>≤</mo><mn>2048</mn></mrow></math> while <math><mrow><mn>18</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2160</mn><mo>&gt;</mo><mn>2048</mn></mrow></math>.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -396,7 +403,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>The heap is in no order, so every row needs its own entry. <math><mrow><msub><mi>N</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>30,000</mn></mrow></math>.</li>
 <li><math><mrow><msub><mi>n</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>128</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>235</mn></mrow></math> blocks (<math><mrow><mn>234</mn><mo>×</mo><mn>128</mn><mo>=</mo><mn>29,952</mn></mrow></math> is 48 short).</li>
 <li>Cost: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>235</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>8</mn></mrow></math> (since <math><mrow><mn>128</mn><mo>&lt;</mo><mn>235</mn><mo>≤</mo><mn>256</mn></mrow></math>), plus 1 for the data block. <strong>9 block accesses.</strong></li>
-<li>Check: both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
+<li>Check. Both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -413,9 +420,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>(a) Sorted on Dept, so the 75 rows sit together. They fill <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>75</mn><mi>/</mi><mn>17</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks.</li>
 <li>Cost (a) <math><mrow><mo>=</mo><mn>2</mn><mo>+</mo><mn>5</mn><mo>=</mo></mrow></math> <strong>7 block accesses</strong>. (If the department's rows start part way through a block they can touch a sixth block. Say so in one line.)</li>
 <li>(b) An indirection block holds <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>7</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>292</mn></mrow></math> record pointers, so 75 pointers fit in 1 block.</li>
-<li>In a heap the 75 rows are scattered, so assume each is in a different block: 75 data block accesses.</li>
+<li>In a heap the 75 rows are scattered, so assume each is in a different block. That gives 75 data block accesses.</li>
 <li>Cost (b) <math><mrow><mo>=</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>75</mn><mo>=</mo></mrow></math> <strong>78 block accesses</strong>.</li>
-<li>Check: (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
+<li>Check. (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -435,7 +442,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Split "01" on the third bit. 0101 and 0100 start with 010, 0111 starts with 011. So "010" = [0101, 0100] and "011" = [0111], local depth 3.</li>
 <li>The other buckets keep local depth 2 and each gets two directory entries: 000 and 001 → [0011], 100 and 101 → [1001], 110 and 111 → [1100, 1110].</li>
 <li>Final: global depth 3, 8 directory entries, <strong>5 buckets</strong>.</li>
-<li>Check: 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
+<li>Check. 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -453,7 +460,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>10: <math><mrow><mn>10</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math>, and <math><mrow><mn>2</mn><mo>≥</mo><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, so b2 = [6, 10].</li>
 <li>Final: b0 = [4, 8], b1 = [9], b2 = [6, 10], b3 = [11, 15] + [3]. <strong><math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>.</strong></li>
 <li>Search for 3: <math><mrow><mn>3</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn><mo>≥</mo><mi>n</mi></mrow></math>, so read bucket 3 and its overflow block.</li>
-<li>Check: 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
+<li>Check. 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -472,7 +479,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Above those, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>60</mn><mi>/</mi><mn>136</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>, the root.</li>
 <li>So the tree has <strong>3 levels</strong> (root, 60 internal nodes, 8131 leaves).</li>
 <li>Fetching a record reads one node per level and then the data block, <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo></mrow></math> <strong>4 block accesses</strong>.</li>
-<li>Check: <math><mrow><mn>136</mn><mo>×</mo><mn>136</mn><mo>×</mo><mn>123</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2,275,008</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≥</mo><mn>1,000,000</mn></mrow></math>, while two levels hold only <math><mrow><mn>136</mn><mo>×</mo><mn>123</mn><mo>=</mo><mn>16,728</mn></mrow></math>. So 3 levels is right.</li>
+<li>Check. <math><mrow><mn>136</mn><mo>×</mo><mn>136</mn><mo>×</mo><mn>123</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2,275,008</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≥</mo><mn>1,000,000</mn></mrow></math>, while two levels hold only <math><mrow><mn>136</mn><mo>×</mo><mn>123</mn><mo>=</mo><mn>16,728</mn></mrow></math>. So 3 levels is right.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -490,7 +497,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Largest without recursion <math><mrow><mo>=</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>11</mn><mo>×</mo><mn>10</mn><mo>=</mo></mrow></math> <strong>110 pages</strong>.</li>
 <li>Sorting 100 pages: phase 1 makes runs of 11 pages, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>100</mn><mi>/</mi><mn>11</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> runs, and <math><mrow><mn>10</mn><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>10</mn></mrow></math>. So <strong>two passes are enough</strong>.</li>
 <li>Cost: phase 1 reads and writes 100 pages (200), phase 2 reads 100 and writes the sorted result (200). <strong>400 I/Os</strong>, or 300 if the result is passed on without writing it.</li>
-<li>Check: this matches the L06 pattern, 100 pages with <math><mrow><mi>M</mi><mo>=</mo><mn>6</mn></mrow></math> gave 600 because it needed three passes of 200.</li>
+<li>Check. This matches the L06 pattern, 100 pages with <math><mrow><mi>M</mi><mo>=</mo><mn>6</mn></mrow></math> gave 600 because it needed three passes of 200.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -504,7 +511,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <details class="q"><summary><span class="qt">Practice</span><span>Q1 (7 marks). R has 1000 blocks and S has 500 blocks, and <math><mrow><mi>M</mi><mo>=</mo><mn>52</mn></mrow></math> buffer pages are free. Neither is sorted and there are no indexes. Find the block-access cost of R ⋈ S by (a) block nested loop with S as the outer relation, (b) block nested loop with R as the outer relation, (c) sort-merge join, (d) partitioned (Grace) hash join. Can a one-pass hash join be used?</span><span class="chev">›</span></summary>
 <div class="ans">
 <div class="sol"><div class="sl">Formula</div><div class="sb">Block nested loop <math><mrow><msub><mi>B</mi><mi>o</mi></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>B</mi><mi>o</mi></msub><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow></math>. Sort-merge with two-pass sorts <math><mrow><mn>5</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Grace hash <math><mrow><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, which needs the smaller relation to be at most about <math><mrow><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> blocks. One-pass hash needs the build relation to fit in <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> blocks.</div></div>
-<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas the page adds, since the slides give none.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas that the page adds, since the slides give none.</div></div>
 <div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
 <li><math><mrow><mi>M</mi><mo>−</mo><mn>2</mn><mo>=</mo><mn>50</mn></mrow></math> buffers hold a chunk of the outer relation. One buffer reads the inner relation and one holds output.</li>
 <li>(a) S outer: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>500</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> chunks, each scanning all of R. <math><mrow><mn>500</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>1000</mn><mo>=</mo></mrow></math> <strong>10,500</strong>.</li>
@@ -512,7 +519,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>(c) Two-pass sorts work, because R makes <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>52</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> runs and <math><mrow><mn>20</mn><mo>≤</mo><mn>51</mn></mrow></math>. Cost <math><mrow><mn>5</mn><mo>×</mo><mn>1500</mn><mo>=</mo></mrow></math> <strong>7500</strong>.</li>
 <li>(d) S has 500 blocks and <math><mrow><mn>500</mn><mo>≤</mo><mn>52</mn><mo>×</mo><mn>51</mn><mo>=</mo><mn>2652</mn></mrow></math>, so Grace hash works. Cost <math><mrow><mn>3</mn><mo>×</mo><mn>1500</mn><mo>=</mo></mrow></math> <strong>4500</strong>.</li>
 <li>One-pass hash: neither relation fits in 50 buffers, so <strong>no</strong>.</li>
-<li>Check: the order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
+<li>Check. The order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -523,7 +530,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="sol"><div class="sl">Formula</div><div class="sb">FIFO evicts the page that came in first. LRU evicts the page whose last use is oldest. Clock clears the bit of each bit-1 frame under the hand and evicts the first bit-0 frame.</div></div>
 <div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#replacement">3.11</a>, the trace box and the clock trace.</div></div>
 <div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
-<li>All policies: 1, 2, 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
+<li>Under all three policies, 1, 2 and 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
 <li>FIFO. 4 evicts 1 (first in), giving {2, 3, 4}. 1 misses and evicts 2, giving {3, 4, 1}. 2 misses and evicts 3, giving {4, 1, 2}. 5 misses and evicts 4, giving {1, 2, 5}. Then 1 and 2 hit. <strong>3 hits</strong> (MMMHMMMMHH).</li>
 <li>LRU. After the hit on 1 the recency order is 2, 3, 1 (oldest first). 4 evicts 2, giving {3, 1, 4}. 1 hits, order 3, 4, 1. 2 evicts 3, order 4, 1, 2. 5 evicts 4, order 1, 2, 5. 1 hits and 2 hits. <strong>4 hits</strong> (MMMHMHMMHH).</li>
 <li>LRU ends with pages <strong>{5, 1, 2}</strong>.</li>
@@ -531,7 +538,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>4: the hand clears all three bits, comes back to frame 0 and evicts 1. Frames 4, 2, 3, bits 1, 0, 0, hand at frame 1.</li>
 <li>1: frame 1 has bit 0, so 2 is evicted. Frames 4, 1, 3, bits 1, 1, 0, hand at frame 2. 2: frame 2 has bit 0, so 3 is evicted. Frames 4, 1, 2, bits 1, 1, 1, hand at frame 0.</li>
 <li>5: the hand clears all bits and evicts 4 at frame 0. Frames 5, 1, 2. Then 1 and 2 hit. <strong>3 hits</strong>, the same pattern as FIFO here.</li>
-<li>Check: LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU remembers that.</li>
+<li>Check. LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU keeps track of how recently each page was used.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -551,7 +558,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>So T2 must commit before T3, and T3 before T1. S commits T1 first, then T3, then T2. <strong>Not recoverable</strong>.</li>
 <li>Fix: commit in the order C2, C3, C1. That is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C2, C3, C1.</li>
 <li>(c) <strong>No.</strong> T3 still reads Y before T2 commits, which is a dirty read. If T2 aborted, T3 and then T1 would have to abort too.</li>
-<li>Check: the recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
+<li>Check. The recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -568,7 +575,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>W1(B): <math><mrow><mn>1</mn><mo>&lt;</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>. Under the basic rules <strong>T1 aborts here</strong>.</li>
 <li>With the Thomas write rule: <math><mrow><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn><mo>≤</mo><mn>1</mn></mrow></math>, so no later transaction has read B. Only the write-timestamp test fails, so the write is skipped and T1 continues. T2's value of B is the one a serial order T1, T2 would leave anyway.</li>
 <li>W1(A): <math><mrow><mn>1</mn><mo>&lt;</mo><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>. T2 has already read A, so T1's write would change a value T2 should have seen. <strong>T1 aborts</strong> under both rules.</li>
-<li>Check: the Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
+<li>Check. The Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -585,7 +592,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>The waits-for graph has <math><mrow><msub><mi>T</mi><mn>1</mn></msub><mo>→</mo><msub><mi>T</mi><mn>2</mn></msub></mrow></math> and <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>, a cycle, so this is a <strong>deadlock</strong>. Neither can release a lock, because under 2PL each is still in its growing phase.</li>
 <li>The slides resolve it by <strong>timeout</strong>. A transaction that waits too long releases its locks (aborts) and tries again. The alternative, a waits-for graph with victim selection, needs more bookkeeping.</li>
 <li>Strict 2PL holds locks even longer (until commit), so it <strong>does not prevent</strong> deadlock. Acquiring locks in one fixed order (X before Y) would.</li>
-<li>Check: in a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
+<li>Check. In a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -600,7 +607,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>X</mi><mo separator="true">,</mo><mi>Y</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mo>∩</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>Y</mi><mo separator="true">,</mo><mi>Z</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>Y</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></mrow></math>, which is not empty.</li>
 <li>So T2 may have read Y before T1 wrote it. <strong>T2 fails, is aborted and restarts.</strong></li>
 <li>T3 against T1: T1 finished writing before T3 started reading. That is <strong>case 1</strong>, which always passes, since T3 saw only T1's finished writes.</li>
-<li>Check: aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
+<li>Check. Aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -614,11 +621,11 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2000</mn><mo>×</mo><mn>3000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>100</mn><mo separator="true">,</mo><mn>200</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>6,000,000</mn><mi>/</mi><mn>200</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>30,000</mn></mrow></math>.</li>
 <li><math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>300</mn><mo separator="true">,</mo><mn>150</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>12,000,000</mn><mi>/</mi><mn>300</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>40,000</mn></mrow></math>.</li>
 <li>R and U share no attribute, so <math><mrow><mi>R</mi><mo>⋈</mo><mi>U</mi></mrow></math> is a cross product of <math><mrow><mn>2000</mn><mo>×</mo><mn>4000</mn><mo>=</mo><mn>8,000,000</mn></mrow></math> rows.</li>
-<li>The three orders cost their intermediate result: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>U</mi></mrow></math> costs 30,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>R</mi></mrow></math> costs 40,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>S</mi></mrow></math> costs 8,000,000.</li>
+<li>Each order costs the size of its one intermediate result. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>U</mi></mrow></math> costs 30,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>R</mi></mrow></math> costs 40,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>S</mi></mrow></math> costs 8,000,000.</li>
 <li>Best: <strong><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>U</mi></mrow></math></strong>, cost 30,000.</li>
 <li>Final size, first way. <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>300</mn></mrow></math>, because c is not a join attribute of R ⋈ S. So <math><mrow><mn>30000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>300</mn><mo separator="true">,</mo><mn>150</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>120,000,000</mn><mi>/</mi><mn>300</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
 <li>Second way. <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>200</mn></mrow></math>. So <math><mrow><mn>40000</mn><mo>×</mo><mn>2000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>100</mn><mo separator="true">,</mo><mn>200</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>80,000,000</mn><mi>/</mi><mn>200</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
-<li>Check: both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: <math><mrow><mn>2000</mn><mo>×</mo><mn>3000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>200</mn><mo>×</mo><mn>300</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
+<li>Check. Both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: <math><mrow><mn>2000</mn><mo>×</mo><mn>3000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>200</mn><mo>×</mo><mn>300</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -637,7 +644,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>The product has no join condition in the query, so it stays a product (step 4 only turns a product into a join when a selection links the two sides).</li>
 <li>Step 5. Push projections down. Above R keep only a. Above S keep only c.</li>
 <li>Final tree: <math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>π</mi><mrow><mi>a</mi><mo separator="true">,</mo><mi>c</mi></mrow></msub><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>π</mi><mi>a</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>R</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" stretchy="false">)</mo><mo>×</mo><msub><mi>π</mi><mi>c</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mrow><mi>c</mi><mo>&gt;</mo><mn>3</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" stretchy="false">)</mo><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math></li>
-<li>Check: the OR estimate must be at least the larger single estimate (<math><mrow><mn>10000</mn><mi>/</mi><mn>3</mn><mo>≈</mo><mn>3333</mn></mrow></math>) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
+<li>Check. The OR estimate must be at least the larger single estimate (<math><mrow><mn>10000</mn><mi>/</mi><mn>3</mn><mo>≈</mo><mn>3333</mn></mrow></math>) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -654,7 +661,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>&lt;T2, B, 20&gt;: set B = 20.</li>
 <li>&lt;T1, A, 10&gt;: T1 committed, and undo logging forces its changes to disk before the commit record, so leave A alone.</li>
 <li>Stop at the start of the log, then write &lt;ABORT T2&gt; and flush the log.</li>
-<li>Check: the database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
+<li>Check. The database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -670,7 +677,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>DELTA: first value 101, then <math><mrow><mn>103</mn><mo>−</mo><mn>101</mn><mo>=</mo><mn>2</mn></mrow></math>, 0, 0, <math><mrow><mn>104</mn><mo>−</mo><mn>103</mn><mo>=</mo><mn>1</mn></mrow></math>, 0, <math><mrow><mn>110</mn><mo>−</mo><mn>104</mn><mo>=</mo><mn>6</mn></mrow></math>, 0, 0, 0. <strong>101, 2, 0, 0, 1, 0, 6, 0, 0, 0</strong>.</li>
 <li>Dictionary in order of first appearance: 0 = 101, 1 = 103, 2 = 104, 3 = 110. The codes are 0 1 1 1 2 2 3 3 3 3.</li>
 <li>With RLE on the codes: <strong>(0,1) (1,3) (2,2) (3,4)</strong>, plus the 4-entry dictionary. The codes need <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math> bits.</li>
-<li>Check: decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
+<li>Check. Decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
 </ol></div></div>
 </div></details>
 </div>
@@ -678,7 +685,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="after"><span class="num">P.3</span>After the papers</h2>
-<p>Note which questions cost you the most time. Most mistakes in this course are not in the method but in one rounding step (a floor where a ceiling belongs) or one wrong size (a block pointer used in place of a record pointer). Redo those questions with new numbers a day later.</p>
+<p>Note which questions cost you the most time. Most mistakes in this course come from a single rounding step (a floor where a ceiling belongs) or a single wrong size (a block pointer used in place of a record pointer), even when the method is right. Redo those questions with new numbers a day later.</p>
 <table class="tbl">
 <tr><th>If you struggled with</th><th>Reread</th></tr>
 <tr><td>Mid Q1 to Q3</td><td><a href="../storage/#file-costs">1.10</a>, <a href="../indexing/#index-costs">2.5</a></td></tr>
