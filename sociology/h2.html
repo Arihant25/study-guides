@@ -1,15 +1,74 @@
 <!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
-<!-- Google tag (Google Analytics, property "Study Guides") -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<!-- Google tag (Google Analytics, property "Study Guides"), loaded only after the visitor accepts the cookie banner -->
 <script>
+(function () {
+  var KEY = 'sg-analytics-consent', ID = 'GTM-MCC2MGJR';
   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+  window.gtag = function () { dataLayer.push(arguments); };
+  function load() {
+    if (window.sgTagLoaded) return;
+    window.sgTagLoaded = true;
+    gtag('js', new Date());
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + ID;
+    document.head.appendChild(s);
+  }
+  function save(choice) { try { localStorage.setItem(KEY, choice); } catch (e) {} }
+  function banner() {
+    if (document.getElementById('sg-consent')) return;
+    var css = document.createElement('style');
+    css.textContent =
+      '#sg-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:540px;margin:0 auto;padding:14px 16px;border-radius:12px;' +
+      'background:#fff;color:#1b1b1f;border:1px solid rgba(0,0,0,.16);box-shadow:0 8px 28px rgba(0,0,0,.18);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '#sg-consent p{margin:0 0 10px}#sg-consent .sg-b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}' +
+      '#sg-consent button{font:inherit;font-weight:600;min-width:96px;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit}' +
+      '#sg-consent button[data-c=granted]{background:#1b1b1f;border-color:#1b1b1f;color:#fff}' +
+      '#sg-consent button:focus-visible{outline:2px solid #3b6fd8;outline-offset:2px}' +
+      '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root:not([data-theme=light]) #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}}' +
+      ':root[data-theme=dark] #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root[data-theme=dark] #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}' +
+      '@media print{#sg-consent{display:none}}';
+    document.head.appendChild(css);
+    var box = document.createElement('div');
+    box.id = 'sg-consent';
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Cookie choice');
+    box.innerHTML = '<p>This site uses Google Analytics cookies to count visits and see which guides people read. Analytics stays off unless you accept.</p>' +
+      '<div class="sg-b"><button type="button" data-c="denied">Decline</button><button type="button" data-c="granted">Accept</button></div>';
+    box.addEventListener('click', function (e) {
+      var choice = e.target.getAttribute && e.target.getAttribute('data-c');
+      if (!choice) return;
+      save(choice);
+      if (choice === 'granted') load();
+      box.remove();
+    });
+    document.body.appendChild(box);
+  }
+  window.sgCookieSettings = function () { try { localStorage.removeItem(KEY); } catch (e) {} banner(); };
+  var choice = null;
+  try { choice = localStorage.getItem(KEY); } catch (e) {}
+  if (choice === 'granted') load();
+  else if (choice !== 'denied') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner);
+    else banner();
+  }
+})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sociology Endsem Guide</title>
 <meta name="description" content="A study guide for the Intro to Sociology endsem, covering Modules 6 to 9: work and the labour process, economic sociology, the sociology of culture, and digital sociology.">
+<link rel="canonical" href="https://arihant25.github.io/study-guides/sociology/h2.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study Guides">
+<meta property="og:title" content="Sociology Endsem Guide">
+<meta property="og:description" content="A study guide for the Intro to Sociology endsem, covering Modules 6 to 9: work and the labour process, economic sociology, the sociology of culture, and digital sociology.">
+<meta property="og:url" content="https://arihant25.github.io/study-guides/sociology/h2.html">
+<meta property="og:image" content="https://arihant25.github.io/study-guides/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
