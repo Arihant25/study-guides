@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice papers · DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A mock mid-sem and a mock end-sem for Data Systems, written for this guide in the style of the 2026 board examples, Quiz 2 and the assignment, with every answer worked step by step.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/" aria-current="page"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#mock-mid">Mock mid-sem</a>
+<a href="#mock-end">Mock end-sem</a>
+<a href="#after">After the papers</a>
+  </nav>
+  <a class="other" href="../../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Practice papers</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/" aria-current="page"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#mock-mid">Mock mid-sem</a>
+<a href="#mock-end">Mock end-sem</a>
+<a href="#after">After the papers</a>
+<a href="../../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: A mock mid-sem and a mock end-sem for Data Systems, written for this guide in the style of the 2026 board examples, Quiz 2 and the assignment, with every answer worked step by step.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Practice papers</div>
+  <h1>Practice papers</h1>
+  <p class="lead">Two mock papers built from the calculations the 2026 course worked on the board. Do each one timed, on paper, after the pages it covers. Budget about 5 hours, including checking your answers.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<div class="notice">
+<p><strong>These are not real papers.</strong> No 2026 mid-sem or end-sem was in the course folder, and the question format is not known. Every question here was written for this guide. They copy the kinds of calculation the instructor did on the board and in the two graded tasks, which are the best evidence of what gets asked. The marks are a suggestion, scaled to the 2027 weights (mid-sem 20, end-sem 30).</p>
+</div>
+<table class="tbl">
+<tr><th>Paper</th><th>Covers</th><th>Time</th><th>Marks</th></tr>
+<tr><td><a href="#mock-mid">Mock mid-sem</a></td><td>Pages 1 and 2 (storage, hashing, indexes, sorting, trees)</td><td>90 min, then 45 min checking</td><td>40</td></tr>
+<tr><td><a href="#mock-end">Mock end-sem</a></td><td>Everything, weighted to Pages 3 to 5</td><td>2 h, then 1 h checking</td><td>60</td></tr>
+</table>
+<p>The times add up to about 5 hours. Every answer has three rows. They give the formula or rule to use, the section that teaches it, and the working with a check at the end. Mark yourself honestly. A correct number with no working should count for little, because in the exam the working is where the marks are.</p>
+</section>
+
+<section>
+<h2 id="mock-mid"><span class="num">P.1</span>Mock mid-sem</h2>
+<p class="oneline">90 minutes, 40 marks. Answer all questions. Use 1 KB = 1024 bytes and unspanned records unless a question says otherwise.</p>
+<p>Questions 1 to 3 share one relation. EMPLOYEE has <math><mrow><mi>N</mi><mo>=</mo><mn>30,000</mn></mrow></math> rows of fixed length <math><mrow><mi>l</mi><mo>=</mo><mn>120</mn></mrow></math> bytes, stored in blocks of <math><mrow><mi>B</mi><mo>=</mo><mn>2048</mn></mrow></math> bytes. The key Eno is 9 bytes. A block pointer is 6 bytes and a record pointer is 7 bytes. The attribute Dept is 9 bytes and takes 400 distinct values, spread evenly over the rows.</p>
+
+<div class="pyq" id="pyq-mid-1">
+<details class="q"><summary><span class="qt">Practice</span><span>Q1 (5 marks). Find the blocking factor and the number of blocks of EMPLOYEE. How many block accesses does it take on average to find the row with a given Eno (a) if the file is a heap, (b) if the file is sorted on Eno?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mi>𝑏𝑓𝑟</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>. Heap search on a key costs <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>/</mi><mn>2</mn></mrow></math> on average. Binary search on a sorted file costs <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../storage/#file-costs">1.10</a>, and <a href="../basics/#logs">B.1</a> for the rounding.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>120</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>17.07</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>17</mn></mrow></math> rows per block. Round down, because a partial row does not fit.</li>
+<li><math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>17</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1764.7</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1765</mn></mrow></math> blocks. Round up, because the last block holds the leftover rows.</li>
+<li>(a) Heap. The row is equally likely to be in any block, and the search stops when it finds it, so on average it reads half the file. <math><mrow><mn>1765</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>882.5</mn></mrow></math>, about 883 block accesses.</li>
+<li>(b) Sorted. Binary search halves the blocks each step. <math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn><mo>&lt;</mo><mn>1765</mn><mo>≤</mo><mn>2048</mn><mo>=</mo><msup><mn>2</mn><mn>11</mn></msup></mrow></math>, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1765</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>11</mn></mrow></math> block accesses.</li>
+<li>Check: <math><mrow><mn>17</mn><mo>×</mo><mn>1764</mn><mo>=</mo><mn>29,988</mn></mrow></math>, which is 12 rows short of 30,000, so a 1765th block is needed. And <math><mrow><mn>17</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2040</mn><mo>≤</mo><mn>2048</mn></mrow></math> while <math><mrow><mn>18</mn><mo>×</mo><mn>120</mn><mo>=</mo><mn>2160</mn><mo>&gt;</mo><mn>2048</mn></mrow></math>.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-2">
+<details class="q"><summary><span class="qt">Practice</span><span>Q2 (6 marks). The file is sorted on Eno and has a primary index on Eno. Find the number of index blocks and the block accesses to fetch one employee by Eno. Then suppose instead the file is a heap with a secondary index on Eno. Find the index blocks and the cost again.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Index entry length <math><mrow><msub><mi>l</mi><mi>I</mi></msub><mo>=</mo><msub><mi>l</mi><mtext>value</mtext></msub><mo>+</mo><msub><mi>l</mi><mtext>ptr</mtext></msub></mrow></math>, <math><mrow><msub><mi>𝑏𝑓𝑟</mi><mi>I</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><msub><mi>l</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>. A primary index has one entry per data block, a secondary index on a key has one entry per row. Cost <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mn>1</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#index-costs">2.5</a>, the primary index and the secondary index on a key, and its recipe box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Primary index entry = key + block pointer <math><mrow><mo>=</mo><mn>9</mn><mo>+</mo><mn>6</mn><mo>=</mo><mn>15</mn></mrow></math> bytes.</li>
+<li><math><mrow><msub><mi>𝑏𝑓𝑟</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>15</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>136</mn></mrow></math> entries per block (<math><mrow><mn>136</mn><mo>×</mo><mn>15</mn><mo>=</mo><mn>2040</mn></mrow></math>).</li>
+<li>One entry per data block, so <math><mrow><msub><mi>N</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub><mo>=</mo><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>1765</mn></mrow></math> entries.</li>
+<li><math><mrow><msub><mi>n</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1765</mn><mi>/</mi><mn>136</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>13</mn></mrow></math> index blocks (<math><mrow><mn>12</mn><mo>×</mo><mn>136</mn><mo>=</mo><mn>1632</mn></mrow></math> is too few, <math><mrow><mn>13</mn><mo>×</mo><mn>136</mn><mo>=</mo><mn>1768</mn></mrow></math> is enough).</li>
+<li>Cost: binary search on 13 index blocks, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>13</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>4</mn></mrow></math>, plus 1 for the data block. <strong>5 block accesses.</strong></li>
+<li>Secondary index entry = key + record pointer <math><mrow><mo>=</mo><mn>9</mn><mo>+</mo><mn>7</mn><mo>=</mo><mn>16</mn></mrow></math> bytes, so <math><mrow><msub><mi>𝑏𝑓𝑟</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>16</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>128</mn></mrow></math>.</li>
+<li>The heap is in no order, so every row needs its own entry. <math><mrow><msub><mi>N</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>30,000</mn></mrow></math>.</li>
+<li><math><mrow><msub><mi>n</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>128</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>235</mn></mrow></math> blocks (<math><mrow><mn>234</mn><mo>×</mo><mn>128</mn><mo>=</mo><mn>29,952</mn></mrow></math> is 48 short).</li>
+<li>Cost: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>235</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>8</mn></mrow></math> (since <math><mrow><mn>128</mn><mo>&lt;</mo><mn>235</mn><mo>≤</mo><mn>256</mn></mrow></math>), plus 1 for the data block. <strong>9 block accesses.</strong></li>
+<li>Check: both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-3">
+<details class="q"><summary><span class="qt">Practice</span><span>Q3 (6 marks). Now consider Dept = 'D17'. (a) The file is sorted on Dept and has a clustering index on Dept. (b) The file is a heap with a secondary index on Dept that uses blocks of record pointers (indirection blocks). Find the block accesses to fetch all rows of one department in each case.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Clustering: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>s</mi><mi>/</mi><mi>𝑏𝑓𝑟</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>. Secondary on a non-key: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>s</mi><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mi>s</mi></mrow></math>. Here <math><mrow><mi>s</mi><mo>=</mo><mi>N</mi><mi>/</mi><msub><mi>f</mi><mi>A</mi></msub></mrow></math> is the number of matching rows.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#index-costs">2.5</a>, the clustering index and the secondary index on a non-key (the class example that gave 23 and 206).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Rows per department <math><mrow><mi>s</mi><mo>=</mo><mn>30000</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>75</mn></mrow></math>.</li>
+<li>Both indexes have one entry per distinct value, 400 entries of <math><mrow><mn>9</mn><mo>+</mo><mn>6</mn><mo>=</mo><mn>15</mn></mrow></math> bytes, so 136 per block.</li>
+<li>Index blocks <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>400</mn><mi>/</mi><mn>136</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math>, and <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>3</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>.</li>
+<li>(a) Sorted on Dept, so the 75 rows sit together. They fill <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>75</mn><mi>/</mi><mn>17</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks.</li>
+<li>Cost (a) <math><mrow><mo>=</mo><mn>2</mn><mo>+</mo><mn>5</mn><mo>=</mo></mrow></math> <strong>7 block accesses</strong>. (If the department's rows start part way through a block they can touch a sixth block. Say so in one line.)</li>
+<li>(b) An indirection block holds <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>7</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>292</mn></mrow></math> record pointers, so 75 pointers fit in 1 block.</li>
+<li>In a heap the 75 rows are scattered, so assume each is in a different block: 75 data block accesses.</li>
+<li>Cost (b) <math><mrow><mo>=</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>75</mn><mo>=</mo></mrow></math> <strong>78 block accesses</strong>.</li>
+<li>Check: (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-4">
+<details class="q"><summary><span class="qt">Practice</span><span>Q4 (6 marks). Insert keys with these 4-bit hash values into an extendible hash file, in this order: 0101, 1100, 0011, 1110, 0111, 1001, 0100. A bucket holds 2 entries, the directory uses the leading bits, and it starts with global depth 1 and two buckets. Show the directory and buckets after each split, and give the final global depth and number of buckets.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Insert into the bucket named by the first <math><mi>d</mi></math> bits. On overflow, if the bucket's local depth <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, split it and repoint half its directory entries. If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math>, double the directory first (<math><mrow><mi>d</mi><mo>→</mo><mi>d</mi><mo>+</mo><mn>1</mn></mrow></math>), then split.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#extendible">2.1</a>, its insertion box and the L07 trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Start <math><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math>. Bucket "0" and bucket "1", local depth 1 each.</li>
+<li>0101 → "0" = [0101]. 1100 → "1" = [1100]. 0011 → "0" = [0101, 0011]. 1110 → "1" = [1100, 1110].</li>
+<li>0111 → "0", which is full, and its local depth 1 equals <math><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math>. Double the directory to <math><mrow><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math> (entries 00, 01, 10, 11).</li>
+<li>Split bucket "0" on the second bit. 0011 goes to "00". 0101 and 0111 go to "01". The new key 0111 is already counted, so "00" = [0011] and "01" = [0101, 0111], local depth 2 each. Entries 10 and 11 both still point to the old bucket "1" = [1100, 1110], local depth 1.</li>
+<li>1001 → entry 10 → bucket [1100, 1110], full. Its local depth 1 is less than <math><mrow><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math>, so split without doubling. 1100 and 1110 start with 11, 1001 starts with 10. Now "10" = [1001] and "11" = [1100, 1110], local depth 2.</li>
+<li>0100 → "01" = [0101, 0111], full, local depth 2 = <math><mi>d</mi></math>. Double to <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math>.</li>
+<li>Split "01" on the third bit. 0101 and 0100 start with 010, 0111 starts with 011. So "010" = [0101, 0100] and "011" = [0111], local depth 3.</li>
+<li>The other buckets keep local depth 2 and each gets two directory entries: 000 and 001 → [0011], 100 and 101 → [1001], 110 and 111 → [1100, 1110].</li>
+<li>Final: global depth 3, 8 directory entries, <strong>5 buckets</strong>.</li>
+<li>Check: 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-5">
+<details class="q"><summary><span class="qt">Practice</span><span>Q5 (5 marks). Linear hashing with <math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, 2 keys per bucket, <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn></mrow></math>, and a split each time a key goes to an overflow chain. Insert 4, 9, 6, 11, 15, 8, 3, 10. Show the buckets at the end and the values of <math><mi>M</mi></math> and <math><mi>n</mi></math>. Which bucket would a search for 3 read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Bucket <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. If <math><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow></math>, use <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> instead. An overflow splits bucket <math><mi>n</mi></math> with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>, then <math><mi>n</mi></math> goes up by 1. When <math><mi>n</mi></math> reaches <math><mi>M</mi></math>, set <math><mrow><mi>M</mi><mo>→</mo><mn>2</mn><mi>M</mi></mrow></math>, <math><mrow><mi>n</mi><mo>→</mo><mn>0</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#linear">2.3</a>, the rule and its search box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>4 → b0 = [4]. 9 → b1 = [9]. 6 → b0 = [4, 6]. 11 → b1 = [9, 11].</li>
+<li>15 → b1, full, so 15 goes to b1's overflow chain. This overflow splits bucket <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math> with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>. 4 stays in b0, 6 moves to b2. Now <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>.</li>
+<li>8: <math><mrow><mn>8</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>0</mn><mo>&lt;</mo><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>, so use <math><mrow><mn>8</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>0</mn></mrow></math>. b0 = [4, 8].</li>
+<li>3: <math><mrow><mn>3</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math>, not less than <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>, so b1 = [9, 11] + overflow [15, 3]. The overflow splits bucket 1 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>. 9 stays in b1. 11, 15 and 3 go to b3. So b1 = [9], b3 = [11, 15] + overflow [3]. Now <math><mrow><mi>n</mi><mo>=</mo><mn>2</mn><mo>=</mo><mi>M</mi></mrow></math>, so <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math> and <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>.</li>
+<li>10: <math><mrow><mn>10</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math>, and <math><mrow><mn>2</mn><mo>≥</mo><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, so b2 = [6, 10].</li>
+<li>Final: b0 = [4, 8], b1 = [9], b2 = [6, 10], b3 = [11, 15] + [3]. <strong><math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>.</strong></li>
+<li>Search for 3: <math><mrow><mn>3</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn><mo>≥</mo><mi>n</mi></mrow></math>, so read bucket 3 and its overflow block.</li>
+<li>Check: 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-6">
+<details class="q"><summary><span class="qt">Practice</span><span>Q6 (7 marks). A B+-tree is built on a 12-byte key. Blocks are 4096 bytes, a block pointer is 8 bytes and a record pointer is 10 bytes. Find the order of internal nodes and of leaves. Assuming nodes are two-thirds full, how many levels does the tree need for 1,000,000 records, and how many block accesses does fetching one record take?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Internal: <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msub><mi>l</mi><mi>K</mi></msub><mo>≤</mo><mi>B</mi></mrow></math>. Leaf: <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>≤</mo><mi>B</mi></mrow></math>. Then count nodes level by level with the two-thirds fill.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#bplustree">2.9</a>, both order boxes and the height calculation.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Internal: <math><mrow><mn>8</mn><mi>p</mi><mo>+</mo><mn>12</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>4096</mn></mrow></math>, so <math><mrow><mn>20</mn><mi>p</mi><mo>−</mo><mn>12</mn><mo>≤</mo><mn>4096</mn></mrow></math>, so <math><mrow><mn>20</mn><mi>p</mi><mo>≤</mo><mn>4108</mn></mrow></math>, so <math><mrow><mi>p</mi><mo>≤</mo><mn>205.4</mn></mrow></math>. Order <math><mrow><mi>p</mi><mo>=</mo><mn>205</mn></mrow></math>.</li>
+<li>Leaf: <math><mrow><mn>22</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>+</mo><mn>8</mn><mo>≤</mo><mn>4096</mn></mrow></math>, so <math><mrow><mn>22</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>4088</mn></mrow></math>, so <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>185.8</mn></mrow></math>. Order <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>=</mo><mn>185</mn></mrow></math>.</li>
+<li>Two-thirds full: internal nodes have about <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>2</mn><mn>3</mn></mfrac></mstyle><mo>×</mo><mn>205</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>136</mn></mrow></math> pointers and leaves about <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>2</mn><mn>3</mn></mfrac></mstyle><mo>×</mo><mn>185</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>123</mn></mrow></math> records.</li>
+<li>Leaves needed <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000000</mn><mi>/</mi><mn>123</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>8131</mn></mrow></math>.</li>
+<li>Nodes above the leaves <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>8131</mn><mi>/</mi><mn>136</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>60</mn></mrow></math>.</li>
+<li>Above those, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>60</mn><mi>/</mi><mn>136</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>, the root.</li>
+<li>So the tree has <strong>3 levels</strong> (root, 60 internal nodes, 8131 leaves).</li>
+<li>Fetching a record reads one node per level and then the data block, <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo></mrow></math> <strong>4 block accesses</strong>.</li>
+<li>Check: <math><mrow><mn>136</mn><mo>×</mo><mn>136</mn><mo>×</mo><mn>123</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2,275,008</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≥</mo><mn>1,000,000</mn></mrow></math>, while two levels hold only <math><mrow><mn>136</mn><mo>×</mo><mn>123</mn><mo>=</mo><mn>16,728</mn></mrow></math>. So 3 levels is right.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-7">
+<details class="q"><summary><span class="qt">Practice</span><span>Q7 (5 marks). A 500-page relation is hashed externally with <math><mrow><mi>M</mi><mo>=</mo><mn>11</mn></mrow></math> buffer pages, and every partition comes out the same size. How many page I/Os does it take? What is the largest relation that 11 buffers can hash without recursive partitioning? With the same 11 buffers, can a 100-page relation be sorted in two passes, and at what cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Each partitioning pass and the conquer pass read and write every page, <math><mrow><mn>2</mn><mi>N</mi></mrow></math> I/Os each. No recursion if <math><mrow><mi>N</mi><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Two-pass sort needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs and costs <math><mrow><mn>4</mn><mi>b</mi></mrow></math> with the final write.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../storage/#external-hashing">1.11</a> (the two L06 problems) and <a href="../indexing/#sorting">2.6</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Pass 1 splits 500 pages into <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>10</mn></mrow></math> partitions of 50 pages. That costs 500 reads and 500 writes, 1000 I/Os.</li>
+<li>50 pages is more than <math><mrow><mi>M</mi><mo>=</mo><mn>11</mn></mrow></math>, so each partition is split again into 10 parts of 5 pages. Another 1000 I/Os.</li>
+<li>5 pages fit in memory, so the conquer pass reads each partition, builds its table and writes it back. Another 1000 I/Os.</li>
+<li>Total <math><mrow><mo>=</mo><mn>3</mn><mo>×</mo><mn>1000</mn><mo>=</mo></mrow></math> <strong>3000 I/Os</strong>.</li>
+<li>Largest without recursion <math><mrow><mo>=</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>11</mn><mo>×</mo><mn>10</mn><mo>=</mo></mrow></math> <strong>110 pages</strong>.</li>
+<li>Sorting 100 pages: phase 1 makes runs of 11 pages, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>100</mn><mi>/</mi><mn>11</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> runs, and <math><mrow><mn>10</mn><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>10</mn></mrow></math>. So <strong>two passes are enough</strong>.</li>
+<li>Cost: phase 1 reads and writes 100 pages (200), phase 2 reads 100 and writes the sorted result (200). <strong>400 I/Os</strong>, or 300 if the result is passed on without writing it.</li>
+<li>Check: this matches the L06 pattern, 100 pages with <math><mrow><mi>M</mi><mo>=</mo><mn>6</mn></mrow></math> gave 600 because it needed three passes of 200.</li>
+</ol></div></div>
+</div></details>
+</div>
+</section>
+
+<section>
+<h2 id="mock-end"><span class="num">P.2</span>Mock end-sem</h2>
+<p class="oneline">2 hours, 60 marks. Answer all questions.</p>
+
+<div class="pyq" id="pyq-end-1">
+<details class="q"><summary><span class="qt">Practice</span><span>Q1 (7 marks). R has 1000 blocks and S has 500 blocks, and <math><mrow><mi>M</mi><mo>=</mo><mn>52</mn></mrow></math> buffer pages are free. Neither is sorted and there are no indexes. Find the block-access cost of R ⋈ S by (a) block nested loop with S as the outer relation, (b) block nested loop with R as the outer relation, (c) sort-merge join, (d) partitioned (Grace) hash join. Can a one-pass hash join be used?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Block nested loop <math><mrow><msub><mi>B</mi><mi>o</mi></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>B</mi><mi>o</mi></msub><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow></math>. Sort-merge with two-pass sorts <math><mrow><mn>5</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Grace hash <math><mrow><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, which needs the smaller relation to be at most about <math><mrow><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> blocks. One-pass hash needs the build relation to fit in <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> blocks.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas the page adds, since the slides give none.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mi>M</mi><mo>−</mo><mn>2</mn><mo>=</mo><mn>50</mn></mrow></math> buffers hold a chunk of the outer relation. One buffer reads the inner relation and one holds output.</li>
+<li>(a) S outer: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>500</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> chunks, each scanning all of R. <math><mrow><mn>500</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>1000</mn><mo>=</mo></mrow></math> <strong>10,500</strong>.</li>
+<li>(b) R outer: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> chunks. <math><mrow><mn>1000</mn><mo>+</mo><mn>20</mn><mo>×</mo><mn>500</mn><mo>=</mo></mrow></math> <strong>11,000</strong>. Putting the smaller relation outside is cheaper.</li>
+<li>(c) Two-pass sorts work, because R makes <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>52</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> runs and <math><mrow><mn>20</mn><mo>≤</mo><mn>51</mn></mrow></math>. Cost <math><mrow><mn>5</mn><mo>×</mo><mn>1500</mn><mo>=</mo></mrow></math> <strong>7500</strong>.</li>
+<li>(d) S has 500 blocks and <math><mrow><mn>500</mn><mo>≤</mo><mn>52</mn><mo>×</mo><mn>51</mn><mo>=</mo><mn>2652</mn></mrow></math>, so Grace hash works. Cost <math><mrow><mn>3</mn><mo>×</mo><mn>1500</mn><mo>=</mo></mrow></math> <strong>4500</strong>.</li>
+<li>One-pass hash: neither relation fits in 50 buffers, so <strong>no</strong>.</li>
+<li>Check: the order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-2">
+<details class="q"><summary><span class="qt">Practice</span><span>Q2 (5 marks). A buffer pool has 3 frames, all empty. Pages are requested in the order 1 2 3 1 4 1 2 5 1 2. Give the hits and misses under FIFO, LRU and clock, and the pages left in the pool at the end of LRU.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">FIFO evicts the page that came in first. LRU evicts the page whose last use is oldest. Clock clears the bit of each bit-1 frame under the hand and evicts the first bit-0 frame.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#replacement">3.11</a>, the trace box and the clock trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>All policies: 1, 2, 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
+<li>FIFO. 4 evicts 1 (first in), giving {2, 3, 4}. 1 misses and evicts 2, giving {3, 4, 1}. 2 misses and evicts 3, giving {4, 1, 2}. 5 misses and evicts 4, giving {1, 2, 5}. Then 1 and 2 hit. <strong>3 hits</strong> (MMMHMMMMHH).</li>
+<li>LRU. After the hit on 1 the recency order is 2, 3, 1 (oldest first). 4 evicts 2, giving {3, 1, 4}. 1 hits, order 3, 4, 1. 2 evicts 3, order 4, 1, 2. 5 evicts 4, order 1, 2, 5. 1 hits and 2 hits. <strong>4 hits</strong> (MMMHMHMMHH).</li>
+<li>LRU ends with pages <strong>{5, 1, 2}</strong>.</li>
+<li>Clock. Frames hold 1, 2, 3 with bits 1, 1, 1 and the hand at frame 0. The hit on 1 keeps its bit at 1.</li>
+<li>4: the hand clears all three bits, comes back to frame 0 and evicts 1. Frames 4, 2, 3, bits 1, 0, 0, hand at frame 1.</li>
+<li>1: frame 1 has bit 0, so 2 is evicted. Frames 4, 1, 3, bits 1, 1, 0, hand at frame 2. 2: frame 2 has bit 0, so 3 is evicted. Frames 4, 1, 2, bits 1, 1, 1, hand at frame 0.</li>
+<li>5: the hand clears all bits and evicts 4 at frame 0. Frames 5, 1, 2. Then 1 and 2 hit. <strong>3 hits</strong>, the same pattern as FIFO here.</li>
+<li>Check: LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU remembers that.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-3">
+<details class="q"><summary><span class="qt">Practice</span><span>Q3 (8 marks). Schedule S is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C1, C3, C2. (a) Draw the serializability graph. Is S conflict serializable, and if so, to which serial order is it equivalent? (b) Is S recoverable? If not, change only the order of the commits to make it recoverable. (c) Does the new schedule avoid cascading aborts?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Edge <math><mrow><msub><mi>T</mi><mi>i</mi></msub><mo>→</mo><msub><mi>T</mi><mi>j</mi></msub></mrow></math> when an operation of <math><msub><mi>T</mi><mi>i</mi></msub></math> conflicts with a later operation of <math><msub><mi>T</mi><mi>j</mi></msub></math> (same item, different transactions, at least one write). Recoverable means each transaction commits only after every transaction it read from has committed.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#conflict-serializability">4.5</a> and <a href="../transactions/#recoverability">4.6</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Item X: R2(X) comes before W1(X), so <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>. R1(X) and R2(X) are both reads and do not conflict.</li>
+<li>Item Y: W2(Y) comes before R3(Y), so <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>3</mn></msub></mrow></math>.</li>
+<li>Item Z: W3(Z) comes before R1(Z), so <math><mrow><msub><mi>T</mi><mn>3</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>.</li>
+<li>Edges <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>, <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>3</mn></msub></mrow></math>, <math><mrow><msub><mi>T</mi><mn>3</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>. There is no cycle, so S is <strong>conflict serializable</strong>.</li>
+<li>Order the nodes so every edge points forward: <strong>T2, T3, T1</strong>.</li>
+<li>(b) Reads-from: T3 reads Y from T2 (W2(Y) then R3(Y)), and T1 reads Z from T3.</li>
+<li>So T2 must commit before T3, and T3 before T1. S commits T1 first, then T3, then T2. <strong>Not recoverable</strong>.</li>
+<li>Fix: commit in the order C2, C3, C1. That is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C2, C3, C1.</li>
+<li>(c) <strong>No.</strong> T3 still reads Y before T2 commits, which is a dirty read. If T2 aborted, T3 and then T1 would have to abort too.</li>
+<li>Check: the recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-4">
+<details class="q"><summary><span class="qt">Practice</span><span>Q4 (6 marks). Timestamp ordering with TS(T1) = 1 and TS(T2) = 2, all read and write timestamps 0 at the start. Run R1(A), R2(A), W2(B), W1(B), W1(A). Which operation first fails under the basic rules? What changes with the Thomas write rule?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read: abort if <math><mrow><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>T</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>X</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Write: abort if <math><mrow><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>T</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>X</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> or <math><mrow><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>T</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>X</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Thomas write rule: if only <math><mrow><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>T</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>X</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> fails, skip the write and carry on.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#timestamp">4.10</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>R1(A): <math><mrow><mn>1</mn><mo>≥</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, allowed. <math><mrow><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>.</li>
+<li>R2(A): <math><mrow><mn>2</mn><mo>≥</mo><mn>0</mn></mrow></math>, allowed. <math><mrow><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>.</li>
+<li>W2(B): <math><mrow><mn>2</mn><mo>≥</mo><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math> and <math><mrow><mn>2</mn><mo>≥</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, allowed. <math><mrow><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>.</li>
+<li>W1(B): <math><mrow><mn>1</mn><mo>&lt;</mo><mi>W</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>. Under the basic rules <strong>T1 aborts here</strong>.</li>
+<li>With the Thomas write rule: <math><mrow><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn><mo>≤</mo><mn>1</mn></mrow></math>, so no later transaction has read B. Only the write-timestamp test fails, so the write is skipped and T1 continues. T2's value of B is the one a serial order T1, T2 would leave anyway.</li>
+<li>W1(A): <math><mrow><mn>1</mn><mo>&lt;</mo><mi>R</mi><mtext>-</mtext><mi>T</mi><mi>S</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>. T2 has already read A, so T1's write would change a value T2 should have seen. <strong>T1 aborts</strong> under both rules.</li>
+<li>Check: the Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-5">
+<details class="q"><summary><span class="qt">Practice</span><span>Q5 (5 marks). Under two-phase locking, T1 runs W1(X), W1(Y) and T2 runs W2(Y), W2(X). The scheduler interleaves them as W1(X), W2(Y), then each asks for its second item. What happens, and how would the 2026 slides resolve it? Would strict 2PL prevent it?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A write needs an exclusive lock. A transaction waits while another holds a conflicting lock. A cycle in the waits-for graph is a deadlock.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#locking">4.8</a> and <a href="../transactions/#deadlock">4.9</a>, which use this exact L17 example.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T1 takes the exclusive lock on X and writes X. T2 takes the exclusive lock on Y and writes Y.</li>
+<li>T1 asks for the lock on Y, which T2 holds, so T1 waits for T2.</li>
+<li>T2 asks for the lock on X, which T1 holds, so T2 waits for T1.</li>
+<li>The waits-for graph has <math><mrow><msub><mi>T</mi><mn>1</mn></msub><mo>→</mo><msub><mi>T</mi><mn>2</mn></msub></mrow></math> and <math><mrow><msub><mi>T</mi><mn>2</mn></msub><mo>→</mo><msub><mi>T</mi><mn>1</mn></msub></mrow></math>, a cycle, so this is a <strong>deadlock</strong>. Neither can release a lock, because under 2PL each is still in its growing phase.</li>
+<li>The slides resolve it by <strong>timeout</strong>. A transaction that waits too long releases its locks (aborts) and tries again. The alternative, a waits-for graph with victim selection, needs more bookkeeping.</li>
+<li>Strict 2PL holds locks even longer (until commit), so it <strong>does not prevent</strong> deadlock. Acquiring locks in one fixed order (X before Y) would.</li>
+<li>Check: in a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-6">
+<details class="q"><summary><span class="qt">Practice</span><span>Q6 (5 marks). OCC. T1 has WriteSet {X, Y} and finishes its write phase after T2 has started but before T2 starts its write phase. T2 has ReadSet {Y, Z} and WriteSet {Z}. T3 started after T1 finished writing. Which validation case applies to T2 and to T3, and does each pass?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Case 1: the earlier transaction finished writing before the later one started reading, always passes. Case 2: it finished writing before the later one starts writing, pass only if <math><mrow><mi>𝑊𝑟𝑖𝑡𝑒𝑆𝑒𝑡</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∩</mo><mi>𝑅𝑒𝑎𝑑𝑆𝑒𝑡</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>T</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>∅</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#occ">4.11</a>, the three validation cases.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T2 against T1: T1 finished writing after T2 began reading but before T2 writes. That is <strong>case 2</strong>.</li>
+<li><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>X</mi><mo separator="true">,</mo><mi>Y</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mo>∩</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>Y</mi><mo separator="true">,</mo><mi>Z</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>Y</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></mrow></math>, which is not empty.</li>
+<li>So T2 may have read Y before T1 wrote it. <strong>T2 fails, is aborted and restarts.</strong></li>
+<li>T3 against T1: T1 finished writing before T3 started reading. That is <strong>case 1</strong>, which always passes, since T3 saw only T1's finished writes.</li>
+<li>Check: aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-7">
+<details class="q"><summary><span class="qt">Practice</span><span>Q7 (8 marks). R(a, b), S(b, c) and U(c, d) have <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2000</mn></mrow></math>, <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>3000</mn></mrow></math>, <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>4000</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>100</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>200</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>300</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>U</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>150</mn></mrow></math>. Estimate the size of each two-way join. Using the sum of intermediate result sizes as the cost, find the best order for R ⋈ S ⋈ U. Estimate the size of the final result two ways.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. With no common attribute the join is a cross product. The cost of a plan is the sum of its intermediate result sizes. A non-join attribute keeps its number of distinct values.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../queries/#estimation">5.5</a> (equijoin, preservation of value sets) and <a href="../queries/#join-order">5.7</a> (cost of a join order).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2000</mn><mo>×</mo><mn>3000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>100</mn><mo separator="true">,</mo><mn>200</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>6,000,000</mn><mi>/</mi><mn>200</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>30,000</mn></mrow></math>.</li>
+<li><math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>300</mn><mo separator="true">,</mo><mn>150</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>12,000,000</mn><mi>/</mi><mn>300</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>40,000</mn></mrow></math>.</li>
+<li>R and U share no attribute, so <math><mrow><mi>R</mi><mo>⋈</mo><mi>U</mi></mrow></math> is a cross product of <math><mrow><mn>2000</mn><mo>×</mo><mn>4000</mn><mo>=</mo><mn>8,000,000</mn></mrow></math> rows.</li>
+<li>The three orders cost their intermediate result: <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>U</mi></mrow></math> costs 30,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>R</mi></mrow></math> costs 40,000, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>U</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>S</mi></mrow></math> costs 8,000,000.</li>
+<li>Best: <strong><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋈</mo><mi>U</mi></mrow></math></strong>, cost 30,000.</li>
+<li>Final size, first way. <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><mi>S</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>300</mn></mrow></math>, because c is not a join attribute of R ⋈ S. So <math><mrow><mn>30000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>300</mn><mo separator="true">,</mo><mn>150</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>120,000,000</mn><mi>/</mi><mn>300</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
+<li>Second way. <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo>⋈</mo><mi>U</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>200</mn></mrow></math>. So <math><mrow><mn>40000</mn><mo>×</mo><mn>2000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>100</mn><mo separator="true">,</mo><mn>200</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>80,000,000</mn><mi>/</mi><mn>200</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
+<li>Check: both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: <math><mrow><mn>2000</mn><mo>×</mo><mn>3000</mn><mo>×</mo><mn>4000</mn><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>200</mn><mo>×</mo><mn>300</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>400,000</mn></mrow></math>.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-8">
+<details class="q"><summary><span class="qt">Practice</span><span>Q8 (6 marks). R has <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>10,000</mn></mrow></math>, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>50</mn></mrow></math>. Estimate the size of <math><mrow><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn><mtext> AND </mtext><mi>b</mi><mo>&lt;</mo><mn>5</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> and of <math><mrow><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn><mtext> OR </mtext><mi>b</mi><mo>&lt;</mo><mn>5</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Then write the heuristic steps that move these selections in the query <math><mrow><msub><mi>π</mi><mrow><mi>a</mi><mo separator="true">,</mo><mi>c</mi></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn><mtext> AND </mtext><mi>S</mi><mi>.</mi><mi>c</mi><mo>&gt;</mo><mn>3</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>×</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, where R(a, b) and S(b, c), and draw the final tree.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Equality <math><mrow><mi>𝑠𝑓</mi><mo>=</mo><mn>1</mn><mi>/</mi><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Inequality <math><mrow><mi>𝑠𝑓</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow></math>. AND multiplies the factors. OR uses <math><mrow><mn>1</mn><mo>−</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>𝑠𝑓</mi><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>𝑠𝑓</mi><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../queries/#estimation">5.5</a> for the sizes and <a href="../queries/#heuristic">5.2</a> for the heuristic algorithm.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><msub><mi>𝑠𝑓</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><mn>50</mn></mrow></math> for <math><mrow><mi>a</mi><mo>=</mo><mn>10</mn></mrow></math> and <math><mrow><msub><mi>𝑠𝑓</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow></math> for <math><mrow><mi>b</mi><mo>&lt;</mo><mn>5</mn></mrow></math>.</li>
+<li>AND: <math><mrow><mn>10000</mn><mo>×</mo><mfrac><mn>1</mn><mn>50</mn></mfrac><mo>×</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mo>=</mo><mn>66.7</mn></mrow></math>, about <strong>67 rows</strong>.</li>
+<li>OR: <math><mrow><mn>10000</mn><mo>×</mo><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>49</mn><mn>50</mn></mfrac><mo>×</mo><mfrac><mn>2</mn><mn>3</mn></mfrac><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10000</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mn>0.6533</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>≈</mo></mrow></math> <strong>3467 rows</strong>.</li>
+<li>Heuristic step 1. Split the AND into <math><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn></mrow></msub></math> and <math><msub><mi>σ</mi><mrow><mi>S</mi><mi>.</mi><mi>c</mi><mo>&gt;</mo><mn>3</mn></mrow></msub></math>.</li>
+<li>Step 2. Push <math><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn></mrow></msub></math> down onto R and <math><msub><mi>σ</mi><mrow><mi>S</mi><mi>.</mi><mi>c</mi><mo>&gt;</mo><mn>3</mn></mrow></msub></math> down onto S, since each uses only one relation's attributes.</li>
+<li>The product has no join condition in the query, so it stays a product (step 4 only turns a product into a join when a selection links the two sides).</li>
+<li>Step 5. Push projections down. Above R keep only a. Above S keep only c.</li>
+<li>Final tree: <math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>π</mi><mrow><mi>a</mi><mo separator="true">,</mo><mi>c</mi></mrow></msub><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>π</mi><mi>a</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mrow><mi>a</mi><mo>=</mo><mn>10</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>R</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" stretchy="false">)</mo><mo>×</mo><msub><mi>π</mi><mi>c</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mrow><mi>c</mi><mo>&gt;</mo><mn>3</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" stretchy="false">)</mo><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math></li>
+<li>Check: the OR estimate must be at least the larger single estimate (<math><mrow><mn>10000</mn><mi>/</mi><mn>3</mn><mo>≈</mo><mn>3333</mn></mrow></math>) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-9">
+<details class="q"><summary><span class="qt">Practice</span><span>Q9 (5 marks). An undo log on disk after a crash reads &lt;START T1&gt;, &lt;T1, A, 10&gt;, &lt;START T2&gt;, &lt;T2, B, 20&gt;, &lt;COMMIT T1&gt;, &lt;T2, C, 30&gt;. Each update record holds the old value. What does recovery do, and in what order?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Undo logging: scan the log backwards. For each update by a transaction with no COMMIT (or ABORT) record, write the old value back. Then write &lt;ABORT T&gt; for each such transaction.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#recovery">4.13</a>, undo logging.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Find the committed transactions: T1 has a COMMIT record, T2 does not.</li>
+<li>Scan backwards. &lt;T2, C, 30&gt; belongs to an incomplete transaction, so set C = 30.</li>
+<li>&lt;COMMIT T1&gt; only marks T1 as done.</li>
+<li>&lt;T2, B, 20&gt;: set B = 20.</li>
+<li>&lt;T1, A, 10&gt;: T1 committed, and undo logging forces its changes to disk before the commit record, so leave A alone.</li>
+<li>Stop at the start of the log, then write &lt;ABORT T2&gt; and flush the log.</li>
+<li>Check: the database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-10">
+<details class="q"><summary><span class="qt">Practice</span><span>Q10 (5 marks). A column holds 101, 103, 103, 103, 104, 104, 110, 110, 110, 110. Encode it with RLE, with frame of reference (reference 100), and with delta encoding. Which would Parquet's dictionary encoding with RLE store, if the dictionary is in order of first appearance?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">RLE stores (value, run length). FOR stores each value minus the reference. DELTA stores the first value, then each value minus the previous one. Dictionary encoding replaces each value by its position in the dictionary.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#compression">3.2</a> and <a href="../execution/#columnar">3.3</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>RLE: the runs are one 101, three 103s, two 104s and four 110s. <strong>(101,1) (103,3) (104,2) (110,4)</strong>.</li>
+<li>FOR with reference 100: <strong>1 3 3 3 4 4 10 10 10 10</strong>. Each fits in 4 bits instead of a full integer.</li>
+<li>DELTA: first value 101, then <math><mrow><mn>103</mn><mo>−</mo><mn>101</mn><mo>=</mo><mn>2</mn></mrow></math>, 0, 0, <math><mrow><mn>104</mn><mo>−</mo><mn>103</mn><mo>=</mo><mn>1</mn></mrow></math>, 0, <math><mrow><mn>110</mn><mo>−</mo><mn>104</mn><mo>=</mo><mn>6</mn></mrow></math>, 0, 0, 0. <strong>101, 2, 0, 0, 1, 0, 6, 0, 0, 0</strong>.</li>
+<li>Dictionary in order of first appearance: 0 = 101, 1 = 103, 2 = 104, 3 = 110. The codes are 0 1 1 1 2 2 3 3 3 3.</li>
+<li>With RLE on the codes: <strong>(0,1) (1,3) (2,2) (3,4)</strong>, plus the 4-entry dictionary. The codes need <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math> bits.</li>
+<li>Check: decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
+</ol></div></div>
+</div></details>
+</div>
+</section>
+
+<section>
+<h2 id="after"><span class="num">P.3</span>After the papers</h2>
+<p>Note which questions cost you the most time. Most mistakes in this course are not in the method but in one rounding step (a floor where a ceiling belongs) or one wrong size (a block pointer used in place of a record pointer). Redo those questions with new numbers a day later.</p>
+<table class="tbl">
+<tr><th>If you struggled with</th><th>Reread</th></tr>
+<tr><td>Mid Q1 to Q3</td><td><a href="../storage/#file-costs">1.10</a>, <a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Mid Q4 and Q5</td><td><a href="../indexing/#extendible">2.1</a>, <a href="../indexing/#linear">2.3</a></td></tr>
+<tr><td>Mid Q6 and Q7</td><td><a href="../indexing/#bplustree">2.9</a>, <a href="../storage/#external-hashing">1.11</a>, <a href="../indexing/#sorting">2.6</a></td></tr>
+<tr><td>End Q1, Q2 and Q10</td><td><a href="../execution/#joins">3.6</a>, <a href="../execution/#replacement">3.11</a>, <a href="../execution/#compression">3.2</a></td></tr>
+<tr><td>End Q3 to Q6 and Q9</td><td><a href="../transactions/">Page 4</a>, then <a href="../transactions/#quiz2">the Quiz 2 task</a></td></tr>
+<tr><td>End Q7 and Q8</td><td><a href="../queries/#estimation">5.5</a>, <a href="../queries/#join-order">5.7</a>, then <a href="../queries/#qp-assignment">the assignment</a></td></tr>
+</table>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a href="../queries/"><small>Previous</small>Query processing</a><a class="nx" href="../sheet/"><small>Next</small>Formula sheet</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

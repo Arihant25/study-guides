@@ -1,0 +1,1674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transactions · DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Transactions and concurrency control from zero, lectures L17 to L22 of the 2026 Data Systems course: ACID, schedules, conflict and view serializability, recoverability, two-phase locking, deadlocks, timestamp ordering, OCC, MVCC, recovery with logs, and the 2026 Quiz 2 task solved.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/" aria-current="page"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#transactions">What a transaction is</a>
+<a href="#anomalies">What goes wrong without control</a>
+<a href="#acid">The ACID properties</a>
+<a href="#schedules">Schedules and conflicting operations</a>
+<a href="#conflict-serializability">Conflict serializability and the serializability graph</a>
+<a href="#recoverability">Recoverable, cascadeless and strict schedules</a>
+<a href="#view-serializability">View serializability</a>
+<a href="#locking">Locks and two-phase locking</a>
+<a href="#deadlock">Deadlocks and lock granularity</a>
+<a href="#timestamp">Timestamp ordering</a>
+<a href="#occ">Optimistic concurrency control</a>
+<a href="#mvcc">Multi-version concurrency control</a>
+<a href="#recovery">Recovery from failures</a>
+<a href="#quiz2">The 2026 Quiz 2 task, solved</a>
+<a href="#exam-hall">In the exam hall</a>
+  </nav>
+  <a class="other" href="../../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Transactions</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/" aria-current="page"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#transactions">What a transaction is</a>
+<a href="#anomalies">What goes wrong without control</a>
+<a href="#acid">The ACID properties</a>
+<a href="#schedules">Schedules and conflicting operations</a>
+<a href="#conflict-serializability">Conflict serializability and the serializability graph</a>
+<a href="#recoverability">Recoverable, cascadeless and strict schedules</a>
+<a href="#view-serializability">View serializability</a>
+<a href="#locking">Locks and two-phase locking</a>
+<a href="#deadlock">Deadlocks and lock granularity</a>
+<a href="#timestamp">Timestamp ordering</a>
+<a href="#occ">Optimistic concurrency control</a>
+<a href="#mvcc">Multi-version concurrency control</a>
+<a href="#recovery">Recovery from failures</a>
+<a href="#quiz2">The 2026 Quiz 2 task, solved</a>
+<a href="#exam-hall">In the exam hall</a>
+<a href="../../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: Transactions and concurrency control from zero, lectures L17 to L22 of the 2026 Data Systems course: ACID, schedules, conflict and view serializability, recoverability, two-phase locking, deadlocks, timestamp ordering, OCC, MVCC, recovery with logs, and the 2026 Quiz 2 task solved.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 4</div>
+  <h1>Transactions</h1>
+  <p class="lead">Lectures L17 to L22 of the 2026 course. What a transaction is, what goes wrong when many of them run at once, how to test a schedule for serializability and recoverability, and the four ways the course controls concurrency (locking, timestamps, optimistic validation and multiple versions). Recovery from failures and the 2026 Quiz 2 task come at the end. Budget about 10 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>This half of the course is about many users reading and writing the same data at the same time. The lectures were taught out of order (locking in L17 and timestamps in L18 came before the definitions in L19 to L21), so this page puts the definitions first. Read it top to bottom.</p>
+<p>Almost every question on this topic is a small puzzle on paper. You are given a few transactions and a <em class="t">schedule</em> (an order of their reads and writes), and you are asked whether it is serializable, whether it is recoverable, what two-phase locking or timestamp ordering would do with it, or you are asked to build a schedule with some property. The 2026 Quiz 2 was exactly that kind of task (section 4.14). Each test has a "Write this in the exam" recipe. Learn the recipes and do the questions on paper.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Lectures</th><th>Time</th></tr>
+<tr><td>4.1 to 4.3 Transactions, what goes wrong, ACID</td><td>L19, L20, L21</td><td>1 h</td></tr>
+<tr><td>4.4 to 4.5 Schedules, conflicts, the serializability graph</td><td>L21</td><td>1.5 h</td></tr>
+<tr><td>4.6 to 4.7 Recoverability and view serializability</td><td>L21</td><td>1.5 h</td></tr>
+<tr><td>4.8 to 4.9 Locking, two-phase locking, deadlocks</td><td>L17</td><td>1 h</td></tr>
+<tr><td>4.10 Timestamp ordering</td><td>L18</td><td>1 h</td></tr>
+<tr><td>4.11 to 4.12 Optimistic and multi-version concurrency control</td><td>L22</td><td>1 h</td></tr>
+<tr><td>4.13 Recovery from failures (not in the 2026 slides)</td><td>2027 outline</td><td>1 h</td></tr>
+<tr><td>4.14 Quiz 2 (2026) task, solved</td><td>L17 to L21</td><td>1.5 h</td></tr>
+<tr><td>4.15 In the exam hall</td><td></td><td>0.5 h</td></tr>
+</table>
+<p>The times add up to 10 hours. If you are short of time, do 4.4, 4.5, 4.6, 4.8 and 4.10. Those are the tests that Quiz 2 asked for.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The L17 to L22 slides, and a group's submitted answer to the 2026 Quiz 2 (the only trace of that task in the course folder). There are no past exam papers, so the exam format is not known. Questions marked "L21 slide" and so on are the slide examples. Questions marked "Practice" were written for this guide. Where a slide has a typo, this page says so and shows the corrected version.</p></div>
+<h3>Notation used on this page</h3>
+<ul>
+<li>R<sub>1</sub>(X) means "transaction T<sub>1</sub> reads data item X". W<sub>2</sub>(Y) means "T<sub>2</sub> writes Y". C<sub>1</sub> means T<sub>1</sub> commits and A<sub>1</sub> means T<sub>1</sub> aborts.</li>
+<li>A <em class="t">data item</em> is any piece of the database that is read or written as a unit. The slides say it can be a value, a row, a page or a table. The theory does not care which, so we just call them X, Y and Z.</li>
+<li>T<sub>i</sub> and T<sub>j</sub> stand for "some transaction" and "some other transaction". The letters i and j are indexes, as in T<sub>1</sub>, T<sub>2</sub>.</li>
+<li>"A &lt; B" between two operations means "A happens before B in the schedule". This is the slides' notation, and it is read "A precedes B".</li>
+</ul>
+</section>
+
+<div class="part">Part 1<span>L19, L20 · Transactions and what goes wrong</span></div>
+
+<section>
+<h2 id="transactions"><span class="num">4.1</span>What a transaction is</h2>
+<p class="slides">Lecture L19, slides 2 to 12 · L20, slides 2 and 11</p>
+<p class="oneline">A transaction is a group of reads and writes that must take effect completely or not at all.</p>
+<p>Most applications change the database in small units. A bank transfer reads a balance, changes it, and writes it back, then does the same for a second account. The user thinks of the whole transfer as one action. A <em class="t">transaction</em> is such a unit. In SQL it starts with BEGIN and ends with COMMIT or ABORT (ROLLBACK).</p>
+<p>The database runs many transactions at the same time. Their operations are interleaved, which means that the database runs a few operations of one, then a few of another, and so on. The aim of this whole page is that the result must still be as if the transactions had run one at a time.</p>
+<h3>The operations</h3>
+<table class="tbl">
+<tr><th>Operation</th><th>What the database does</th></tr>
+<tr><td>R(X)</td><td>Find the disk block that holds X, bring it into a main memory buffer if it is not there already (page 3, <a href="../execution/#buffer">3.10</a>), and give the value of X to the transaction.</td></tr>
+<tr><td>W(X)</td><td>Find the block of X, bring it into the buffer if needed, change X in the buffer, and at some later point write the changed page back to the disk.</td></tr>
+<tr><td>Commit</td><td>The transaction succeeded. Its changes must become permanent.</td></tr>
+<tr><td>Abort</td><td>The transaction failed. None of its changes may remain.</td></tr>
+<tr><td>Rollback</td><td>Go back to an earlier consistent state. The application or the database can ask for it.</td></tr>
+</table>
+<p>A transaction that only reads is called a <em class="t">read-only transaction</em>.</p>
+<h3>Consistent states</h3>
+<p>The <em class="t">database state</em> is the set of all values in all rows of all tables at one moment. A state is <em class="t">consistent</em> if it satisfies every integrity constraint (page 1, <a href="../storage/#relations">1.1</a>). In the middle of a transaction the state may be inconsistent. Halfway through a transfer, the money has left one account and not yet reached the other. The promise of a transaction is this. If the database was consistent before the transaction ran, it is consistent after it, even when other transactions ran at the same time and even when a failure happened during it.</p>
+<h3>Transaction states</h3>
+<figure class="slide"><img src="../../assets/slides/L20/p11.webp" alt="Slide: transaction state diagram with active, partially committed, committed, failed and terminated" loading="lazy">
+<figcaption>L20, slide 11. A transaction moves from active to partially committed when its last operation is done, and only becomes committed if the concurrency control and recovery checks pass.</figcaption></figure>
+<ul>
+<li><strong>Active.</strong> The transaction has started and is issuing reads and writes. It has a transaction identifier.</li>
+<li><strong>Partially committed.</strong> Its last operation has run, but the system has not yet checked that it may commit.</li>
+<li><strong>Committed.</strong> The checks passed. Its changes are permanent.</li>
+<li><strong>Failed.</strong> It was aborted, either while active or because a check failed at the partially committed stage.</li>
+<li><strong>Terminated.</strong> It has left the system, after committing or after being rolled back.</li>
+</ul>
+<h3>Who does what</h3>
+<p>The slides draw the database as layers. SQL statements go to the SQL executor, which talks to the <em class="t">transaction manager</em>. The transaction manager has two parts. The <em class="t">concurrency control manager</em> decides the order of reads and writes of different transactions (sections 4.4 to 4.12). The <em class="t">recovery manager</em> makes sure that committed work survives failures and aborted work disappears (section 4.13). Below them sits the storage manager with the buffer manager.</p>
+<h3>Kinds of failure</h3>
+<p class="slides">L20, slide 10</p>
+<ol>
+<li>A computer crash (the contents of main memory are lost).</li>
+<li>A transaction or system error, such as a division by zero or a bad parameter.</li>
+<li>An exception the transaction detects itself, such as "insufficient balance".</li>
+<li>Concurrency control aborts the transaction, for example to break a deadlock (4.9) or because a timestamp check failed (4.10).</li>
+<li>A disk failure.</li>
+<li>Physical problems and catastrophes, such as fire or theft.</li>
+</ol>
+<p>For the first four, the system keeps enough information (the log, section 4.13) to recover by itself. The last two need backups or copies elsewhere.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>A transaction is a unit of reads and writes ending in commit or abort, and it runs all together or not at all.</li>
+<li>A consistent database stays consistent after a transaction, even with concurrency and failures.</li>
+<li>States: active, partially committed, committed or failed, terminated.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="anomalies"><span class="num">4.2</span>What goes wrong without control</h2>
+<p class="slides">Lecture L20, slides 3 to 6</p>
+<p class="oneline">Interleaving reads and writes carelessly loses updates, exposes uncommitted values and gives wrong totals.</p>
+<p>L20 shows three classic problems. Each uses a bank balance, and each is worth being able to reproduce with numbers.</p>
+<h3>The lost update</h3>
+<p>The balance is 2000. T<sub>1</sub> deposits 700, so it does R<sub>1</sub>(Bal), Bal = Bal + 700, W<sub>1</sub>(Bal). T<sub>2</sub> withdraws 500, so it does R<sub>2</sub>(Bal), Bal = Bal − 500, W<sub>2</sub>(Bal). Run one after the other, the final balance must be 2000 + 700 − 500 = 2200.</p>
+<table class="tbl">
+<tr><th>Step</th><th>Execution 1</th><th>Bal after the step</th></tr>
+<tr><td>1</td><td>R<sub>1</sub>(Bal) reads 2000</td><td>2000</td></tr>
+<tr><td>2</td><td>R<sub>2</sub>(Bal) reads 2000</td><td>2000</td></tr>
+<tr><td>3</td><td>W<sub>1</sub>(Bal) writes 2000 + 700</td><td>2700</td></tr>
+<tr><td>4</td><td>W<sub>2</sub>(Bal) writes 2000 − 500</td><td>1500</td></tr>
+</table>
+<p>The final value is 1500. T<sub>1</sub>'s deposit is lost, because T<sub>2</sub> computed its new value from the old 2000. If steps 3 and 4 swap (execution 2 on the slide), the final value is 2700 and T<sub>2</sub>'s withdrawal is lost. In one case the customer loses money, in the other the bank does.</p>
+<h3>The dirty read (temporary update)</h3>
+<p>The balance is 1000. T<sub>1</sub> deposits 700 and T<sub>2</sub> withdraws 1500.</p>
+<table class="tbl">
+<tr><th>Step</th><th>Operation</th><th>Bal</th></tr>
+<tr><td>a</td><td>R<sub>1</sub>(Bal) reads 1000</td><td>1000</td></tr>
+<tr><td>b</td><td>W<sub>1</sub>(Bal) writes 1700</td><td>1700</td></tr>
+<tr><td>c</td><td>R<sub>2</sub>(Bal) reads 1700</td><td>1700</td></tr>
+<tr><td>d</td><td>W<sub>2</sub>(Bal) writes 1700 − 1500</td><td>200</td></tr>
+<tr><td>e</td><td>C<sub>2</sub></td><td>200</td></tr>
+<tr><td>f</td><td>A<sub>1</sub></td><td>?</td></tr>
+</table>
+<p>T<sub>2</sub> read 1700, a value written by T<sub>1</sub> before T<sub>1</sub> committed. That is a <em class="t">dirty read</em>, and the value read is called dirty data. When T<sub>1</sub> aborts at step f, its deposit must vanish, so the customer really had 1000 and withdrew 1500. The withdrawal should never have been allowed. To be correct, T<sub>2</sub> would also have to abort, but it has already committed. Section 4.6 turns this into the idea of a recoverable schedule.</p>
+<h3>The incorrect summary</h3>
+<p>Two accounts hold B1 = 1000 and B2 = 2000, so the total is 3000. T<sub>1</sub> moves 500 from B2 to B1. T<sub>2</sub> adds up both balances.</p>
+<table class="tbl">
+<tr><th>Step</th><th>Operation</th><th>Value seen</th></tr>
+<tr><td>1</td><td>R<sub>1</sub>(B2), then W<sub>1</sub>(B2) with B2 − 500</td><td>B2 = 1500</td></tr>
+<tr><td>2</td><td>R<sub>2</sub>(B2)</td><td>1500</td></tr>
+<tr><td>3</td><td>R<sub>2</sub>(B1)</td><td>1000</td></tr>
+<tr><td>4</td><td>T<sub>2</sub> computes S = B1 + B2 and commits</td><td>S = 2500</td></tr>
+<tr><td>5</td><td>R<sub>1</sub>(B1), then W<sub>1</sub>(B1) with B1 + 500, then C<sub>1</sub></td><td>B1 = 1500</td></tr>
+</table>
+<p>T<sub>2</sub> reports 2500, but at every consistent moment the total was 3000. T<sub>2</sub> saw B2 after the transfer and B1 before it. Neither transaction did anything wrong by itself. The interleaving did.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Lost update: two transactions read the same old value and the second write overwrites the first.</li>
+<li>Dirty read: a transaction reads a value written by one that has not committed and may still abort.</li>
+<li>Incorrect summary: a reader sees some items before another transaction's change and some after it.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Stock is 50. T<sub>1</sub> sells 10 (read, subtract 10, write) and T<sub>2</sub> restocks 30 (read, add 30, write). Give an interleaving that ends with the wrong value, and say which problem it is.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Correct result of any serial order = 50 − 10 + 30.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#anomalies">4.2</a>, the lost update.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Either serial order gives 50 − 10 + 30 = 70.</li>
+<li>Take R<sub>1</sub>(S) reads 50, R<sub>2</sub>(S) reads 50, W<sub>1</sub>(S) writes 40, W<sub>2</sub>(S) writes 80.</li>
+<li>The final value is 80, so the sale of 10 is lost. This is a lost update.</li>
+<li>Check: 80 = 50 + 30, which is T<sub>2</sub>'s result computed from the old 50 as if T<sub>1</sub> never ran.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="acid"><span class="num">4.3</span>The ACID properties</h2>
+<p class="slides">Lecture L21, slides 2 and 3</p>
+<p class="oneline">Atomicity, consistency, isolation and durability are the four promises a transaction makes.</p>
+<table class="tbl">
+<tr><th>Property</th><th>Meaning</th><th>Which part of the system provides it</th></tr>
+<tr><td><strong>Atomicity</strong></td><td>All or nothing. If a transaction cannot finish, every one of its actions is undone.</td><td>Recovery. Transaction recovery after an abort, crash recovery after a crash (4.13).</td></tr>
+<tr><td><strong>Consistency</strong></td><td>A transaction that runs to completion on a consistent database leaves it consistent. No integrity constraint is broken.</td><td>The application writes correct transactions, and the database checks constraints.</td></tr>
+<tr><td><strong>Isolation</strong></td><td>Concurrent transactions do not see each other's unfinished changes. The result is the same as some one-at-a-time (serial) order.</td><td>Concurrency control (4.4 to 4.12).</td></tr>
+<tr><td><strong>Durability</strong></td><td>Once a transaction commits, its changes are never lost, even after a crash.</td><td>Recovery (4.13).</td></tr>
+</table>
+<p>The name "atomic" comes from the Greek for "cannot be cut". A transaction cannot be cut into a part that happened and a part that did not.</p>
+<p>The rest of the page makes isolation precise. "The same as some serial order" needs a definition of "the same", and sections 4.5 and 4.7 give two different ones.</p>
+</section>
+
+<div class="part">Part 2<span>L21 · Serializability</span></div>
+
+<section>
+<h2 id="schedules"><span class="num">4.4</span>Schedules and conflicting operations</h2>
+<p class="slides">Lecture L21, slides 4 to 14</p>
+<p class="oneline">A schedule is an order of all the operations of several transactions, and two operations conflict when swapping them can change the result.</p>
+<h3>One transaction</h3>
+<p>A transaction fixes the order of its own operations. Take R(X), R(Y), W(Z), C. The two reads can happen in either order, because reading changes nothing. But R(X) and W(X) on the same item cannot be swapped, because R(X) reads a different value depending on whether it comes before or after W(X). So every transaction states an order (the slides call it a <em class="t">precedence relation</em>, written with &lt;) between its reads and writes, and every schedule must keep it.</p>
+<h3>A schedule</h3>
+<p>A <em class="t">schedule</em> of transactions T<sub>1</sub>, ..., T<sub>k</sub> is a sequence of all their operations in which</p>
+<ul>
+<li>each transaction's own order is kept,</li>
+<li>for every pair of conflicting operations (defined next) one of the two orders is fixed,</li>
+<li>each transaction ends with its commit or abort,</li>
+<li>nothing is left over. This is what the slides call a <em class="t">complete schedule</em>.</li>
+</ul>
+<h3>Conflicting operations</h3>
+<p>Two operations <em class="t">conflict</em> if all three of these hold.</p>
+<ol>
+<li>They belong to different transactions.</li>
+<li>They touch the same data item.</li>
+<li>At least one of them is a write.</li>
+</ol>
+<table class="tbl">
+<tr><th>Pair on the same item X</th><th>Conflict?</th><th>Why</th></tr>
+<tr><td>R<sub>i</sub>(X) and R<sub>j</sub>(X)</td><td>No</td><td>Both see the same value whichever goes first.</td></tr>
+<tr><td>R<sub>i</sub>(X) and W<sub>j</sub>(X)</td><td>Yes</td><td>The read sees the old value or the new one, depending on the order.</td></tr>
+<tr><td>W<sub>i</sub>(X) and R<sub>j</sub>(X)</td><td>Yes</td><td>Same reason, the other way round.</td></tr>
+<tr><td>W<sub>i</sub>(X) and W<sub>j</sub>(X)</td><td>Yes</td><td>The final value of X is whichever write comes last.</td></tr>
+</table>
+<p>Operations on different items never conflict, and two operations of the same transaction are never counted as a conflict (their order is fixed by the transaction itself). The order of each conflicting pair is decided by the transaction manager, and that decision is what concurrency control is about.</p>
+<h3>Three words for interleavings</h3>
+<p class="slides">L21, slide 11</p>
+<ul>
+<li><strong>Committed read.</strong> R<sub>i</sub>(X), W<sub>i</sub>(X), Ci, R<sub>j</sub>(X). T<sub>j</sub> reads a value of X written by T<sub>i</sub> after T<sub>i</sub> committed. This is safe.</li>
+<li><strong>Dirty read.</strong> R<sub>i</sub>(X), W<sub>i</sub>(X), R<sub>j</sub>(X), with T<sub>i</sub> not yet committed. T<sub>j</sub> reads a value that may still be undone.</li>
+<li><strong>Blind write.</strong> W<sub>i</sub>(X) with no R<sub>i</sub>(X) before it in T<sub>i</sub>. The transaction writes X without having read it. Blind writes matter in 4.7.</li>
+</ul>
+<h3>Serial and non-serial schedules</h3>
+<p>A schedule is <em class="t">serial</em> if each transaction runs completely before the next one starts, with no interleaving at all. A serial schedule always keeps the database consistent, because each transaction does (that is the consistency property) and they run one after another. A schedule with interleaving is <em class="t">non-serial</em>. Some non-serial schedules are fine and some are not, and the next sections give the tests.</p>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><strong>How many schedules are there?</strong> For <math><mi>n</mi></math> transactions there are <math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> serial schedules, one per order. The symbol <math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> ("n factorial") is <math><mrow><mi>n</mi><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>×</mo><mo>⋯</mo><mo>×</mo><mn>1</mn></mrow></math>. For 3 transactions that is <math><mrow><mn>3</mn><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mn>6</mn></mrow></math>.</p>
+<p>Two transactions with <math><mi>m</mi></math> and <math><mi>n</mi></math> operations can be interleaved in <math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow><mi>m</mi></mfrac><mo fence="true">)</mo></mrow></math> ways. The symbol <math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>a</mi><mi>b</mi></mfrac><mo fence="true">)</mo></mrow></math> ("a choose b") counts the ways to pick <math><mi>b</mi></math> of <math><mi>a</mi></math> positions (<a href="../basics/#counting">B.6</a>). Here we pick which <math><mi>m</mi></math> of the <math><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow></math> slots go to the first transaction, and each transaction's own order fills its slots.</p>
+<p><strong>Example.</strong> Two transactions of 3 operations each give <math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>6</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mn>6</mn><mo>⋅</mo><mn>5</mn><mo>⋅</mo><mn>4</mn></mrow><mrow><mn>3</mn><mo>⋅</mo><mn>2</mn><mo>⋅</mo><mn>1</mn></mrow></mfrac><mo>=</mo><mn>20</mn></mrow></math> schedules, and only 2 of them are serial. So most interleavings need a test.</p>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Conflict means different transactions, same item, at least one write.</li>
+<li>Serial means no interleaving. There are <math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> serial schedules of <math><mi>n</mi></math> transactions.</li>
+<li>Dirty read reads uncommitted data. A blind write writes without reading first.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="conflict-serializability"><span class="num">4.5</span>Conflict serializability and the serializability graph</h2>
+<p class="slides">Lecture L21, slides 15 to 19 and 22</p>
+<p class="oneline">Draw an arrow T<sub>i</sub> → T<sub>j</sub> for every conflict where T<sub>i</sub> goes first. No cycle means the schedule behaves like a serial one.</p>
+<p>The <em class="t">serializability graph</em> (SG, also called the precedence graph) of a schedule has one node per transaction. There is a directed edge (an arrow) from T<sub>i</sub> to T<sub>j</sub> if some operation of T<sub>i</sub> conflicts with a later operation of T<sub>j</sub>. The arrow says "T<sub>i</sub> must come before T<sub>j</sub> in any equivalent serial order".</p>
+<p>A schedule is <em class="t">conflict serializable</em> if its SG has no cycle. A <em class="t">cycle</em> is a path of arrows that comes back to where it started, such as T<sub>1</sub> → T<sub>2</sub> → T<sub>1</sub>. The name says what it means. The schedule can be turned into a serial one by swapping neighbouring operations that do not conflict, and such swaps never change any read or the final value. When the graph has no cycle, the arrows can be lined up left to right (this is called a <em class="t">topological order</em>), and that line-up is an equivalent serial schedule.</p>
+<p>Why a cycle is fatal. If T<sub>1</sub> → T<sub>2</sub>, then in any equivalent serial order T<sub>1</sub> must come first. If also T<sub>2</sub> → T<sub>1</sub>, then T<sub>2</sub> must come first. Both cannot hold, so no serial order is equivalent.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Test a schedule for conflict serializability</h4>
+<ol class="steps lines">
+<li>Number the operations of the schedule 1, 2, 3, ... from left to right.</li>
+<li>Group the operations by data item. For each item, list its reads and writes with their step numbers.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Only operations on the same item can conflict, so grouping by item finds every conflict and nothing else.</li>
+<li>Commits and aborts are not reads or writes, so leave them out of this list.</li>
+</ol></details></li>
+<li>Within each item, write every pair from different transactions where at least one is a write, as "earlier &lt; later", and the arrow it gives.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Check all three conditions of a conflict for each pair.</li>
+<li>The arrow goes from the transaction of the earlier operation to the transaction of the later one.</li>
+<li>Many pairs give the same arrow. Listing them all is still worth it, because the one you skip may be the one that goes backwards.</li>
+</ol></details></li>
+<li>Draw the graph with one node per transaction and the distinct arrows.</li>
+<li>Look for a cycle. If there is one, write "not conflict serializable" and name the cycle.</li>
+<li>If there is none, give a serial order that follows every arrow and write "conflict serializable, equivalent to" that order.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Pick a transaction with no incoming arrow. It can go first.</li>
+<li>Remove it and its arrows, and repeat.</li>
+<li>If at some point every remaining node has an incoming arrow, there is a cycle, so this also checks line 5.</li>
+</ol></details></li>
+</ol>
+</div>
+<h3>The two L21 examples</h3>
+<p>The transactions are T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(X), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), W<sub>3</sub>(Z), C<sub>3</sub>.</p>
+<figure class="slide"><img src="../../assets/slides/L21/p16.webp" alt="Slide: first example schedule and its serializability graph T1 to T3 to T2" loading="lazy">
+<figcaption>L21, slide 16. The graph for the first schedule. The slide draws the arrows T<sub>1</sub> → T<sub>3</sub> and T<sub>3</sub> → T<sub>2</sub>. The arrow T<sub>1</sub> → T<sub>2</sub> also exists (for example W<sub>1</sub>(X) &lt; R<sub>2</sub>(X)), but it adds no cycle.</figcaption></figure>
+<p><strong>Schedule 1.</strong> R<sub>3</sub>(Y), R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>3</sub>(X), C<sub>1</sub>, W<sub>3</sub>(Y), R<sub>2</sub>(X), W<sub>3</sub>(Z), C<sub>3</sub>, W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>.</p>
+<table class="tbl">
+<tr><th>Item</th><th>Operations in order (step)</th><th>Conflicting pairs</th><th>Arrows</th></tr>
+<tr><td>X</td><td>R<sub>1</sub>(X) 2, W<sub>1</sub>(X) 3, W<sub>3</sub>(X) 4, R<sub>2</sub>(X) 7, W<sub>2</sub>(X) 11</td><td>R<sub>1</sub>(X) &lt; W<sub>3</sub>(X), W<sub>1</sub>(X) &lt; W<sub>3</sub>(X), R<sub>1</sub>(X) &lt; W<sub>2</sub>(X), W<sub>1</sub>(X) &lt; R<sub>2</sub>(X), W<sub>1</sub>(X) &lt; W<sub>2</sub>(X), W<sub>3</sub>(X) &lt; R<sub>2</sub>(X), W<sub>3</sub>(X) &lt; W<sub>2</sub>(X)</td><td>T<sub>1</sub> → T<sub>3</sub>, T<sub>1</sub> → T<sub>2</sub>, T<sub>3</sub> → T<sub>2</sub></td></tr>
+<tr><td>Y</td><td>R<sub>3</sub>(Y) 1, W<sub>3</sub>(Y) 6, W<sub>2</sub>(Y) 10</td><td>R<sub>3</sub>(Y) &lt; W<sub>2</sub>(Y), W<sub>3</sub>(Y) &lt; W<sub>2</sub>(Y)</td><td>T<sub>3</sub> → T<sub>2</sub></td></tr>
+<tr><td>Z</td><td>W<sub>3</sub>(Z) 8</td><td>none</td><td></td></tr>
+</table>
+<p>The arrows are T<sub>1</sub> → T<sub>3</sub>, T<sub>1</sub> → T<sub>2</sub> and T<sub>3</sub> → T<sub>2</sub>. There is no cycle. T<sub>1</sub> has no incoming arrow, then T<sub>3</sub>, then T<sub>2</sub>. So the schedule is conflict serializable and equivalent to the serial schedule T<sub>1</sub>, T<sub>3</sub>, T<sub>2</sub>.</p>
+<figure class="slide"><img src="../../assets/slides/L21/p17.webp" alt="Slide: second example schedule whose graph has a cycle between T2 and T3" loading="lazy">
+<figcaption>L21, slide 17. The second schedule. Moving W<sub>2</sub>(Y) earlier creates the arrow T<sub>2</sub> → T<sub>3</sub>, and with T<sub>3</sub> → T<sub>2</sub> that is a cycle.</figcaption></figure>
+<p><strong>Schedule 2.</strong> The slide writes R<sub>3</sub>(Y), R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>3</sub>(X), C<sub>1</sub>, W<sub>2</sub>(Y), R<sub>2</sub>(X), W<sub>3</sub>(Z), C<sub>3</sub>, W<sub>3</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. That puts W<sub>3</sub>(Y) after C<sub>3</sub>, which is not allowed (commit is the last operation of T<sub>3</sub>). The intended schedule has W<sub>3</sub>(Y) before C<sub>3</sub>, for example R<sub>3</sub>(Y), R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>3</sub>(X), C<sub>1</sub>, W<sub>2</sub>(Y), R<sub>2</sub>(X), W<sub>3</sub>(Z), W<sub>3</sub>(Y), C<sub>3</sub>, W<sub>2</sub>(X), C<sub>2</sub>. The test gives the same answer either way.</p>
+<table class="tbl">
+<tr><th>Item</th><th>Conflicting pairs</th><th>Arrows</th></tr>
+<tr><td>X</td><td>W<sub>1</sub>(X) &lt; W<sub>3</sub>(X), W<sub>3</sub>(X) &lt; R<sub>2</sub>(X), W<sub>3</sub>(X) &lt; W<sub>2</sub>(X), and T<sub>1</sub>'s X operations before T<sub>2</sub>'s</td><td>T<sub>1</sub> → T<sub>3</sub>, T<sub>3</sub> → T<sub>2</sub>, T<sub>1</sub> → T<sub>2</sub></td></tr>
+<tr><td>Y</td><td>R<sub>3</sub>(Y) &lt; W<sub>2</sub>(Y), W<sub>2</sub>(Y) &lt; W<sub>3</sub>(Y)</td><td>T<sub>3</sub> → T<sub>2</sub>, T<sub>2</sub> → T<sub>3</sub></td></tr>
+</table>
+<p>T<sub>2</sub> → T<sub>3</sub> and T<sub>3</sub> → T<sub>2</sub> form a cycle, so schedule 2 is not conflict serializable. No serial order exists in which T<sub>3</sub> is both before and after T<sub>2</sub>.</p>
+<h3>Checking while transactions run</h3>
+<p class="slides">L21, slide 19</p>
+<p>The slides also describe a way to enforce this while the transactions run. Add a node when a transaction starts. Before each read or write, add the arrows it would create. If an arrow would close a cycle, postpone the operation. When a transaction finishes, remove its node. This keeps the graph acyclic, but checking for cycles before every operation is too slow with many transactions, so real systems use locking or timestamps instead (4.8 to 4.12). The slide also notes that removing a finished transaction too early is not safe in general, which is one more reason this is a thought experiment.</p>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Drawing an arrow between two reads, or between two operations of the same transaction. Neither is a conflict. Another is forgetting that one conflicting pair the other way round is enough to make a cycle. Check every pair, not just the first one you see.</p></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">L21 slide</span><span>Is R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>2</sub>, C<sub>1</sub> conflict serializable? If so, to which serial schedule?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Arrow T<sub>i</sub> → T<sub>j</sub> for each conflicting pair with T<sub>i</sub>'s operation first. Acyclic means conflict serializable.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#conflict-serializability">4.5</a>, box "Test a schedule for conflict serializability", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Number the steps. R<sub>2</sub>(X) 1, R<sub>1</sub>(X) 2, R<sub>2</sub>(Y) 3, W<sub>2</sub>(Y) 4, R<sub>1</sub>(Y) 5, W<sub>1</sub>(X) 6.</li>
+<li>Item X has R<sub>2</sub>(X) 1, R<sub>1</sub>(X) 2, W<sub>1</sub>(X) 6. The pairs with a write from different transactions are R<sub>2</sub>(X) &lt; W<sub>1</sub>(X), giving T<sub>2</sub> → T<sub>1</sub>. (R<sub>1</sub>(X) and W<sub>1</sub>(X) are the same transaction.)</li>
+<li>Item Y has R<sub>2</sub>(Y) 3, W<sub>2</sub>(Y) 4, R<sub>1</sub>(Y) 5. The pair W<sub>2</sub>(Y) &lt; R<sub>1</sub>(Y) gives T<sub>2</sub> → T<sub>1</sub>. R<sub>2</sub>(Y) and R<sub>1</sub>(Y) are two reads.</li>
+<li>The only arrow is T<sub>2</sub> → T<sub>1</sub>. No cycle.</li>
+<li>Conflict serializable, equivalent to the serial schedule T<sub>2</sub>, T<sub>1</sub>.</li>
+<li>Check: in T<sub>2</sub>, T<sub>1</sub> order, T<sub>1</sub> reads Y after T<sub>2</sub> wrote it, and T<sub>2</sub> reads X before T<sub>1</sub> writes it. Both match the given schedule.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>T<sub>1</sub>: R<sub>1</sub>(A), W<sub>1</sub>(A), R<sub>1</sub>(B), W<sub>1</sub>(B). T<sub>2</sub>: R<sub>2</sub>(A), W<sub>2</sub>(A), R<sub>2</sub>(B), W<sub>2</sub>(B). Is R<sub>1</sub>(A), W<sub>1</sub>(A), R<sub>2</sub>(A), W<sub>2</sub>(A), R<sub>2</sub>(B), W<sub>2</sub>(B), R<sub>1</sub>(B), W<sub>1</sub>(B) conflict serializable?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Serializability graph, look for a cycle.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#conflict-serializability">4.5</a>, box "Test a schedule for conflict serializability".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>On A, T<sub>1</sub>'s R<sub>1</sub>(A) and W<sub>1</sub>(A) both come before T<sub>2</sub>'s R<sub>2</sub>(A) and W<sub>2</sub>(A). Pairs such as W<sub>1</sub>(A) &lt; R<sub>2</sub>(A) give T<sub>1</sub> → T<sub>2</sub>.</li>
+<li>On B, T<sub>2</sub>'s R<sub>2</sub>(B) and W<sub>2</sub>(B) both come before T<sub>1</sub>'s R<sub>1</sub>(B) and W<sub>1</sub>(B). Pairs such as W<sub>2</sub>(B) &lt; R<sub>1</sub>(B) give T<sub>2</sub> → T<sub>1</sub>.</li>
+<li>T<sub>1</sub> → T<sub>2</sub> and T<sub>2</sub> → T<sub>1</sub> form a cycle.</li>
+<li>Not conflict serializable.</li>
+<li>Check with meaning: think of A and B as two accounts that both transactions update. T<sub>2</sub> saw A after T<sub>1</sub> but B before T<sub>1</sub>, the same shape as the incorrect summary in 4.2.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Draw the graph for R<sub>1</sub>(X), R<sub>2</sub>(Y), R<sub>3</sub>(X), W<sub>2</sub>(X), W<sub>3</sub>(Y), W<sub>1</sub>(Z), R<sub>2</sub>(Z), C<sub>1</sub>, C<sub>2</sub>, C<sub>3</sub> and give an equivalent serial order if one exists.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Serializability graph and a topological order.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#conflict-serializability">4.5</a>, box "Test a schedule for conflict serializability", lines 2 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Steps. R<sub>1</sub>(X) 1, R<sub>2</sub>(Y) 2, R<sub>3</sub>(X) 3, W<sub>2</sub>(X) 4, W<sub>3</sub>(Y) 5, W<sub>1</sub>(Z) 6, R<sub>2</sub>(Z) 7.</li>
+<li>X has R<sub>1</sub>(X) 1, R<sub>3</sub>(X) 3, W<sub>2</sub>(X) 4. R<sub>1</sub>(X) &lt; W<sub>2</sub>(X) gives T<sub>1</sub> → T<sub>2</sub>. R<sub>3</sub>(X) &lt; W<sub>2</sub>(X) gives T<sub>3</sub> → T<sub>2</sub>.</li>
+<li>Y has R<sub>2</sub>(Y) 2, W<sub>3</sub>(Y) 5. R<sub>2</sub>(Y) &lt; W<sub>3</sub>(Y) gives T<sub>2</sub> → T<sub>3</sub>.</li>
+<li>Z has W<sub>1</sub>(Z) 6, R<sub>2</sub>(Z) 7. That gives T<sub>1</sub> → T<sub>2</sub> again.</li>
+<li>Arrows T<sub>1</sub> → T<sub>2</sub>, T<sub>3</sub> → T<sub>2</sub>, T<sub>2</sub> → T<sub>3</sub>. The pair T<sub>2</sub> → T<sub>3</sub> and T<sub>3</sub> → T<sub>2</sub> is a cycle.</li>
+<li>Not conflict serializable. No serial order exists.</li>
+<li>Check: T<sub>3</sub> read X before T<sub>2</sub> wrote it (so T<sub>3</sub> first), and T<sub>2</sub> read Y before T<sub>3</sub> wrote it (so T<sub>2</sub> first). Both cannot hold.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="recoverability"><span class="num">4.6</span>Recoverable, cascadeless and strict schedules</h2>
+<p class="slides">Lecture L21, slides 20, 21 and 24 to 27</p>
+<p class="oneline">Serializability is about the order of operations. Recoverability is about the order of commits when some transaction may abort.</p>
+<p>The serializability graph ignores aborts. But a transaction can abort at any time, and then its writes must be undone. If another transaction has already read one of those writes, there is a problem. These definitions say how bad the problem can get. Each one is stricter than the one before.</p>
+<table class="tbl">
+<tr><th>Kind</th><th>Rule</th><th>What it prevents</th></tr>
+<tr><td><strong>Recoverable</strong></td><td>If T<sub>i</sub> reads a value written by T<sub>j</sub>, then T<sub>j</sub> commits before T<sub>i</sub> commits.</td><td>A committed transaction that depends on one that later aborts.</td></tr>
+<tr><td><strong>Avoids cascading aborts</strong> (ACA, cascadeless)</td><td>A transaction reads only values written by committed transactions. It delays a read until the writer has committed.</td><td>One abort forcing other aborts.</td></tr>
+<tr><td><strong>Strict</strong></td><td>A transaction neither reads nor writes an item until the last transaction that wrote it has committed or aborted.</td><td>Undo of an aborted write wiping out a later committed write.</td></tr>
+</table>
+<p>Every strict schedule avoids cascading aborts, and every schedule that avoids cascading aborts is recoverable. These properties are separate from serializability. A schedule can be serializable and not recoverable, or recoverable and not serializable.</p>
+<h3>Why each level is needed</h3>
+<p><strong>Not recoverable.</strong> The L21 example is R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub>, A<sub>2</sub>. T<sub>1</sub> reads Y from T<sub>2</sub> (a dirty read), uses it, writes X and commits. Then T<sub>2</sub> aborts. T<sub>1</sub>'s work was based on a value that never officially existed, so T<sub>1</sub> should be undone. But T<sub>1</sub> committed, and durability says its X must stay. The only way out is to remember T<sub>1</sub> and run a compensating transaction that puts X back, before anyone else reads X. That is slow and difficult, so a database should never allow such a schedule.</p>
+<p><strong>Recoverable, with a cascading abort.</strong> R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), A<sub>2</sub>, A<sub>1</sub>. Now T<sub>1</sub> has not committed when T<sub>2</sub> aborts, so T<sub>1</sub> can be aborted too. Everything is put right, but T<sub>2</sub>'s abort "cascaded" into T<sub>1</sub>. With many transactions, one abort could cascade into many, and a lot of work is thrown away. If the schedule had C<sub>1</sub> instead of A<sub>1</sub> after A<sub>2</sub>, it would be the non-recoverable case above.</p>
+<p><strong>Avoids cascading aborts.</strong> R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>, R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub>. T<sub>1</sub>'s read of Y now waits until T<sub>2</sub> has committed, so T<sub>1</sub> only ever reads committed data. If T<sub>2</sub> had aborted instead, T<sub>1</sub> would never have read its Y.</p>
+<p><strong>Not strict, the blind-write case.</strong> X starts at 9. The schedule is W<sub>1</sub>(X = 5), W<sub>2</sub>(X = 10), C<sub>2</sub>, A<sub>1</sub>. There are no reads at all, so it avoids cascading aborts. But when T<sub>1</sub> aborts, recovery undoes T<sub>1</sub>'s write by putting back the value X had before T<sub>1</sub> wrote it, which is 9. That erases T<sub>2</sub>'s committed 10. A strict schedule would not let W<sub>2</sub>(X) run until T<sub>1</sub> had committed or aborted.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Classify a schedule as recoverable, cascadeless or strict</h4>
+<ol class="steps lines">
+<li>For each read R<sub>i</sub>(X), find the transaction whose write of X it reads. That is the last write of X before it in the schedule, by another transaction, that has not been aborted by then. Write the "reads-from" list.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>All three properties are about who reads from whom, so this list is the input to every test below.</li>
+<li>If the last write before the read is by the reader itself, it reads its own value. That is never a problem, so leave it out.</li>
+</ol></details></li>
+<li>Recoverable test. For each pair "T<sub>i</sub> reads from T<sub>j</sub>", check that Cj comes before Ci (or that T<sub>i</sub> does not commit). If one pair fails, the schedule is not recoverable.</li>
+<li>Cascadeless test. For each pair "T<sub>i</sub> reads from T<sub>j</sub>", check that Cj comes before the read itself. If one fails, it does not avoid cascading aborts.</li>
+<li>Strict test. For each write W<sub>j</sub>(X), check that no other transaction reads or writes X after it until T<sub>j</sub> commits or aborts.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>This adds writes to the cascadeless test, which only looked at reads.</li>
+<li>A write over an uncommitted write is exactly the blind-write case above.</li>
+</ol></details></li>
+<li>State the strongest property that holds, and point to the pair that breaks the next one.</li>
+</ol>
+</div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Classify S = W<sub>1</sub>(X), R<sub>2</sub>(X), W<sub>2</sub>(Y), C<sub>1</sub>, R<sub>3</sub>(Y), C<sub>2</sub>, C<sub>3</sub>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Recoverable: writer commits before reader commits. Cascadeless: writer commits before the read. Strict: also no write over an uncommitted write.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recoverability">4.6</a>, box "Classify a schedule", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Reads-from. R<sub>2</sub>(X) reads from T<sub>1</sub>. R<sub>3</sub>(Y) reads from T<sub>2</sub>.</li>
+<li>Recoverable. T<sub>2</sub> reads from T<sub>1</sub>, and C<sub>1</sub> comes before C<sub>2</sub>. T<sub>3</sub> reads from T<sub>2</sub>, and C<sub>2</sub> comes before C<sub>3</sub>. Both pass, so S is recoverable.</li>
+<li>Cascadeless. R<sub>2</sub>(X) happens before C<sub>1</sub>, so T<sub>2</sub> read uncommitted data. It fails.</li>
+<li>The answer is recoverable but not cascadeless (and so not strict). The breaking pair is W<sub>1</sub>(X), R<sub>2</sub>(X) before C<sub>1</sub>.</li>
+<li>Check: if T<sub>1</sub> aborted right after R<sub>2</sub>(X), T<sub>2</sub> would have to abort, and then T<sub>3</sub> too, a cascade of two. That is exactly what a recoverable but not cascadeless schedule allows.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Is W<sub>1</sub>(X), C<sub>1</sub>, W<sub>2</sub>(X), R<sub>3</sub>(X), C<sub>2</sub>, C<sub>3</sub> strict? Is it cascadeless?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Strict: no read or write of X until the last writer of X has committed or aborted.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recoverability">4.6</a>, box "Classify a schedule", lines 3 and 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>W<sub>2</sub>(X) comes after C<sub>1</sub>, so writing over T<sub>1</sub>'s value is fine.</li>
+<li>R<sub>3</sub>(X) reads from T<sub>2</sub>, and T<sub>2</sub> has not committed yet (C<sub>2</sub> comes after). So the read is dirty.</li>
+<li>It is not cascadeless, and so not strict either.</li>
+<li>It is recoverable, because C<sub>2</sub> comes before C<sub>3</sub>.</li>
+<li>Check: moving R<sub>3</sub>(X) after C<sub>2</sub> would make it strict.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="view-serializability"><span class="num">4.7</span>View serializability</h2>
+<p class="slides">Lecture L21, slides 28 and 29</p>
+<p class="oneline">Two schedules are view equivalent if every read sees the same write and every item ends with the same write.</p>
+<p>Conflict serializability is a sufficient test, but it rejects some schedules that are in fact fine. <em class="t">View serializability</em> is a weaker test. It asks only what each transaction "views", meaning which value each read returns, and what the database looks like at the end.</p>
+<p>Two schedules S1 and S2 of the same transactions are <em class="t">view equivalent</em> when all three conditions hold.</p>
+<ol>
+<li><strong>Initial reads.</strong> If T<sub>i</sub> reads the initial value of an item in S1 (no one wrote it before), it reads the initial value in S2 too.</li>
+<li><strong>Reads-from.</strong> If T<sub>i</sub> reads the value of an item written by T<sub>j</sub> in S1, it reads the value written by T<sub>j</sub> in S2 too.</li>
+<li><strong>Final writes.</strong> If T<sub>i</sub> does the last write of an item in S1, it does the last write of that item in S2 too.</li>
+</ol>
+<p>A schedule is <em class="t">view serializable</em> if it is view equivalent to some serial schedule. Every conflict serializable schedule is view serializable. The reverse is false, and the difference always involves a blind write.</p>
+<h3>The L21 example</h3>
+<p>S = R<sub>1</sub>(X), W<sub>2</sub>(X), C<sub>2</sub>, W<sub>1</sub>(X), C<sub>1</sub>, W<sub>3</sub>(X), C<sub>3</sub>.</p>
+<table class="tbl">
+<tr><th>Pair</th><th>Arrow</th></tr>
+<tr><td>R<sub>1</sub>(X) &lt; W<sub>2</sub>(X)</td><td>T<sub>1</sub> → T<sub>2</sub></td></tr>
+<tr><td>W<sub>2</sub>(X) &lt; W<sub>1</sub>(X)</td><td>T<sub>2</sub> → T<sub>1</sub></td></tr>
+<tr><td>W<sub>1</sub>(X) &lt; W<sub>3</sub>(X), W<sub>2</sub>(X) &lt; W<sub>3</sub>(X), R<sub>1</sub>(X) &lt; W<sub>3</sub>(X)</td><td>T<sub>1</sub> → T<sub>3</sub>, T<sub>2</sub> → T<sub>3</sub></td></tr>
+</table>
+<p>T<sub>1</sub> → T<sub>2</sub> → T<sub>1</sub> is a cycle, so S is not conflict serializable. Now compare with the serial schedule T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, that is R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>2</sub>(X), W<sub>3</sub>(X).</p>
+<table class="tbl">
+<tr><th>Condition</th><th>In S</th><th>In T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub></th><th>Same?</th></tr>
+<tr><td>Initial reads</td><td>R<sub>1</sub>(X) reads the initial X</td><td>R<sub>1</sub>(X) reads the initial X</td><td>Yes</td></tr>
+<tr><td>Reads-from</td><td>No other reads</td><td>No other reads</td><td>Yes</td></tr>
+<tr><td>Final write of X</td><td>W<sub>3</sub>(X)</td><td>W<sub>3</sub>(X)</td><td>Yes</td></tr>
+</table>
+<p>So S is view serializable. The writes of T<sub>1</sub> and T<sub>2</sub> are both blind (W2 has no read before it), and T<sub>3</sub>'s blind write overwrites both of them before anyone reads them, so their order does not matter.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Test a schedule for view serializability</h4>
+<ol class="steps lines">
+<li>First run the conflict test (4.5). If it passes, the schedule is view serializable too, and you are done.</li>
+<li>Make the table of the schedule's views. For each read write "initial" or "reads from T<sub>j</sub>". For each item write its final writer.</li>
+<li>List candidate serial orders. Use the final writers to cut the list down.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The final writer of an item must also come last among that item's writers in the serial order.</li>
+<li>A transaction that reads the initial value of X must come before every writer of X in the serial order.</li>
+<li>If T<sub>i</sub> reads X from T<sub>j</sub>, then T<sub>j</sub> comes before T<sub>i</sub> and no other writer of X sits between them.</li>
+</ol></details></li>
+<li>For a candidate order, make the same table and compare row by row.</li>
+<li>If every row matches, write "view equivalent to" that order. If no order works, it is not view serializable.</li>
+</ol>
+</div>
+<div class="card goal"><span class="tag">Reading the result</span>
+<p>Testing view serializability in general is NP-complete, which means no fast method is known and the work can grow exponentially with the number of transactions, because many serial orders may have to be tried. That is why real systems enforce conflict serializability (with locks or timestamps) even though it rejects a few good schedules. With 3 transactions there are only <math><mrow><mn>3</mn><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mn>6</mn></mrow></math> orders, so by hand it is fine.</p>
+</div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Is S = R<sub>1</sub>(A), W<sub>2</sub>(A), W<sub>1</sub>(A), W<sub>3</sub>(A) view serializable? Is it conflict serializable?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">View equivalence: same initial reads, same reads-from, same final writes.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#view-serializability">4.7</a>, box "Test a schedule for view serializability", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Conflict test. R<sub>1</sub>(A) &lt; W<sub>2</sub>(A) gives T<sub>1</sub> → T<sub>2</sub>. W<sub>2</sub>(A) &lt; W<sub>1</sub>(A) gives T<sub>2</sub> → T<sub>1</sub>. That is a cycle, so it is not conflict serializable.</li>
+<li>Views of S. R<sub>1</sub>(A) reads the initial value. The final writer of A is T<sub>3</sub>.</li>
+<li>Candidate order. T<sub>3</sub> must be last. T<sub>1</sub> reads the initial value, so T<sub>1</sub> must come before T<sub>2</sub> and T<sub>3</sub>. That leaves T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>.</li>
+<li>Views of T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>. R<sub>1</sub>(A) reads the initial value and the final writer is T<sub>3</sub>. Both match.</li>
+<li>So S is view serializable, equivalent to T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>.</li>
+<li>Check: drop W<sub>3</sub>(A) and the schedule R<sub>1</sub>(A), W<sub>2</sub>(A), W<sub>1</sub>(A) has final writer T<sub>1</sub>, which would force T<sub>1</sub> last, but T<sub>1</sub> must also come before T<sub>2</sub> to read the initial value. Then no order works. The last blind write is what saves S.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 3<span>L17 · Locking</span></div>
+
+<section>
+<h2 id="locking"><span class="num">4.8</span>Locks and two-phase locking</h2>
+<p class="slides">Lecture L17, slides 2 to 10</p>
+<p class="oneline">A transaction must hold a lock on an item to touch it, and under two-phase locking it never takes a new lock after releasing one.</p>
+<h3>Read locks and write locks</h3>
+<p>A <em class="t">lock</em> is a permission, kept by the database, to use a data item. Before R(X) a transaction asks for a <em class="t">read lock</em> (also called a shared lock) on X. Before W(X) it asks for a <em class="t">write lock</em> (an exclusive lock). If no other transaction holds an incompatible lock, the lock is granted. Otherwise the request waits until the lock is released (unlocked).</p>
+<p>Two lock modes are <em class="t">compatible</em> if two different transactions may hold them on the same item at the same time.</p>
+<table class="tbl">
+<tr><th>Already held by another transaction</th><th>Request read lock</th><th>Request write lock</th></tr>
+<tr><td>none</td><td>granted</td><td>granted</td></tr>
+<tr><td>read lock</td><td>granted</td><td>wait</td></tr>
+<tr><td>write lock</td><td>wait</td><td>wait</td></tr>
+</table>
+<p>The table is the conflict rule of 4.4 again. Two reads do not conflict, so two read locks can be shared. Anything with a write conflicts, so a write lock excludes everyone else. The slides add that systems can have more modes, such as increment and decrement locks, which are compatible with each other because two increments give the same result in either order.</p>
+<p>The <em class="t">lock manager</em>, part of the transaction manager, keeps the table of who holds which lock and who is waiting. It grants a read lock only if no one else holds a write lock, grants a write lock only if no one else holds any lock, and when a lock is released it gives it to a waiting transaction. On this page, rl<sub>1</sub>(X), wl<sub>1</sub>(X) and ul<sub>1</sub>(X) mean "T<sub>1</sub> takes a read lock on X", "T<sub>1</sub> takes a write lock on X" and "T<sub>1</sub> unlocks X". A transaction that reads X and later writes it can take the write lock at the start, since a write lock also allows reading.</p>
+<h3>Locks alone are not enough</h3>
+<p>Take T<sub>1</sub>: R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub> and T<sub>2</sub>: R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>. Suppose each transaction locks an item just before using it and unlocks it as soon as it is done with that item. Then this can happen (the L17 slide 6 example, written cleanly).</p>
+<table class="tbl">
+<tr><th>Step</th><th>T<sub>1</sub></th><th>T<sub>2</sub></th></tr>
+<tr><td>1</td><td></td><td>rl<sub>2</sub>(X), R<sub>2</sub>(X), ul<sub>2</sub>(X)</td></tr>
+<tr><td>2</td><td>wl<sub>1</sub>(X), R<sub>1</sub>(X), rl<sub>1</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), ul<sub>1</sub>(X), ul<sub>1</sub>(Y), C<sub>1</sub></td><td></td></tr>
+<tr><td>3</td><td></td><td>wl<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(Y), ul<sub>2</sub>(Y), C<sub>2</sub></td></tr>
+</table>
+<p>Every lock request was legal. But R<sub>2</sub>(X) &lt; W<sub>1</sub>(X) gives T<sub>2</sub> → T<sub>1</sub>, and R<sub>1</sub>(Y) &lt; W<sub>2</sub>(Y) gives T<sub>1</sub> → T<sub>2</sub>. That is a cycle, so the schedule is not serializable. The slide names the cause. T<sub>2</sub> released a lock and then acquired more locks.</p>
+<h3>Two-phase locking (2PL)</h3>
+<p><em class="t">Two-phase locking</em> adds one rule. Once a transaction releases any lock, it may not acquire any more. So each transaction has two phases.</p>
+<ol>
+<li>The <em class="t">growing phase</em>, in which it only acquires locks.</li>
+<li>The <em class="t">shrinking phase</em>, in which it only releases them.</li>
+</ol>
+<p>The moment it holds all its locks, between the two phases, is its <em class="t">lock point</em>.</p>
+<figure class="slide"><img src="../../assets/slides/L17/p09.webp" alt="Slide: number of locks held over time for 2PL, rising then falling, and for strict 2PL, rising then dropping all at once at the end" loading="lazy">
+<figcaption>L17, slide 9. The number of locks a transaction holds over time. Under 2PL (left) it rises and then falls. Under strict 2PL (right) it rises and drops to zero only at commit or abort.</figcaption></figure>
+<p><strong>2PL guarantees conflict serializability.</strong> Every schedule it allows has an acyclic serializability graph, and the transactions are equivalent to the serial order of their lock points. The idea of the proof is short. If T<sub>i</sub> → T<sub>j</sub>, then T<sub>i</sub> released a lock on some item before T<sub>j</sub> could lock it, so T<sub>i</sub>'s lock point (which is before any release) comes before T<sub>j</sub>'s lock point (which is after that acquisition). A cycle T<sub>1</sub> → T<sub>2</sub> → T<sub>1</sub> would then need T<sub>1</sub>'s lock point to be before itself, which is impossible.</p>
+<h3>Strict two-phase locking</h3>
+<p>Plain 2PL can still let a transaction release a write lock before it commits. Another transaction can then read the uncommitted value, which allows cascading aborts (4.6). <em class="t">Strict 2PL</em> holds all write locks until the commit or abort (many systems hold all locks until then). Then no one reads or overwrites an uncommitted value, so the schedules are strict, and there are no cascading aborts. The cost is that locks are held longer, so other transactions wait longer.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Run a schedule under (strict) two-phase locking</h4>
+<ol class="steps lines">
+<li>Make a table with one row per step and the columns: step, T<sub>1</sub>'s action, T<sub>2</sub>'s action, ..., lock state of each item.</li>
+<li>Before each R(X) or W(X), write the lock request (rl or wl). If the transaction both reads and writes X, request wl at the first use.</li>
+<li>Grant the request if the compatibility table allows it. Otherwise mark the transaction as waiting and move on to another transaction's operation.</li>
+<li>Release a lock only after the transaction's last lock request (its lock point) and after its last use of that item. Under strict 2PL, release only at commit or abort.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Releasing before the lock point would break the two-phase rule.</li>
+<li>Releasing an item still to be used would force a new lock later, which is also forbidden.</li>
+<li>Strict 2PL waits for commit so that nobody reads an uncommitted value.</li>
+</ol></details></li>
+<li>When a lock is released, grant it to a waiting transaction and continue that transaction.</li>
+<li>If two transactions each wait for a lock the other holds, write "deadlock" and break it (4.9).</li>
+<li>Finish by stating the serial order, which is the order of the lock points, and check it with the serializability graph.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>2PL does not mean "lock everything at the start". A transaction may take its locks one at a time as it goes. The only rule is that no lock is taken after the first unlock. Also, 2PL guarantees serializability, not freedom from deadlock, and plain 2PL does not prevent cascading aborts.</p></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>T<sub>1</sub>: R<sub>1</sub>(A), W<sub>1</sub>(A), R<sub>1</sub>(B), W<sub>1</sub>(B). T<sub>2</sub>: R<sub>2</sub>(A), W<sub>2</sub>(A). Show a 2PL execution where T<sub>2</sub> runs before T<sub>1</sub> has finished, and say why T<sub>2</sub> cannot touch A until T<sub>1</sub> is past its lock point.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Two-phase rule: no lock after the first unlock. Write locks exclude all other locks.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#locking">4.8</a>, box "Run a schedule under two-phase locking", lines 1 to 7.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>wl<sub>1</sub>(A) granted. R<sub>1</sub>(A), W<sub>1</sub>(A).</li>
+<li>T<sub>1</sub> still needs B. Under 2PL it must take wl<sub>1</sub>(B) before it can release A. wl<sub>1</sub>(B) granted. This is T<sub>1</sub>'s lock point.</li>
+<li>ul<sub>1</sub>(A). T<sub>1</sub> is now in its shrinking phase and needs no new locks.</li>
+<li>wl<sub>2</sub>(A) granted to T<sub>2</sub>. R<sub>2</sub>(A), W<sub>2</sub>(A), ul<sub>2</sub>(A), C<sub>2</sub>.</li>
+<li>Meanwhile T<sub>1</sub> does R<sub>1</sub>(B), W<sub>1</sub>(B), ul<sub>1</sub>(B), C<sub>1</sub>.</li>
+<li>Why T<sub>2</sub> had to wait: as long as T<sub>1</sub> might still need a lock, it could not release A, so A stayed write-locked until step 3.</li>
+<li>Check with the graph: W<sub>1</sub>(A) &lt; R<sub>2</sub>(A) gives T<sub>1</sub> → T<sub>2</sub> only. Serial order T<sub>1</sub>, T<sub>2</sub>, the order of the lock points. Note that T<sub>2</sub> read A before T<sub>1</sub> committed, so this plain 2PL run is not cascadeless. Strict 2PL would keep A locked until C<sub>1</sub>.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="deadlock"><span class="num">4.9</span>Deadlocks and lock granularity</h2>
+<p class="slides">Lecture L17, slides 11 and 12</p>
+<p class="oneline">With locks, two transactions can each wait forever for the other. The coarser the lock, the fewer locks but the less concurrency.</p>
+<h3>A deadlock</h3>
+<p>The L17 example is T<sub>1</sub>: W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub> and T<sub>2</sub>: W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>.</p>
+<table class="tbl">
+<tr><th>Step</th><th>T<sub>1</sub></th><th>T<sub>2</sub></th></tr>
+<tr><td>1</td><td>wl<sub>1</sub>(X) granted, W<sub>1</sub>(X)</td><td></td></tr>
+<tr><td>2</td><td></td><td>wl<sub>2</sub>(Y) granted, W<sub>2</sub>(Y)</td></tr>
+<tr><td>3</td><td>wl<sub>1</sub>(Y) waits (T<sub>2</sub> holds Y)</td><td></td></tr>
+<tr><td>4</td><td></td><td>wl<sub>2</sub>(X) waits (T<sub>1</sub> holds X)</td></tr>
+</table>
+<p>Neither can continue, and under 2PL neither may release its lock to help the other while it still needs a new lock. This is a <em class="t">deadlock</em>.</p>
+<h3>Handling it</h3>
+<ul>
+<li><strong>Timeout.</strong> The slides' recommended fix. If a transaction waits longer than some limit, abort it, release its locks and restart it later. It is simple, and it may sometimes abort a transaction that was only slow.</li>
+<li><strong>Waits-for graph.</strong> Draw an arrow T<sub>i</sub> → T<sub>j</sub> when T<sub>i</sub> waits for a lock T<sub>j</sub> holds. A cycle means a deadlock. Pick one transaction in the cycle (the <em class="t">victim</em>, often the youngest or the one that has done least work) and abort it. The slides note this needs much bookkeeping.</li>
+<li><strong>Prevention by ordering.</strong> If every transaction requests its locks in the same global order (say X before Y before Z), no cycle of waiting can form. In the example, T<sub>2</sub> would ask for X first, wait for T<sub>1</sub>, and the deadlock disappears.</li>
+</ul>
+<h3>Granularity of locks</h3>
+<p>The "data item" can be chosen at different sizes. The slides list one lock for the whole database, one per table, one per page (disk block), one per row, or one per value. Indexes and metadata are locked too, to keep them consistent.</p>
+<table class="tbl">
+<tr><th>Finer locks (rows, values)</th><th>Coarser locks (tables, database)</th></tr>
+<tr><td>More transactions can run at once, since they conflict only when they touch the same row.</td><td>Less concurrency, since unrelated rows in the same table block each other.</td></tr>
+<tr><td>Many more locks to store and check, so more lock-manager work.</td><td>Few locks and little overhead.</td></tr>
+</table>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Read locks are shared, write locks are exclusive.</li>
+<li>2PL means no lock after the first unlock. It gives conflict serializability in lock point order.</li>
+<li>Strict 2PL keeps write locks until commit or abort, which avoids cascading aborts.</li>
+<li>2PL can deadlock. Timeouts, waits-for graphs, or a fixed lock order deal with it.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>T<sub>1</sub> holds X and waits for Y. T<sub>2</sub> holds Y and waits for Z. T<sub>3</sub> holds Z. Is there a deadlock? What if T<sub>3</sub> now asks for X?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Waits-for graph. T<sub>i</sub> → T<sub>j</sub> when T<sub>i</sub> waits for a lock held by T<sub>j</sub>. A cycle is a deadlock.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#deadlock">4.9</a>, "Handling it".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Arrows T<sub>1</sub> → T<sub>2</sub> (T<sub>1</sub> waits for Y) and T<sub>2</sub> → T<sub>3</sub> (T<sub>2</sub> waits for Z).</li>
+<li>No cycle, so no deadlock yet. T<sub>3</sub> can finish and release Z, then T<sub>2</sub>, then T<sub>1</sub>.</li>
+<li>If T<sub>3</sub> asks for X, add T<sub>3</sub> → T<sub>1</sub>. Now T<sub>1</sub> → T<sub>2</sub> → T<sub>3</sub> → T<sub>1</sub> is a cycle, so all three are deadlocked.</li>
+<li>Abort one of them, for example T<sub>3</sub>, to release Z and break the cycle.</li>
+<li>Check: after aborting T<sub>3</sub>, the arrows left are T<sub>1</sub> → T<sub>2</sub>, and T<sub>2</sub> can get Z, so progress resumes.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L18 · Timestamp ordering</span></div>
+
+<section>
+<h2 id="timestamp"><span class="num">4.10</span>Timestamp ordering</h2>
+<p class="slides">Lecture L18, slides 2 to 7</p>
+<p class="oneline">Give each transaction a start time and force conflicting operations to happen in start-time order, aborting any transaction that arrives too late.</p>
+<p>Timestamp ordering uses no locks. Each transaction T<sub>i</sub> gets a unique <em class="t">timestamp</em> TS(T<sub>i</sub>) when it starts, and timestamps only grow. It can be the clock time, a counter, or both. The goal is a schedule equivalent to the serial order of the timestamps. An older transaction (smaller timestamp) must appear to run before a younger one.</p>
+<p>Every data item X carries two numbers.</p>
+<ul>
+<li>W-TS(X), the largest timestamp of any transaction that has successfully written X.</li>
+<li>R-TS(X), the largest timestamp of any transaction that has successfully read X.</li>
+</ul>
+<p>Both start at 0. Before every read or write, the scheduler compares the transaction's timestamp with these. If the transaction would read or write "the past" of a younger transaction, it aborts and restarts with a new, larger timestamp.</p>
+<div class="card goal"><span class="tag">Reading the rules</span>
+<p><strong>Read rule for R<sub>i</sub>(X).</strong> If TS(T<sub>i</sub>) &lt; W-TS(X), abort T<sub>i</sub>. Otherwise allow the read and set R-TS(X) to max(R-TS(X), TS(T<sub>i</sub>)).</p>
+<p>The test asks whether a younger transaction has already written X. If it has, T<sub>i</sub> would see a value from its own future. In the serial timestamp order, T<sub>i</sub> runs before that writer, so it should have seen the older value, which is gone.</p>
+<p><strong>Write rule for W<sub>i</sub>(X).</strong> If TS(T<sub>i</sub>) &lt; R-TS(X) or TS(T<sub>i</sub>) &lt; W-TS(X), abort T<sub>i</sub>. Otherwise allow the write and set W-TS(X) to TS(T<sub>i</sub>).</p>
+<p>The first test asks whether a younger transaction has already read X. If so, that reader should have seen T<sub>i</sub>'s write (T<sub>i</sub> is older), but it saw the old value, so T<sub>i</sub>'s write is too late. The second test asks whether a younger transaction has already written X. Then T<sub>i</sub>'s write would overwrite a newer value.</p>
+<p><strong>Example.</strong> TS(T<sub>1</sub>) = 1, TS(T<sub>2</sub>) = 2. If W<sub>2</sub>(X) runs first, W-TS(X) = 2. A later R<sub>1</sub>(X) has 1 &lt; 2, so T<sub>1</sub> aborts. In timestamp order, T<sub>1</sub> should have read X before T<sub>2</sub> changed it.</p>
+</div>
+<h3>The Thomas write rule</h3>
+<p>One case of the write rule can be softened. Suppose TS(T<sub>i</sub>) &lt; W-TS(X) but TS(T<sub>i</sub>) is not less than R-TS(X). A younger transaction has written X, and no younger transaction has read X. In the serial timestamp order, T<sub>i</sub>'s write would come first and be overwritten by the younger write straight away, before anyone read it. So T<sub>i</sub>'s write can simply be skipped, and T<sub>i</sub> continues. This is the <em class="t">Thomas write rule</em> (named after Robert Thomas, who proposed it in 1979).</p>
+<ul>
+<li>If TS(T<sub>i</sub>) &lt; R-TS(X), abort and restart T<sub>i</sub>, as before.</li>
+<li>Else if TS(T<sub>i</sub>) &lt; W-TS(X), ignore the write and let T<sub>i</sub> continue.</li>
+<li>Else allow the write and set W-TS(X) = TS(T<sub>i</sub>).</li>
+</ul>
+<p>It reduces restarts. The schedules it accepts are no longer always conflict serializable, but they are view serializable, because the skipped write is one that no one would have seen.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Run a schedule under timestamp ordering</h4>
+<ol class="steps lines">
+<li>Write down TS of each transaction. Make a table with columns step, operation, test, R-TS and W-TS of every item, result. Start all R-TS and W-TS at 0.</li>
+<li>For a read R<sub>i</sub>(X), test TS(T<sub>i</sub>) ≥ W-TS(X). If it holds, allow and raise R-TS(X) to TS(T<sub>i</sub>) if TS(T<sub>i</sub>) is larger. If not, abort T<sub>i</sub>.</li>
+<li>For a write W<sub>i</sub>(X), test TS(T<sub>i</sub>) ≥ R-TS(X) and TS(T<sub>i</sub>) ≥ W-TS(X). If both hold, allow and set W-TS(X) = TS(T<sub>i</sub>). If not, abort T<sub>i</sub> (or, with the Thomas rule, skip the write when only the W-TS test fails).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The two tests are the two ways a write can be "too late", explained under the rules above.</li>
+<li>The Thomas rule only rescues the second way, because in the first a younger reader has already seen the wrong value.</li>
+</ol></details></li>
+<li>After an abort, drop the aborted transaction's later operations from this run. Say it restarts with a new timestamp larger than all others.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>With its old timestamp it would fail the same test again.</li>
+<li>The R-TS and W-TS values already raised are left as they are, as in the slides' treatment.</li>
+</ol></details></li>
+<li>State the result. The committed transactions are equivalent to the serial order of their timestamps.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Read: abort if TS &lt; W-TS. Write: abort if TS &lt; R-TS or TS &lt; W-TS.</li>
+<li>Thomas: if only TS &lt; W-TS fails on a write, skip the write.</li>
+<li>No locks, so no waiting and no deadlocks, but aborts can be frequent and a long old transaction can keep restarting (starvation).</li>
+<li>The result is equivalent to the serial order of the timestamps.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>TS(T<sub>1</sub>) = 1, TS(T<sub>2</sub>) = 2, TS(T<sub>3</sub>) = 3. Run R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>1</sub>(Y), R<sub>3</sub>(X), W<sub>2</sub>(X), W<sub>3</sub>(Y) under timestamp ordering.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read: need TS ≥ W-TS. Write: need TS ≥ R-TS and TS ≥ W-TS.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#timestamp">4.10</a>, box "Run a schedule under timestamp ordering", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<table class="tbl">
+<tr><th>Step</th><th>Op</th><th>Test</th><th>R-TS(X)</th><th>W-TS(X)</th><th>R-TS(Y)</th><th>W-TS(Y)</th><th>Result</th></tr>
+<tr><td>0</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td></td></tr>
+<tr><td>1</td><td>R<sub>1</sub>(X)</td><td>1 ≥ 0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>allowed</td></tr>
+<tr><td>2</td><td>R<sub>2</sub>(Y)</td><td>2 ≥ 0</td><td>1</td><td>0</td><td>2</td><td>0</td><td>allowed</td></tr>
+<tr><td>3</td><td>W<sub>1</sub>(Y)</td><td>1 &lt; R-TS(Y) = 2</td><td>1</td><td>0</td><td>2</td><td>0</td><td>abort T<sub>1</sub></td></tr>
+<tr><td>4</td><td>R<sub>3</sub>(X)</td><td>3 ≥ 0</td><td>3</td><td>0</td><td>2</td><td>0</td><td>allowed</td></tr>
+<tr><td>5</td><td>W<sub>2</sub>(X)</td><td>2 &lt; R-TS(X) = 3</td><td>3</td><td>0</td><td>2</td><td>0</td><td>abort T<sub>2</sub></td></tr>
+<tr><td>6</td><td>W<sub>3</sub>(Y)</td><td>3 ≥ 2 and 3 ≥ 0</td><td>3</td><td>0</td><td>2</td><td>3</td><td>allowed</td></tr>
+</table>
+<ol class="steps">
+<li>T<sub>1</sub> aborts at step 3 because T<sub>2</sub>, a younger transaction, already read the old Y. In timestamp order T<sub>2</sub> should have seen T<sub>1</sub>'s write.</li>
+<li>T<sub>2</sub> aborts at step 5 because T<sub>3</sub> already read the old X.</li>
+<li>Only T<sub>3</sub> commits. T<sub>1</sub> and T<sub>2</sub> restart with timestamps 4 and 5.</li>
+<li>Check: the Thomas rule does not save either abort, because both failed the R-TS test, not the W-TS test.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>TS(T<sub>1</sub>) = 1, TS(T<sub>2</sub>) = 2. Run R<sub>1</sub>(A), W<sub>2</sub>(A), C<sub>2</sub>, W<sub>1</sub>(A), C<sub>1</sub> under basic timestamp ordering and under the Thomas write rule.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Write rule, and the Thomas rule that skips a write when only TS &lt; W-TS fails.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#timestamp">4.10</a>, "The Thomas write rule".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>R<sub>1</sub>(A): 1 ≥ W-TS(A) = 0, allowed. R-TS(A) = 1.</li>
+<li>W<sub>2</sub>(A): 2 ≥ R-TS(A) = 1 and 2 ≥ W-TS(A) = 0, allowed. W-TS(A) = 2. C<sub>2</sub>.</li>
+<li>W<sub>1</sub>(A) under basic ordering: 1 ≥ R-TS(A) = 1 holds, but 1 &lt; W-TS(A) = 2. Abort T<sub>1</sub>.</li>
+<li>W<sub>1</sub>(A) under the Thomas rule: the R-TS test passes, only the W-TS test fails, so skip the write. T<sub>1</sub> continues and commits. A keeps T<sub>2</sub>'s value.</li>
+<li>Check: in the serial order T<sub>1</sub>, T<sub>2</sub>, T<sub>1</sub> reads A, writes it, then T<sub>2</sub> overwrites it. The final A is T<sub>2</sub>'s and T<sub>1</sub> read the initial A. That is exactly what the Thomas run produced, so it is view equivalent to T<sub>1</sub>, T<sub>2</sub>, even though R<sub>1</sub>(A) &lt; W<sub>2</sub>(A) &lt; W<sub>1</sub>(A) is a conflict cycle.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 5<span>L22 · Optimistic and multi-version concurrency control</span></div>
+
+<section>
+<h2 id="occ"><span class="num">4.11</span>Optimistic concurrency control</h2>
+<p class="slides">Lecture L22, slides 2 to 12</p>
+<p class="oneline">Let every transaction work in a private copy, and check for conflicts only when it tries to commit.</p>
+<p>Locking and timestamps check every single operation, which costs time even when transactions never clash. <em class="t">Optimistic concurrency control</em> (OCC) assumes that clashes are rare. It is "optimistic" because it lets transactions run freely and only checks at the end. Each transaction goes through three phases.</p>
+<ol>
+<li><strong>Read phase.</strong> The transaction reads from the database and keeps its writes in a private workspace that no one else sees. It records its <em class="t">read set</em> ReadSet(T<sub>i</sub>), the items it read, and its <em class="t">write set</em> WriteSet(T<sub>i</sub>), the items it wrote.</li>
+<li><strong>Validation phase.</strong> When it wants to commit, it is checked against the other transactions, using the read and write sets.</li>
+<li><strong>Write phase.</strong> If validation succeeds, its private writes are copied into the database (to the buffer pages, then to disk). If validation fails, it is aborted and restarted.</li>
+</ol>
+<h3>Validation</h3>
+<p>Transactions are ordered by when they enter validation. Take an earlier transaction T<sub>i</sub> and a later one T<sub>j</sub> (T<sub>i</sub> &lt; T<sub>j</sub>). T<sub>j</sub> must look as if it ran entirely after T<sub>i</sub>. There are three cases, depending on how much their phases overlap.</p>
+<table class="tbl">
+<tr><th>Case</th><th>Timing</th><th>Condition for T<sub>j</sub> to pass</th></tr>
+<tr><td>1</td><td>T<sub>i</sub> finishes its write phase before T<sub>j</sub> starts its read phase.</td><td>Nothing to check. They did not overlap at all.</td></tr>
+<tr><td>2</td><td>T<sub>i</sub> finishes its write phase before T<sub>j</sub> starts its write phase (but after T<sub>j</sub> started reading).</td><td>WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅</td></tr>
+<tr><td>3</td><td>T<sub>i</sub> finishes its read phase before T<sub>j</sub> finishes its read phase (their write phases may overlap).</td><td>WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅ and WriteSet(T<sub>i</sub>) ∩ WriteSet(T<sub>j</sub>) = ∅</td></tr>
+</table>
+<p>The symbol ∩ means "the items in both sets" (intersection), and ∅ is the empty set. So "WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅" says that T<sub>j</sub> read nothing that T<sub>i</sub> wrote.</p>
+<p>Why these conditions. In case 2, T<sub>j</sub> may have read an item before T<sub>i</sub>'s write phase put the new value in. Then T<sub>j</sub> saw the old value, but it is supposed to come after T<sub>i</sub>, so it should have seen the new one. In case 3, the write phases may also overlap, so if both write the same item the final value could come from either. Checking that the write sets do not share items rules that out.</p>
+<figure class="slide"><img src="../../assets/slides/L22/p09.webp" alt="Slide: OCC example, T2 aborted because it read Y, which T1 and T3 wrote" loading="lazy">
+<figcaption>L22, slide 9. T<sub>2</sub> starts reading while T<sub>1</sub> (top) or T<sub>3</sub> (bottom) is still running. Both times T<sub>2</sub> read Y, which the other wrote, so T<sub>2</sub> is aborted and restarted.</figcaption></figure>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Validate a transaction under OCC</h4>
+<ol class="steps lines">
+<li>Write ReadSet and WriteSet of each transaction.</li>
+<li>Order the transactions by when they start validating. For the transaction being validated (T<sub>j</sub>), list every earlier T<sub>i</sub> that had not finished its write phase when T<sub>j</sub> started reading.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Earlier transactions that finished before T<sub>j</sub> began are case 1 and cannot clash.</li>
+<li>Only overlapping ones need the set tests.</li>
+</ol></details></li>
+<li>For each such T<sub>i</sub>, decide case 2 or case 3 from the timing picture.</li>
+<li>Compute the intersections that case needs. If any is non-empty, abort and restart T<sub>j</sub>. Otherwise T<sub>j</sub> passes and enters its write phase.</li>
+</ol>
+</div>
+<p>OCC works well when conflicts are few, such as for read-only transactions or transactions that update different items. When conflicts are common, many transactions are thrown away at validation after doing all their work, which is wasteful.</p>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">L22 slide</span><span>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(Y), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), C<sub>3</sub>. T<sub>2</sub> starts reading while T<sub>1</sub> is still running and finishes after it. Does T<sub>2</sub> pass validation? What if T<sub>2</sub> instead overlaps with T<sub>3</sub> so that their read phases overlap?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Case 2: WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅. Case 3: also WriteSet(T<sub>i</sub>) ∩ WriteSet(T<sub>j</sub>) = ∅.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#occ">4.11</a>, box "Validate a transaction under OCC", lines 1 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Sets. WriteSet(T<sub>1</sub>) = {X, Y}. ReadSet(T<sub>2</sub>) = {Y}, WriteSet(T<sub>2</sub>) = {X, Y}. WriteSet(T<sub>3</sub>) = {X, Y}.</li>
+<li>T<sub>1</sub> against T<sub>2</sub>. T<sub>1</sub> finishes its write phase before T<sub>2</sub> starts writing, so case 2. WriteSet(T<sub>1</sub>) ∩ ReadSet(T<sub>2</sub>) = {Y}, which is not empty. Abort T<sub>2</sub> and restart it.</li>
+<li>T<sub>3</sub> against T<sub>2</sub> with overlapping read phases, so case 3. WriteSet(T<sub>3</sub>) ∩ ReadSet(T<sub>2</sub>) = {Y}, and WriteSet(T<sub>3</sub>) ∩ WriteSet(T<sub>2</sub>) = {X, Y}. Both are non-empty. Abort T<sub>2</sub>.</li>
+<li>Check with meaning: T<sub>2</sub> read Y before T<sub>1</sub> (or T<sub>3</sub>) installed its new Y, so T<sub>2</sub> used a stale Y while claiming to come after them.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>T<sub>1</sub> has ReadSet {A, B} and WriteSet {B}. T<sub>2</sub> started reading before T<sub>1</sub>'s write phase ended and has ReadSet {C}, WriteSet {A}. T<sub>1</sub> validates first. Does T<sub>2</sub> pass under case 3?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">WriteSet(T<sub>1</sub>) ∩ ReadSet(T<sub>2</sub>) = ∅ and WriteSet(T<sub>1</sub>) ∩ WriteSet(T<sub>2</sub>) = ∅.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#occ">4.11</a>, the validation table, case 3.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>WriteSet(T<sub>1</sub>) ∩ ReadSet(T<sub>2</sub>) = {B} ∩ {C} = ∅.</li>
+<li>WriteSet(T<sub>1</sub>) ∩ WriteSet(T<sub>2</sub>) = {B} ∩ {A} = ∅.</li>
+<li>Both are empty, so T<sub>2</sub> passes.</li>
+<li>Check: T<sub>2</sub> writes A, which T<sub>1</sub> read. That does not matter, because T<sub>1</sub> is ordered first and had already read A. Only T<sub>1</sub>'s writes can spoil T<sub>2</sub>.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="mvcc"><span class="num">4.12</span>Multi-version concurrency control</h2>
+<p class="slides">Lecture L22, slides 13 to 21</p>
+<p class="oneline">Keep old versions of each item, so readers read a consistent snapshot and never block writers.</p>
+<p>In <em class="t">multi-version concurrency control</em> (MVCC), a write does not overwrite an item. It creates a new <em class="t">version</em> of it. We write X0 for the initial version of X, then X1, X2 and so on. Each transaction starts at some time and sees a <em class="t">snapshot</em>, the database as it was when it started, where every item has a fixed value. A read returns the version from that snapshot, or the transaction's own newer version if it has written the item.</p>
+<h3>Snapshot isolation</h3>
+<p>The most common form is <em class="t">snapshot isolation</em>. Its selling points, from the slides:</p>
+<ul>
+<li>Writers do not block readers, and readers do not block writers, because they use different versions.</li>
+<li>A read-only transaction reads a consistent snapshot without taking any locks. Timestamps decide which version it reads.</li>
+</ul>
+<p>Its weakness is the <em class="t">write skew</em> anomaly. Two accounts hold B1 = B2 = 100. The rule is that the total B1 + B2 must not go below 0. T<sub>1</sub> wants to take 200 from B1 and T<sub>2</sub> wants to take 200 from B2. Each first checks that B1 + B2 ≥ 200.</p>
+<ol>
+<li>Both start from the same snapshot, where B1 + B2 = 200. Both checks pass.</li>
+<li>T<sub>1</sub> writes B1 = 100 − 200 = −100. T<sub>2</sub> writes B2 = 100 − 200 = −100.</li>
+<li>They wrote different items, so snapshot isolation sees no write-write clash and commits both.</li>
+<li>The total is now −200, which breaks the rule. In either serial order, the second transaction would see a total of 0 and refuse.</li>
+</ol>
+<h3>Implementing the versions</h3>
+<ul>
+<li><strong>Version storage.</strong> Each tuple points to its next version, forming a <em class="t">version chain</em>. The database walks the chain to find the right version for a transaction. Indexes point to the head of the chain.</li>
+<li><strong>Garbage collection.</strong> Versions pile up. Once no active transaction can need a version, it is deleted. The system keeps track of the oldest snapshot still in use to know which versions are safe to drop.</li>
+<li><strong>Combining with other methods.</strong> MVCC can use timestamp ordering to decide which version a transaction reads (by its start time), or OCC with writes in private space, or two-phase locking, taking locks on the physical version before reading or writing the logical tuple.</li>
+</ul>
+<h3>Conflicts and the graph under MVCC</h3>
+<p>With versions, most conflicts disappear.</p>
+<ul>
+<li>Write-write conflicts cannot happen, since each write makes a new version instead of overwriting.</li>
+<li>Read-write conflicts in the sense "a read is spoilt by a later write" do not happen either, because a later write makes a new version and the read keeps seeing its own.</li>
+<li>What remains is the write-read case. T<sub>i</sub> writes a version of X, and T<sub>j</sub> reads that version. Then T<sub>j</sub> depends on T<sub>i</sub>.</li>
+</ul>
+<p>So the serializability graph under MVCC has an arrow T<sub>i</sub> → T<sub>j</sub> when T<sub>j</sub> reads a version written by T<sub>i</sub>. And if T<sub>j</sub> reads from T<sub>i</sub>, T<sub>i</sub> must commit before T<sub>j</sub>. Commits go from the transaction that made the oldest version to the newest. If T<sub>i</sub> aborts, its versions are dirty, and every transaction that read them must abort too.</p>
+<h3>The two L22 examples</h3>
+<p>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(Y), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), C<sub>3</sub>.</p>
+<p><strong>Example 1</strong> (slide 20, versions renumbered so each write makes a new one). R<sub>3</sub>(X0), R<sub>3</sub>(Y0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>2</sub>(Y1), W<sub>2</sub>(Y2), W<sub>3</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>
+<table class="tbl">
+<tr><th>Read</th><th>Version read</th><th>Written by</th><th>Arrow</th></tr>
+<tr><td>R<sub>3</sub>(X0), R<sub>3</sub>(Y0)</td><td>initial</td><td>no one</td><td></td></tr>
+<tr><td>R<sub>1</sub>(X1)</td><td>X1</td><td>T<sub>3</sub></td><td>T<sub>3</sub> → T<sub>1</sub></td></tr>
+<tr><td>R<sub>2</sub>(Y1)</td><td>Y1</td><td>T<sub>1</sub></td><td>T<sub>1</sub> → T<sub>2</sub></td></tr>
+</table>
+<p>The graph is T<sub>3</sub> → T<sub>1</sub> → T<sub>2</sub>, with no cycle. The equivalent serial order is T<sub>3</sub>, T<sub>1</sub>, T<sub>2</sub>. Two things on the slide need care. It writes W<sub>1</sub>(X1) where T<sub>1</sub>'s write must create a new version (X2 here), and its figure draws the second arrow from T<sub>2</sub> towards T<sub>3</sub>, while the label W<sub>1</sub>(Y1) &lt; R<sub>2</sub>(Y1) means T<sub>1</sub> → T<sub>2</sub>. Also, since T<sub>1</sub> read from T<sub>3</sub>, the commit rule above makes C<sub>1</sub> wait until C<sub>3</sub>, so in practice the commits run C<sub>3</sub>, C<sub>1</sub>, C<sub>2</sub>.</p>
+<figure class="slide"><img src="../../assets/slides/L22/p21.webp" alt="Slide: second MVCC example with a cycle between T1 and T3" loading="lazy">
+<figcaption>L22, slide 21. T<sub>1</sub> reads X1 from T<sub>3</sub> and T<sub>3</sub> reads Y1 from T<sub>1</sub>, which is a cycle. The slide notes that this cannot happen if locking or timestamp ordering is used to pick versions.</figcaption></figure>
+<p><strong>Example 2</strong> (slide 21, where T<sub>3</sub> is R<sub>3</sub>(X), W<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(Y), C<sub>3</sub>). R<sub>3</sub>(X0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>3</sub>(Y1), W<sub>3</sub>(Y2), R<sub>2</sub>(Y2), W<sub>2</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>
+<table class="tbl">
+<tr><th>Read</th><th>Written by</th><th>Arrow</th></tr>
+<tr><td>R<sub>1</sub>(X1)</td><td>T<sub>3</sub></td><td>T<sub>3</sub> → T<sub>1</sub></td></tr>
+<tr><td>R<sub>3</sub>(Y1)</td><td>T<sub>1</sub></td><td>T<sub>1</sub> → T<sub>3</sub></td></tr>
+<tr><td>R<sub>2</sub>(Y2)</td><td>T<sub>3</sub></td><td>T<sub>3</sub> → T<sub>2</sub></td></tr>
+</table>
+<p>T<sub>1</sub> → T<sub>3</sub> → T<sub>1</sub> is a cycle, so this is not serializable. Each of T<sub>1</sub> and T<sub>3</sub> read a version made by the other. It is also impossible to commit, since each would have to commit before the other. A timestamp rule that reads only versions older than the transaction's own start, or locks, would have stopped one of those two reads.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Every write makes a new version. Each transaction reads from its start-time snapshot.</li>
+<li>Readers and writers do not block each other. Read-only transactions need no locks.</li>
+<li>Snapshot isolation allows write skew, so it is not fully serializable.</li>
+<li>Under MVCC, T<sub>i</sub> → T<sub>j</sub> when T<sub>j</sub> reads T<sub>i</sub>'s version, and T<sub>i</sub> must commit first.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Under snapshot isolation, doctors Ann and Ben are both on call. The rule is "at least one doctor on call". Each runs: read both on-call flags, and if the other is on call, set own flag to off. Both start at the same time. What happens?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Snapshot isolation only rejects two transactions that write the same item.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#mvcc">4.12</a>, the write skew example.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Both snapshots show Ann on and Ben on.</li>
+<li>Ann's transaction sees Ben on, so it writes Ann = off.</li>
+<li>Ben's transaction sees Ann on (in its snapshot), so it writes Ben = off.</li>
+<li>They wrote different items, so both commit. Now no doctor is on call.</li>
+<li>Check: in a serial order, the second transaction would see the first one's "off" and keep its own flag on. So this is write skew, an anomaly no serial order produces.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 6<span>Not in the 2026 slides · Recovery</span></div>
+
+<section>
+<h2 id="recovery"><span class="num">4.13</span>Recovery from failures</h2>
+<p class="slides">No 2026 slides · Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, chapter on coping with system failures</p>
+<p class="oneline">The database writes a log of every change before the change reaches the disk, and after a crash it reads the log to undo or redo work.</p>
+<div class="notice"><p><strong>Why this section is here.</strong> No 2026 slide deck covers recovery. L14 and L20 only say "more in recovery management". The Spring 2027 course outline lists "coping with system failures" and "transaction management" as units, so it is taught here from the standard textbook treatment (the outline's first reference, which is also "Complete DB Book.pdf" in the 2026 course folder). Expect the 2027 slides to differ in notation.</p></div>
+<h3>The problem</h3>
+<p>Recall from page 3 (<a href="../execution/#buffer">3.10</a>) that writes change pages in the buffer pool in main memory, and dirty pages are written to disk later, for example by background writing. A crash wipes main memory. Two things can then be wrong on disk.</p>
+<ul>
+<li>A transaction that had not committed may have had some dirty pages written to disk already. Atomicity says those changes must be <em class="t">undone</em>.</li>
+<li>A transaction that had committed may still have changes only in memory. Durability says those changes must be <em class="t">redone</em>.</li>
+</ul>
+<p>The tool for both is the <em class="t">log</em>, a file to which the database only appends. Its records are</p>
+<table class="tbl">
+<tr><th>Record</th><th>Meaning</th></tr>
+<tr><td>&lt;START T&gt;</td><td>Transaction T has begun.</td></tr>
+<tr><td>&lt;COMMIT T&gt;</td><td>T has committed.</td></tr>
+<tr><td>&lt;ABORT T&gt;</td><td>T has aborted (and its changes have been undone).</td></tr>
+<tr><td>update record</td><td>T changed item X. Depending on the scheme it holds the old value, the new value, or both.</td></tr>
+</table>
+<p>The log itself is first written to a log buffer in memory and then <em class="t">flushed</em> (forced) to disk. A record helps recovery only once it is on disk.</p>
+<h3>Three logging schemes</h3>
+<table class="tbl">
+<tr><th>Scheme</th><th>Update record</th><th>Rules</th><th>Recovery</th></tr>
+<tr><td><strong>Undo logging</strong></td><td>&lt;T, X, old value&gt;</td><td>(1) The update record reaches disk before the changed X does. (2) All of T's changed items reach disk before &lt;COMMIT T&gt; does.</td><td>Scan the log backward. For each update of a transaction with no COMMIT or ABORT, write the old value back. Then add &lt;ABORT T&gt; for each such T.</td></tr>
+<tr><td><strong>Redo logging</strong></td><td>&lt;T, X, new value&gt;</td><td>Before any changed X of T reaches disk, all of T's log records, including &lt;COMMIT T&gt;, must be on disk.</td><td>Scan forward. For each update of a committed transaction, write the new value. Transactions without COMMIT changed nothing on disk, so just add &lt;ABORT T&gt;.</td></tr>
+<tr><td><strong>Undo/redo logging</strong></td><td>&lt;T, X, old, new&gt;</td><td>Only: the update record reaches disk before the changed X does. The commit may be before or after the data.</td><td>Redo committed transactions from the start forward, and undo uncommitted ones from the end backward.</td></tr>
+</table>
+<p>The rule shared by all three, "log record on disk before the data page", is the <em class="t">write-ahead logging</em> rule (WAL). It is why the buffer manager cannot write a dirty page whenever it likes. Before background writing (L14) sends a dirty page to disk, the log records for the changes on that page must be flushed. That is the "certain requirements" L14 mentions without saying what they are.</p>
+<h3>Steal and force</h3>
+<p>The schemes match two buffer policies.</p>
+<ul>
+<li><strong>Steal</strong> means the buffer manager may write an uncommitted transaction's dirty page to disk, for example to free a frame (page 3, <a href="../execution/#replacement">3.11</a>). Then an abort or crash needs <em>undo</em>. No-steal forbids this.</li>
+<li><strong>Force</strong> means all of a transaction's dirty pages are written to disk at commit. Then a crash never needs <em>redo</em>. No-force allows committing before the pages are written.</li>
+</ul>
+<table class="tbl">
+<tr><th>Scheme</th><th>Policy</th><th>Cost</th></tr>
+<tr><td>Undo logging</td><td>steal, force</td><td>Every commit waits for its data pages to be written.</td></tr>
+<tr><td>Redo logging</td><td>no-steal, no-force</td><td>Dirty pages of running transactions must stay in memory until commit.</td></tr>
+<tr><td>Undo/redo logging</td><td>steal, no-force</td><td>Bigger log records, but the most freedom for the buffer manager. Real systems use this.</td></tr>
+</table>
+<h3>Checkpoints</h3>
+<p>Without help, recovery would read the whole log back to the start of time. A <em class="t">checkpoint</em> marks a point before which no recovery work is needed.</p>
+<ul>
+<li><strong>Simple (quiescent) checkpoint</strong> for undo logging. Stop accepting new transactions, wait until all active ones commit or abort, flush the log, write &lt;CKPT&gt;, and carry on. Recovery scans back only to the latest &lt;CKPT&gt;, since every transaction before it is finished. The cost is that the system stalls while it waits.</li>
+<li><strong>Non-quiescent checkpoint</strong>. Write &lt;START CKPT(T<sub>1</sub>, ..., T<sub>k</sub>)&gt; listing the active transactions, keep accepting new ones, and write &lt;END CKPT&gt; once all of T<sub>1</sub> to T<sub>k</sub> have finished. When an undo recovery scanning backward meets &lt;END CKPT&gt; first, it only needs to go back as far as the matching &lt;START CKPT&gt;. If it meets a &lt;START CKPT&gt; with no END, the crash came during the checkpoint, and it must go back to the earliest &lt;START T<sub>i</sub>&gt; of the listed transactions.</li>
+</ul>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Recover from an undo/redo log after a crash</h4>
+<ol class="steps lines">
+<li>Read the log and sort the transactions into committed (a &lt;COMMIT&gt; is in the log) and incomplete (a &lt;START&gt; and no COMMIT or ABORT).</li>
+<li>Redo. Go forward from the start (or the checkpoint) and, for each update record of a committed transaction, set the item to its new value.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Under no-force, a committed change may never have reached disk.</li>
+<li>Going forward replays the changes in the order they happened, so the last committed write wins.</li>
+</ol></details></li>
+<li>Undo. Go backward from the end and, for each update record of an incomplete transaction, set the item to its old value.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Under steal, an uncommitted change may already be on disk.</li>
+<li>Going backward makes the earliest old value of each item the last one written, which is its value before the transaction touched it.</li>
+</ol></details></li>
+<li>Write &lt;ABORT T&gt; for each incomplete T and flush the log.</li>
+<li>State the final value of every item.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">Example</span>
+<p>The disk held A = 10, B = 5, C = 3. The log on disk after the crash is</p>
+<ol>
+<li>&lt;START T<sub>1</sub>&gt;</li>
+<li>&lt;T<sub>1</sub>, A, 10, 20&gt;</li>
+<li>&lt;START T<sub>2</sub>&gt;</li>
+<li>&lt;T<sub>2</sub>, B, 5, 7&gt;</li>
+<li>&lt;T<sub>1</sub>, C, 3, 4&gt;</li>
+<li>&lt;COMMIT T<sub>1</sub>&gt;</li>
+<li>&lt;T<sub>2</sub>, A, 20, 30&gt;</li>
+</ol>
+<ol class="steps">
+<li>T<sub>1</sub> has a COMMIT, so it is committed. T<sub>2</sub> has none, so it is incomplete.</li>
+<li>Redo T<sub>1</sub> going forward. Record 2 sets A = 20. Record 5 sets C = 4.</li>
+<li>Undo T<sub>2</sub> going backward. Record 7 sets A back to its old value 20. Record 4 sets B back to 5.</li>
+<li>Write &lt;ABORT T<sub>2</sub>&gt;.</li>
+<li>The result is A = 20, B = 5, C = 4.</li>
+<li>Check: this is the state after T<sub>1</sub> alone ran on A = 10, B = 5, C = 3. T<sub>2</sub> has left no trace, as atomicity requires, and T<sub>1</sub>'s changes survived, as durability requires.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Write-ahead rule: a change's log record reaches disk before the changed page does.</li>
+<li>Undo logging stores old values and forces data before COMMIT. Redo logging stores new values and keeps data off disk until COMMIT.</li>
+<li>Undo/redo stores both, so it allows steal and no-force. Redo committed forward, undo incomplete backward.</li>
+<li>A checkpoint limits how far back recovery has to read.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Undo logging. The log after a crash is &lt;START T<sub>1</sub>&gt;, &lt;T<sub>1</sub>, A, 8&gt;, &lt;START T<sub>2</sub>&gt;, &lt;T<sub>2</sub>, B, 4&gt;, &lt;T<sub>1</sub>, C, 1&gt;, &lt;COMMIT T<sub>1</sub>&gt;, &lt;T<sub>2</sub>, D, 6&gt;. What does recovery do?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Undo logging: records hold old values. Scan backward and restore old values of incomplete transactions.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recovery">4.13</a>, table "Three logging schemes", undo logging row.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T<sub>1</sub> is committed. Under undo logging all of T<sub>1</sub>'s changes were on disk before &lt;COMMIT T<sub>1</sub>&gt;, so nothing needs redoing.</li>
+<li>T<sub>2</sub> is incomplete.</li>
+<li>Scanning backward, &lt;T<sub>2</sub>, D, 6&gt; sets D = 6.</li>
+<li>&lt;T<sub>1</sub>, C, 1&gt; belongs to a committed transaction, so skip it. Then &lt;T<sub>2</sub>, B, 4&gt; sets B = 4.</li>
+<li>&lt;T<sub>1</sub>, A, 8&gt; is skipped. Write &lt;ABORT T<sub>2</sub>&gt; and flush the log.</li>
+<li>Check: only T<sub>2</sub>'s items (B and D) were touched, and both went back to their values before T<sub>2</sub>.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Redo logging. The log after a crash is &lt;START T<sub>1</sub>&gt;, &lt;T<sub>1</sub>, A, 20&gt;, &lt;START T<sub>2</sub>&gt;, &lt;T<sub>2</sub>, B, 9&gt;, &lt;COMMIT T<sub>1</sub>&gt;, &lt;T<sub>2</sub>, C, 5&gt;. What does recovery do?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Redo logging: records hold new values. Redo committed transactions forward. Incomplete ones never reached disk.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recovery">4.13</a>, table "Three logging schemes", redo logging row.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T<sub>1</sub> is committed and T<sub>2</sub> is incomplete.</li>
+<li>Scanning forward, &lt;T<sub>1</sub>, A, 20&gt; sets A = 20.</li>
+<li>T<sub>2</sub>'s records are skipped. The redo rule kept T<sub>2</sub>'s changes off the disk because &lt;COMMIT T<sub>2</sub>&gt; was never logged, so there is nothing to undo.</li>
+<li>Write &lt;ABORT T<sub>2</sub>&gt;.</li>
+<li>Check: redoing A = 20 is harmless even if A was already 20 on disk, because writing a new value twice gives the same result (redo is idempotent).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Undo logging with a non-quiescent checkpoint. The log is &lt;START T<sub>1</sub>&gt;, &lt;T<sub>1</sub>, A, 5&gt;, &lt;START T<sub>2</sub>&gt;, &lt;T<sub>2</sub>, B, 10&gt;, &lt;START CKPT(T<sub>1</sub>, T<sub>2</sub>)&gt;, &lt;T<sub>2</sub>, C, 15&gt;, &lt;START T<sub>3</sub>&gt;, &lt;T<sub>1</sub>, D, 20&gt;, &lt;COMMIT T<sub>1</sub>&gt;, &lt;T<sub>3</sub>, E, 25&gt;, &lt;COMMIT T<sub>2</sub>&gt;, &lt;END CKPT&gt;, &lt;T<sub>3</sub>, F, 30&gt;, then a crash. How far back must recovery read, and what does it change?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Scanning backward, an &lt;END CKPT&gt; means stop at its &lt;START CKPT&gt;.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recovery">4.13</a>, "Checkpoints", non-quiescent.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Scanning backward, the first record is &lt;T<sub>3</sub>, F, 30&gt;. T<sub>3</sub> has no COMMIT, so set F = 30.</li>
+<li>Next is &lt;END CKPT&gt;. So every transaction active at &lt;START CKPT&gt; (T<sub>1</sub> and T<sub>2</sub>) finished, and recovery need not read before &lt;START CKPT(T<sub>1</sub>, T<sub>2</sub>)&gt;.</li>
+<li>&lt;COMMIT T<sub>2</sub>&gt;, skip. &lt;T<sub>3</sub>, E, 25&gt;, set E = 25. &lt;COMMIT T<sub>1</sub>&gt;, skip. &lt;T<sub>1</sub>, D, 20&gt; is committed, skip. &lt;START T<sub>3</sub>&gt; means T<sub>3</sub>'s records are all seen. &lt;T<sub>2</sub>, C, 15&gt;, committed, skip.</li>
+<li>Stop at &lt;START CKPT(T<sub>1</sub>, T<sub>2</sub>)&gt;. Write &lt;ABORT T<sub>3</sub>&gt;.</li>
+<li>Result: E = 25 and F = 30 are restored. Nothing before the checkpoint start was read.</li>
+<li>Check: T<sub>3</sub> started after the checkpoint began, so all its records lie after &lt;START CKPT&gt;, which is why stopping there is safe.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 7<span>Quiz 2, 2026 · Building schedules</span></div>
+
+<section>
+<h2 id="quiz2"><span class="num">4.14</span>The 2026 Quiz 2 task, solved</h2>
+<p class="slides">Uses 4.4 to 4.10</p>
+<p class="oneline">Quiz 2 asked you to invent transactions and then build schedules with given properties, which tests every recipe on this page at once.</p>
+<div class="notice"><p><strong>Where the question comes from.</strong> The question paper is not in the course folder. The wording below is reconstructed from one group's submitted answer, which states the set-up and the parts it answers. The marks for each part are not known. Because students chose their own transactions, the answers here use transactions chosen for this guide, and every claim is checked step by step. The group's answer is not reproduced or graded here.</p></div>
+<p>The task as reconstructed:</p>
+<ul>
+<li><strong>Question 1.</strong> Use two data items X and Y and two transactions T<sub>1</sub> and T<sub>2</sub>, each with exactly three reads and three writes on X and Y. Give (i) a conflict serializable schedule, (ii) a schedule under two-phase locking, (iii) a schedule under timestamp ordering. Then give (iv) a schedule that is view serializable but not conflict serializable, and (v) a non-recoverable schedule. Finish with a short comparison.</li>
+<li><strong>Question 2.</strong> The same, with three items X, Y, Z and five transactions of at most five operations each.</li>
+</ul>
+<div class="card watch"><span class="tag">Plan before you write</span>
+<p>Part (iv) decides how to choose the transactions. A schedule that is view serializable but not conflict serializable needs a blind write (4.7). So at least one transaction must write an item it has not read. Choose the transactions with that in mind, and then all five parts can use the same ones.</p></div>
+
+<h3>Question 1, the transactions</h3>
+<p>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X). That is three reads (X, Y, Y) and three writes (X, Y, X).</p>
+<p>T<sub>2</sub>: W<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(X), R<sub>2</sub>(X). That is three reads (Y, Y, X) and three writes (X, Y, X). Its first operation W<sub>2</sub>(X) is a blind write.</p>
+
+<div class="pyq" id="pyq-q2-1">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1 (i). Give a conflict serializable schedule of T<sub>1</sub> and T<sub>2</sub> that is not serial, and show its serializability graph.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Arrow T<sub>i</sub> → T<sub>j</sub> for each conflicting pair with T<sub>i</sub> first. Acyclic means conflict serializable.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#conflict-serializability">4.5</a>, box "Test a schedule for conflict serializability", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Decide the serial order to imitate. T<sub>2</sub> starts with W<sub>2</sub>(X), and T<sub>1</sub> touches X at its first and last step, so T<sub>1</sub> cannot run much of itself before T<sub>2</sub> without creating arrows both ways. Aim for T<sub>2</sub> before T<sub>1</sub>.</li>
+<li>Rule for T<sub>2</sub> before T<sub>1</sub>: every T<sub>1</sub> operation that conflicts with a T<sub>2</sub> operation must come after it. T<sub>1</sub>'s R<sub>1</sub>(X) only conflicts with T<sub>2</sub>'s writes of X, so it can slip in after W<sub>2</sub>(X) (T<sub>2</sub>'s fifth operation) and before R<sub>2</sub>(X), since two reads do not conflict.</li>
+<li>The schedule S1, with step numbers: W<sub>2</sub>(X) 1, R<sub>2</sub>(Y) 2, W<sub>2</sub>(Y) 3, R<sub>2</sub>(Y) 4, W<sub>2</sub>(X) 5, R<sub>1</sub>(X) 6, R<sub>2</sub>(X) 7, C<sub>2</sub> 8, W<sub>1</sub>(X) 9, R<sub>1</sub>(Y) 10, W<sub>1</sub>(Y) 11, R<sub>1</sub>(Y) 12, W<sub>1</sub>(X) 13, C<sub>1</sub> 14.</li>
+<li>It is not serial, because T<sub>1</sub>'s R<sub>1</sub>(X) at 6 comes before T<sub>2</sub>'s R<sub>2</sub>(X) at 7.</li>
+<li>Item X: W<sub>2</sub>(X) at 1 and 5 come before R<sub>1</sub>(X) 6, W<sub>1</sub>(X) 9 and W<sub>1</sub>(X) 13, giving T<sub>2</sub> → T<sub>1</sub>. R<sub>2</sub>(X) 7 comes before W<sub>1</sub>(X) 9 and 13, giving T<sub>2</sub> → T<sub>1</sub>. R<sub>1</sub>(X) 6 and R<sub>2</sub>(X) 7 are two reads, so no arrow.</li>
+<li>Item Y: R<sub>2</sub>(Y) 2, W<sub>2</sub>(Y) 3 and R<sub>2</sub>(Y) 4 come before W<sub>1</sub>(Y) 11, and W<sub>2</sub>(Y) 3 comes before R<sub>1</sub>(Y) 10 and 12. All give T<sub>2</sub> → T<sub>1</sub>.</li>
+<li>The graph has the single arrow T<sub>2</sub> → T<sub>1</sub>. No cycle, so S1 is conflict serializable, equivalent to T<sub>2</sub>, T<sub>1</sub>.</li>
+<li>Check: in T<sub>2</sub>, T<sub>1</sub> order, T<sub>1</sub>'s first read of X sees T<sub>2</sub>'s last write of X, and in S1 R<sub>1</sub>(X) at 6 also reads W<sub>2</sub>(X) at 5. They match.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-2">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1 (ii). Show a schedule of T<sub>1</sub> and T<sub>2</sub> produced by two-phase locking, with every lock and unlock.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read locks are shared, write locks exclusive. No lock after the first unlock.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#locking">4.8</a>, box "Run a schedule under (strict) two-phase locking", lines 1 to 7.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<table class="tbl">
+<tr><th>Step</th><th>T<sub>1</sub></th><th>T<sub>2</sub></th><th>Lock on X</th><th>Lock on Y</th></tr>
+<tr><td>1</td><td></td><td>wl<sub>2</sub>(X) granted, W<sub>2</sub>(X)</td><td>T<sub>2</sub> write</td><td>free</td></tr>
+<tr><td>2</td><td></td><td>wl<sub>2</sub>(Y) granted (lock point of T<sub>2</sub>)</td><td>T<sub>2</sub> write</td><td>T<sub>2</sub> write</td></tr>
+<tr><td>3</td><td></td><td>R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>2</sub>(Y)</td><td>T<sub>2</sub> write</td><td>T<sub>2</sub> write</td></tr>
+<tr><td>4</td><td></td><td>ul<sub>2</sub>(Y) (no more Y operations)</td><td>T<sub>2</sub> write</td><td>free</td></tr>
+<tr><td>5</td><td>wl<sub>1</sub>(Y) granted</td><td></td><td>T<sub>2</sub> write</td><td>T<sub>1</sub> write</td></tr>
+<tr><td>6</td><td>wl<sub>1</sub>(X) requested, waits</td><td></td><td>T<sub>2</sub> write</td><td>T<sub>1</sub> write</td></tr>
+<tr><td>7</td><td>(waiting)</td><td>W<sub>2</sub>(X), R<sub>2</sub>(X), C<sub>2</sub>, ul<sub>2</sub>(X)</td><td>free</td><td>T<sub>1</sub> write</td></tr>
+<tr><td>8</td><td>wl<sub>1</sub>(X) granted (lock point of T<sub>1</sub>)</td><td></td><td>T<sub>1</sub> write</td><td>T<sub>1</sub> write</td></tr>
+<tr><td>9</td><td>R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X)</td><td></td><td>T<sub>1</sub> write</td><td>T<sub>1</sub> write</td></tr>
+<tr><td>10</td><td>C<sub>1</sub>, ul<sub>1</sub>(X), ul<sub>1</sub>(Y)</td><td></td><td>free</td><td>free</td></tr>
+</table>
+<ol class="steps">
+<li>Each transaction both reads and writes each item, so it takes write locks from the start.</li>
+<li>T<sub>2</sub>'s locks are taken at steps 1 and 2 and released at 4 and 7. No lock after the first release, so T<sub>2</sub> is two-phase.</li>
+<li>T<sub>1</sub>'s locks are taken at 5 and 8 and released at 10. T<sub>1</sub> is two-phase. It locked Y early, while waiting for X, which 2PL allows.</li>
+<li>The resulting schedule is W<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(X), R<sub>2</sub>(X), C<sub>2</sub>, R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub>, which is equivalent to T<sub>2</sub>, T<sub>1</sub>, the order of the lock points (2 before 8).</li>
+<li>T<sub>2</sub> released Y at step 4 before committing, so this is plain 2PL, not strict. Under strict 2PL, wl<sub>1</sub>(Y) would wait until C<sub>2</sub>. The schedule of reads and writes would be the same here.</li>
+<li>Check for deadlock: at step 6 T<sub>1</sub> holds Y and waits for X, but T<sub>2</sub> has already released Y and needs no more locks, so T<sub>2</sub> finishes and frees X. Nobody waits for T<sub>1</sub>, so there is no cycle of waiting.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-3">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1 (iii). Show timestamp ordering on a schedule of T<sub>1</sub> and T<sub>2</sub>, with the R-TS and W-TS of each item after every step.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read: allowed if TS ≥ W-TS. Write: allowed if TS ≥ R-TS and TS ≥ W-TS.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#timestamp">4.10</a>, box "Run a schedule under timestamp ordering", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<p>Run S1 from part (i). T<sub>2</sub> starts first, so TS(T<sub>2</sub>) = 1 and TS(T<sub>1</sub>) = 2.</p>
+<table class="tbl">
+<tr><th>Step</th><th>Op</th><th>Test</th><th>R-TS(X)</th><th>W-TS(X)</th><th>R-TS(Y)</th><th>W-TS(Y)</th></tr>
+<tr><td>0</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>W<sub>2</sub>(X)</td><td>1 ≥ 0, 1 ≥ 0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>2</td><td>R<sub>2</sub>(Y)</td><td>1 ≥ 0</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>3</td><td>W<sub>2</sub>(Y)</td><td>1 ≥ 1, 1 ≥ 0</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>4</td><td>R<sub>2</sub>(Y)</td><td>1 ≥ 1</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>5</td><td>W<sub>2</sub>(X)</td><td>1 ≥ 0, 1 ≥ 1</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>6</td><td>R<sub>1</sub>(X)</td><td>2 ≥ 1</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>7</td><td>R<sub>2</sub>(X)</td><td>1 ≥ 1</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>9</td><td>W<sub>1</sub>(X)</td><td>2 ≥ 2, 2 ≥ 1</td><td>2</td><td>2</td><td>1</td><td>1</td></tr>
+<tr><td>10</td><td>R<sub>1</sub>(Y)</td><td>2 ≥ 1</td><td>2</td><td>2</td><td>2</td><td>1</td></tr>
+<tr><td>11</td><td>W<sub>1</sub>(Y)</td><td>2 ≥ 2, 2 ≥ 1</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>12</td><td>R<sub>1</sub>(Y)</td><td>2 ≥ 2</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>13</td><td>W<sub>1</sub>(X)</td><td>2 ≥ 2, 2 ≥ 2</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+</table>
+<ol class="steps">
+<li>Every test passes, so both transactions commit (steps 8 and 14).</li>
+<li>At step 7, R<sub>2</sub>(X) passes because 1 ≥ W-TS(X) = 1. R-TS(X) stays 2, the larger of 2 and 1.</li>
+<li>The result is equivalent to the timestamp order T<sub>2</sub>, T<sub>1</sub>, which matches the graph of part (i).</li>
+<li>Now the other way. If T<sub>1</sub> had started first (TS(T<sub>1</sub>) = 1, TS(T<sub>2</sub>) = 2), T<sub>2</sub>'s very first W<sub>2</sub>(X) would make W-TS(X) = 2, and every later X operation of T<sub>1</sub> would fail its test. So with that numbering, basic timestamp ordering only lets T<sub>2</sub> start after T<sub>1</sub>'s last W<sub>1</sub>(X). Part (iv) runs exactly that case.</li>
+<li>Check: an operation fails only when an older transaction meets a younger one's mark. In S1 every conflict goes from T<sub>2</sub> (older) to T<sub>1</sub> (younger), so nothing can fail.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-4">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1 (iv). Give a schedule of T<sub>1</sub> and T<sub>2</sub> that is view serializable but not conflict serializable.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">View equivalent: same initial reads, same reads-from, same final writes as a serial schedule. Needs a blind write.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#view-serializability">4.7</a>, box "Test a schedule for view serializability", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Idea. Put T<sub>2</sub>'s blind W<sub>2</sub>(X) between two writes of X by T<sub>1</sub>, so the arrows go both ways on X. Then let T<sub>2</sub> write X again at the end, so T<sub>1</sub>'s second write is never read and never final.</li>
+<li>The schedule S2: R<sub>1</sub>(X) 1, W<sub>1</sub>(X) 2, W<sub>2</sub>(X) 3, R<sub>1</sub>(Y) 4, W<sub>1</sub>(Y) 5, R<sub>1</sub>(Y) 6, W<sub>1</sub>(X) 7, C<sub>1</sub> 8, R<sub>2</sub>(Y) 9, W<sub>2</sub>(Y) 10, R<sub>2</sub>(Y) 11, W<sub>2</sub>(X) 12, R<sub>2</sub>(X) 13, C<sub>2</sub> 14.</li>
+<li>Both transactions keep their own order. T<sub>2</sub>'s operations are at 3, 9, 10, 11, 12, 13.</li>
+<li>Conflict test. R<sub>1</sub>(X) 1 &lt; W<sub>2</sub>(X) 3 and W<sub>1</sub>(X) 2 &lt; W<sub>2</sub>(X) 3 give T<sub>1</sub> → T<sub>2</sub>. W<sub>2</sub>(X) 3 &lt; W<sub>1</sub>(X) 7 gives T<sub>2</sub> → T<sub>1</sub>. That is a cycle, so S2 is not conflict serializable.</li>
+<li>Views of S2. R<sub>1</sub>(X) 1 reads the initial X. R<sub>1</sub>(Y) 4 reads the initial Y. R<sub>1</sub>(Y) 6 reads T<sub>1</sub>'s own W<sub>1</sub>(Y) 5. R<sub>2</sub>(Y) 9 reads T<sub>1</sub>'s W<sub>1</sub>(Y) 5 (the last Y write before it). R<sub>2</sub>(Y) 11 reads T<sub>2</sub>'s W<sub>2</sub>(Y) 10. R<sub>2</sub>(X) 13 reads T<sub>2</sub>'s W<sub>2</sub>(X) 12. The final writer of X is T<sub>2</sub> (step 12) and of Y is T<sub>2</sub> (step 10).</li>
+<li>Views of the serial schedule T<sub>1</sub>, T<sub>2</sub>. T<sub>1</sub>'s reads see the initial X and Y and then its own Y. T<sub>2</sub>'s first R<sub>2</sub>(Y) sees T<sub>1</sub>'s last Y write. T<sub>2</sub>'s later reads see its own writes. The final writers of X and Y are both T<sub>2</sub>.</li>
+<li>Every row matches, so S2 is view equivalent to T<sub>1</sub>, T<sub>2</sub>. It is view serializable.</li>
+<li>Check: T<sub>1</sub>'s write at step 7 is the one that breaks conflict serializability, and it is harmless because nobody reads it and T<sub>2</sub>'s W<sub>2</sub>(X) at 12 overwrites it.</li>
+</ol></div></div>
+<p class="small">Timestamp ordering on S2, with TS(T<sub>1</sub>) = 1 and TS(T<sub>2</sub>) = 2. After W<sub>2</sub>(X) at step 3, W-TS(X) = 2 and R-TS(X) = 1. At step 7, W<sub>1</sub>(X) passes the R-TS test (1 ≥ 1) but fails the W-TS test (1 &lt; 2). Basic timestamp ordering aborts T<sub>1</sub>. The Thomas write rule skips the write instead, every other step passes, and both commit. This shows the Thomas rule accepting a view serializable schedule that is not conflict serializable.</p>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-5">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1 (v). Give a non-recoverable schedule of T<sub>1</sub> and T<sub>2</sub>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Not recoverable: T<sub>i</sub> reads from T<sub>j</sub> and commits, then T<sub>j</sub> aborts (or commits after T<sub>i</sub>).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recoverability">4.6</a>, box "Classify a schedule", line 2.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The schedule S3: R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y), W<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(X), R<sub>2</sub>(X), C<sub>2</sub>, R<sub>1</sub>(Y), W<sub>1</sub>(X), A<sub>1</sub>.</li>
+<li>T<sub>1</sub>'s order is R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), kept. T<sub>2</sub>'s order is kept too.</li>
+<li>R<sub>2</sub>(Y) (the sixth operation) reads the Y written by W<sub>1</sub>(Y) (the fourth), and T<sub>1</sub> has not committed. That is a dirty read.</li>
+<li>T<sub>2</sub> commits, and then T<sub>1</sub> aborts. T<sub>2</sub>'s work used a Y that the abort erases, but T<sub>2</sub> cannot be undone. So S3 is not recoverable.</li>
+<li>Check: moving C<sub>2</sub> after a C<sub>1</sub> (with T<sub>1</sub> committing instead of aborting) would make it recoverable. Moving R<sub>2</sub>(Y) after C<sub>1</sub> would make it cascadeless.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-6">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q1, comparison. Compare what the methods allowed for T<sub>1</sub> and T<sub>2</sub>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">No formula. Use the facts in the Remember boxes of 4.5 to 4.10.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#locking">4.8</a>, <a href="#timestamp">4.10</a>, <a href="#view-serializability">4.7</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Conflict serializability allowed only small overlaps here, because the two transactions touch the same two items throughout. The only overlap in S1 is two reads of X side by side.</li>
+<li>2PL produced a schedule equivalent to T<sub>2</sub>, T<sub>1</sub>, in lock point order. The cost was waiting (T<sub>1</sub> waited at step 6). It would deadlock only if the transactions locked the items in opposite orders.</li>
+<li>Timestamp ordering never waits. It accepted S1 when T<sub>2</sub> was older, and would abort T<sub>1</sub> on S2. The Thomas write rule rescued S2 by skipping a write no one would read.</li>
+<li>View serializability accepted S2, which no conflict-based method accepts, because of T<sub>2</sub>'s blind write. Testing it is costly in general, so systems do not use it.</li>
+<li>Recoverability is a separate question. S3 shows that a dirty read followed by an early commit cannot be repaired. Strict 2PL rules it out, because T<sub>1</sub> would hold its write lock on Y until it ended.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<h3>Question 2, the transactions</h3>
+<p>Three items X, Y, Z and five transactions with at most five operations each. Blind writes are placed in T<sub>3</sub>, T<sub>4</sub> and T<sub>5</sub> for part (iv).</p>
+<table class="tbl">
+<tr><th>Transaction</th><th>Operations</th><th>Reads</th><th>Writes</th></tr>
+<tr><td>T<sub>1</sub></td><td>R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(Y)</td><td>X, Y</td><td>X, Y</td></tr>
+<tr><td>T<sub>2</sub></td><td>R<sub>2</sub>(Z), W<sub>2</sub>(Z), R<sub>2</sub>(Y), W<sub>2</sub>(Y)</td><td>Z, Y</td><td>Z, Y</td></tr>
+<tr><td>T<sub>3</sub></td><td>R<sub>3</sub>(Z), W<sub>3</sub>(Z), W<sub>3</sub>(X)</td><td>Z</td><td>Z, X (blind)</td></tr>
+<tr><td>T<sub>4</sub></td><td>R<sub>4</sub>(X), W<sub>4</sub>(Y)</td><td>X</td><td>Y (blind)</td></tr>
+<tr><td>T<sub>5</sub></td><td>W<sub>5</sub>(X), W<sub>5</sub>(Z)</td><td>none</td><td>X, Z (both blind)</td></tr>
+</table>
+
+<div class="pyq" id="pyq-q2-7">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q2 (i). Give a conflict serializable, non-serial schedule of T<sub>1</sub> to T<sub>5</sub> and its graph.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Serializability graph, acyclic means conflict serializable.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#conflict-serializability">4.5</a>, box "Test a schedule for conflict serializability".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<p>Aim for the serial order T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub> and overlap operations that do not conflict. T<sub>2</sub> works on Z first, which T<sub>1</sub> never touches, so T<sub>2</sub> can start early.</p>
+<p>Schedule S4: R<sub>1</sub>(X) 1, R<sub>2</sub>(Z) 2, W<sub>1</sub>(X) 3, W<sub>2</sub>(Z) 4, R<sub>3</sub>(Z) 5, R<sub>1</sub>(Y) 6, W<sub>1</sub>(Y) 7, C<sub>1</sub> 8, W<sub>3</sub>(Z) 9, R<sub>2</sub>(Y) 10, W<sub>2</sub>(Y) 11, C<sub>2</sub> 12, W<sub>3</sub>(X) 13, C<sub>3</sub> 14, R<sub>4</sub>(X) 15, W<sub>5</sub>(X) 16, W<sub>4</sub>(Y) 17, C<sub>4</sub> 18, W<sub>5</sub>(Z) 19, C<sub>5</sub> 20.</p>
+<table class="tbl">
+<tr><th>Item</th><th>Operations (step)</th><th>Arrows from conflicting pairs</th></tr>
+<tr><td>X</td><td>R1 1, W1 3, W3 13, R4 15, W5 16</td><td>T<sub>1</sub> → T<sub>3</sub>, T<sub>1</sub> → T<sub>4</sub>, T<sub>1</sub> → T<sub>5</sub>, T<sub>3</sub> → T<sub>4</sub>, T<sub>3</sub> → T<sub>5</sub>, T<sub>4</sub> → T<sub>5</sub></td></tr>
+<tr><td>Y</td><td>R1 6, W1 7, R2 10, W2 11, W4 17</td><td>T<sub>1</sub> → T<sub>2</sub>, T<sub>1</sub> → T<sub>4</sub>, T<sub>2</sub> → T<sub>4</sub></td></tr>
+<tr><td>Z</td><td>R2 2, W2 4, R3 5, W3 9, W5 19</td><td>T<sub>2</sub> → T<sub>3</sub>, T<sub>2</sub> → T<sub>5</sub>, T<sub>3</sub> → T<sub>5</sub></td></tr>
+</table>
+<ol class="steps">
+<li>Every operation order inside a transaction is kept. For example T<sub>3</sub> is at 5, 9, 13.</li>
+<li>Every arrow goes from a smaller number to a larger one, so there is no cycle.</li>
+<li>S4 is conflict serializable, equivalent to T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub>. It is not serial, because T<sub>1</sub> and T<sub>2</sub> interleave in steps 1 to 7.</li>
+<li>Check one arrow in full: R<sub>3</sub>(Z) at 5 reads W<sub>2</sub>(Z) at 4, and in T<sub>1</sub>, ..., T<sub>5</sub> order T<sub>3</sub> also reads T<sub>2</sub>'s Z. Note that this read is dirty (C<sub>2</sub> is at 12) but recoverable (C<sub>2</sub> comes before C<sub>3</sub> at 14).</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-8">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q2 (ii). Show a two-phase locking schedule of T<sub>1</sub> to T<sub>5</sub>. Could 2PL have produced S4?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">No lock after the first unlock. Serial order = order of lock points.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#locking">4.8</a>, box "Run a schedule under (strict) two-phase locking".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<table class="tbl">
+<tr><th>Step</th><th>Action</th><th>Note</th></tr>
+<tr><td>1</td><td>wl<sub>1</sub>(X), R<sub>1</sub>(X)</td><td></td></tr>
+<tr><td>2</td><td>wl<sub>2</sub>(Z), R<sub>2</sub>(Z)</td><td></td></tr>
+<tr><td>3</td><td>W<sub>1</sub>(X), W<sub>2</sub>(Z)</td><td></td></tr>
+<tr><td>4</td><td>wl<sub>1</sub>(Y), R<sub>1</sub>(Y)</td><td>T<sub>1</sub>'s lock point</td></tr>
+<tr><td>5</td><td>ul<sub>1</sub>(X)</td><td>T<sub>1</sub> shrinking</td></tr>
+<tr><td>6</td><td>wl<sub>3</sub>(X)</td><td>granted, X is free</td></tr>
+<tr><td>7</td><td>W<sub>1</sub>(Y), ul<sub>1</sub>(Y), C<sub>1</sub></td><td></td></tr>
+<tr><td>8</td><td>wl<sub>2</sub>(Y)</td><td>T<sub>2</sub>'s lock point</td></tr>
+<tr><td>9</td><td>ul<sub>2</sub>(Z)</td><td>T<sub>2</sub> shrinking</td></tr>
+<tr><td>10</td><td>wl<sub>3</sub>(Z), R<sub>3</sub>(Z)</td><td>T<sub>3</sub>'s lock point</td></tr>
+<tr><td>11</td><td>R<sub>2</sub>(Y), W<sub>3</sub>(Z), W<sub>2</sub>(Y)</td><td></td></tr>
+<tr><td>12</td><td>ul<sub>2</sub>(Y), C<sub>2</sub></td><td></td></tr>
+<tr><td>13</td><td>W<sub>3</sub>(X), ul<sub>3</sub>(X), ul<sub>3</sub>(Z), C<sub>3</sub></td><td></td></tr>
+<tr><td>14</td><td>rl<sub>4</sub>(X), wl<sub>4</sub>(Y), R<sub>4</sub>(X)</td><td>T<sub>4</sub>'s lock point</td></tr>
+<tr><td>15</td><td>wl<sub>5</sub>(X) requested</td><td>waits, T<sub>4</sub> holds a read lock on X</td></tr>
+<tr><td>16</td><td>W<sub>4</sub>(Y), ul<sub>4</sub>(X), ul<sub>4</sub>(Y), C<sub>4</sub></td><td></td></tr>
+<tr><td>17</td><td>wl<sub>5</sub>(X), wl<sub>5</sub>(Z), W<sub>5</sub>(X), W<sub>5</sub>(Z), ul<sub>5</sub>(X), ul<sub>5</sub>(Z), C<sub>5</sub></td><td>T<sub>5</sub>'s lock point and finish</td></tr>
+</table>
+<ol class="steps">
+<li>Each transaction takes all its locks before its first unlock. T<sub>1</sub> locks at 1 and 4 and unlocks at 5 and 7. T<sub>2</sub> locks at 2 and 8 and unlocks at 9 and 12. T<sub>3</sub> locks at 6 and 10 and unlocks at 13. T<sub>4</sub> and T<sub>5</sub> lock everything at once.</li>
+<li>The lock points are in the order T<sub>1</sub> (4), T<sub>2</sub> (8), T<sub>3</sub> (10), T<sub>4</sub> (14), T<sub>5</sub> (17), so the schedule is equivalent to T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub>.</li>
+<li>It is plain 2PL. T<sub>2</sub> releases Z at step 9 and T<sub>3</sub> reads it at step 10 before C<sub>2</sub>, a dirty read. It is still recoverable, since C<sub>2</sub> (step 12) comes before C<sub>3</sub> (step 13).</li>
+<li>Could 2PL produce S4? In S4, R<sub>3</sub>(Z) at step 5 follows W<sub>2</sub>(Z) at 4, so T<sub>2</sub> must have released Z by step 5. Under 2PL T<sub>2</sub> then holds every lock it will ever need, including a write lock on Y. But T<sub>1</sub> writes Y at step 7, so T<sub>1</sub> needs a lock on Y at that time, which T<sub>2</sub> would be holding. That is impossible.</li>
+<li>So S4 is conflict serializable but not producible by 2PL. 2PL allows only part of the conflict serializable schedules.</li>
+<li>Check: no deadlock occurs, because whenever a transaction waits (T<sub>5</sub> at step 15), the holder does not wait for anything.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-9">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q2 (iii). Run S4 under timestamp ordering with TS(T<sub>i</sub>) = i.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read: TS ≥ W-TS. Write: TS ≥ R-TS and TS ≥ W-TS.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#timestamp">4.10</a>, box "Run a schedule under timestamp ordering".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<table class="tbl">
+<tr><th>Step</th><th>Op</th><th>R-TS/W-TS of X</th><th>R-TS/W-TS of Y</th><th>R-TS/W-TS of Z</th></tr>
+<tr><td>0</td><td></td><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+<tr><td>1</td><td>R<sub>1</sub>(X), 1 ≥ 0</td><td>1 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+<tr><td>2</td><td>R<sub>2</sub>(Z), 2 ≥ 0</td><td>1 / 0</td><td>0 / 0</td><td>2 / 0</td></tr>
+<tr><td>3</td><td>W<sub>1</sub>(X), 1 ≥ 1 and 1 ≥ 0</td><td>1 / 1</td><td>0 / 0</td><td>2 / 0</td></tr>
+<tr><td>4</td><td>W<sub>2</sub>(Z), 2 ≥ 2 and 2 ≥ 0</td><td>1 / 1</td><td>0 / 0</td><td>2 / 2</td></tr>
+<tr><td>5</td><td>R<sub>3</sub>(Z), 3 ≥ 2</td><td>1 / 1</td><td>0 / 0</td><td>3 / 2</td></tr>
+<tr><td>6</td><td>R<sub>1</sub>(Y), 1 ≥ 0</td><td>1 / 1</td><td>1 / 0</td><td>3 / 2</td></tr>
+<tr><td>7</td><td>W<sub>1</sub>(Y), 1 ≥ 1 and 1 ≥ 0</td><td>1 / 1</td><td>1 / 1</td><td>3 / 2</td></tr>
+<tr><td>9</td><td>W<sub>3</sub>(Z), 3 ≥ 3 and 3 ≥ 2</td><td>1 / 1</td><td>1 / 1</td><td>3 / 3</td></tr>
+<tr><td>10</td><td>R<sub>2</sub>(Y), 2 ≥ 1</td><td>1 / 1</td><td>2 / 1</td><td>3 / 3</td></tr>
+<tr><td>11</td><td>W<sub>2</sub>(Y), 2 ≥ 2 and 2 ≥ 1</td><td>1 / 1</td><td>2 / 2</td><td>3 / 3</td></tr>
+<tr><td>13</td><td>W<sub>3</sub>(X), 3 ≥ 1 and 3 ≥ 1</td><td>1 / 3</td><td>2 / 2</td><td>3 / 3</td></tr>
+<tr><td>15</td><td>R<sub>4</sub>(X), 4 ≥ 3</td><td>4 / 3</td><td>2 / 2</td><td>3 / 3</td></tr>
+<tr><td>16</td><td>W<sub>5</sub>(X), 5 ≥ 4 and 5 ≥ 3</td><td>4 / 5</td><td>2 / 2</td><td>3 / 3</td></tr>
+<tr><td>17</td><td>W<sub>4</sub>(Y), 4 ≥ 2 and 4 ≥ 2</td><td>4 / 5</td><td>2 / 4</td><td>3 / 3</td></tr>
+<tr><td>19</td><td>W<sub>5</sub>(Z), 5 ≥ 3 and 5 ≥ 3</td><td>4 / 5</td><td>2 / 4</td><td>3 / 5</td></tr>
+</table>
+<ol class="steps">
+<li>Every test passes, so all five commit. This had to happen, because every arrow of S4 goes from a smaller timestamp to a larger one.</li>
+<li>A variant that aborts. Move R<sub>2</sub>(Y) to just after R<sub>1</sub>(Y) at step 6. Then R-TS(Y) = 2, and W<sub>1</sub>(Y) at step 7 has 1 &lt; 2, so T<sub>1</sub> aborts and restarts with timestamp 6.</li>
+<li>After that restart, T<sub>1</sub> has the largest timestamp. Its reads and writes raise R-TS and W-TS of X and Y to 6, so any older transaction that later writes X or Y (T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub>) fails and restarts too. One early abort can cause a chain of restarts.</li>
+<li>Check row 17: W<sub>4</sub>(Y) needs 4 ≥ R-TS(Y) = 2 and 4 ≥ W-TS(Y) = 2. Both hold.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-10">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q2 (iv). Give a schedule of T<sub>1</sub> to T<sub>5</sub> that is view serializable but not conflict serializable.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Same initial reads, reads-from and final writes as a serial schedule.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#view-serializability">4.7</a>, box "Test a schedule for view serializability".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb">
+<p>Schedule S5: R<sub>1</sub>(X) 1, R<sub>2</sub>(Z) 2, W<sub>2</sub>(Z) 3, R<sub>3</sub>(Z) 4, W<sub>3</sub>(Z) 5, W<sub>3</sub>(X) 6, R<sub>4</sub>(X) 7, W<sub>1</sub>(X) 8, R<sub>1</sub>(Y) 9, W<sub>1</sub>(Y) 10, R<sub>2</sub>(Y) 11, W<sub>2</sub>(Y) 12, W<sub>4</sub>(Y) 13, W<sub>5</sub>(X) 14, W<sub>5</sub>(Z) 15, then C<sub>1</sub> to C<sub>5</sub>.</p>
+<ol class="steps">
+<li>Conflict test. On X, R<sub>1</sub>(X) 1 &lt; W<sub>3</sub>(X) 6 gives T<sub>1</sub> → T<sub>3</sub>, and W<sub>3</sub>(X) 6 &lt; W<sub>1</sub>(X) 8 gives T<sub>3</sub> → T<sub>1</sub>. That is a cycle, so S5 is not conflict serializable.</li>
+<li>Compare with the serial order T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub>. Reads that see initial values: R<sub>1</sub>(X) 1, R<sub>2</sub>(Z) 2 and R<sub>1</sub>(Y) 9 in S5. In the serial order T<sub>1</sub> reads the initial X and Y, and T<sub>2</sub> reads the initial Z. They match.</li>
+<li>Reads-from. In S5, R<sub>3</sub>(Z) 4 reads T<sub>2</sub>'s W<sub>2</sub>(Z) 3, R<sub>4</sub>(X) 7 reads T<sub>3</sub>'s W<sub>3</sub>(X) 6, and R<sub>2</sub>(Y) 11 reads T<sub>1</sub>'s W<sub>1</sub>(Y) 10. In the serial order, T<sub>3</sub>'s read of Z comes after T<sub>2</sub> wrote it, T<sub>4</sub>'s read of X comes after T<sub>3</sub> (the last X writer before T<sub>4</sub>), and T<sub>2</sub>'s read of Y comes after T<sub>1</sub>. All three match.</li>
+<li>Final writes. In S5, X ends with W<sub>5</sub>(X) 14, Y with W<sub>4</sub>(Y) 13, and Z with W<sub>5</sub>(Z) 15. In the serial order, T<sub>5</sub> is the last writer of X and Z, and T<sub>4</sub> is the last writer of Y. They match.</li>
+<li>So S5 is view equivalent to T<sub>1</sub>, T<sub>2</sub>, T<sub>3</sub>, T<sub>4</sub>, T<sub>5</sub> and is view serializable.</li>
+<li>Check: the troublesome write W<sub>1</sub>(X) at 8 is never read (R4 read X earlier) and is overwritten by T<sub>5</sub>'s blind write, which is why it does not change any view.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-q2-11">
+<details class="q"><summary><span class="qt pyq">Quiz 2, 2026</span><span>Q2 (v). Give a non-recoverable schedule of T<sub>1</sub> to T<sub>5</sub>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Not recoverable: a transaction commits after reading from one that later aborts.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#recoverability">4.6</a>, box "Classify a schedule", line 2.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Schedule S6: R<sub>1</sub>(X), W<sub>1</sub>(X), R<sub>4</sub>(X), W<sub>4</sub>(Y), C<sub>4</sub>, R<sub>1</sub>(Y), W<sub>1</sub>(Y), A<sub>1</sub>, then T<sub>2</sub>, T<sub>3</sub> and T<sub>5</sub> run one after another and commit.</li>
+<li>R<sub>4</sub>(X) reads T<sub>1</sub>'s X before T<sub>1</sub> has committed, a dirty read.</li>
+<li>T<sub>4</sub> commits, and afterwards T<sub>1</sub> aborts. T<sub>4</sub>'s write of Y was based on a value of X that the abort erases, and T<sub>4</sub> cannot be rolled back. S6 is not recoverable.</li>
+<li>T<sub>2</sub>, T<sub>3</sub> and T<sub>5</sub> run after the abort and read only committed values, so they are not affected.</li>
+<li>Check: to make it recoverable, T<sub>4</sub> must commit only after C<sub>1</sub>. To make it cascadeless, R<sub>4</sub>(X) must wait until C<sub>1</sub>.</li>
+</ol></div></div>
+</div></details>
+</div>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">4.15</span>In the exam hall</h2>
+<p class="oneline">Match the question to a recipe, number the steps, and show the tables.</p>
+<table class="tbl">
+<tr><th>The question says</th><th>Use</th></tr>
+<tr><td>"Is the schedule serializable?" or "draw the precedence graph"</td><td><a href="#conflict-serializability">4.5</a>. If it fails, try <a href="#view-serializability">4.7</a> when there are blind writes.</td></tr>
+<tr><td>"recoverable", "cascading", "strict"</td><td><a href="#recoverability">4.6</a>, the reads-from list and the commit order</td></tr>
+<tr><td>"two-phase locking", "lock point", "deadlock"</td><td><a href="#locking">4.8</a> and <a href="#deadlock">4.9</a>, a lock table step by step</td></tr>
+<tr><td>"timestamp", "Thomas"</td><td><a href="#timestamp">4.10</a>, the R-TS and W-TS table</td></tr>
+<tr><td>"validation", "read set", "write set"</td><td><a href="#occ">4.11</a>, the three cases</td></tr>
+<tr><td>"snapshot", "versions", "write skew"</td><td><a href="#mvcc">4.12</a></td></tr>
+<tr><td>"log", "crash", "undo", "redo", "checkpoint"</td><td><a href="#recovery">4.13</a></td></tr>
+<tr><td>"construct a schedule that is ..."</td><td><a href="#quiz2">4.14</a>. Plan the transactions first, with a blind write if view serializability is asked.</td></tr>
+</table>
+<h3>What to write first</h3>
+<ul>
+<li>Number every operation of the schedule. Every later sentence can then point to "step 7".</li>
+<li>Group the operations by item before looking for conflicts.</li>
+<li>For locking and timestamps, draw the table with one row per step before filling anything in.</li>
+</ul>
+<h3>Quick checks on your answer</h3>
+<ul>
+<li>A serial schedule is always conflict serializable. If your graph for a serial schedule has a cycle, an arrow is wrong.</li>
+<li>Arrows never join two reads, and never join two operations of the same transaction.</li>
+<li>Under 2PL, the equivalent serial order is the order of the lock points. Under timestamp ordering, it is the order of the timestamps. If your answer disagrees, recheck.</li>
+<li>Under timestamp ordering, R-TS and W-TS never go down.</li>
+<li>Strict implies cascadeless implies recoverable. If you find a strict schedule that is not recoverable, something is wrong.</li>
+<li>Conflict serializable implies view serializable. A view serializable schedule that is not conflict serializable must contain a blind write.</li>
+<li>Every constructed schedule must keep each transaction's own order and end each transaction with one commit or abort. Check this last, line by line.</li>
+</ul>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a href="../execution/"><small>Previous</small>Operators and buffers</a><a class="nx" href="../queries/"><small>Next</small>Query processing</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

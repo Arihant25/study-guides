@@ -1,0 +1,1074 @@
+<!--desc: Data Systems page 3 from zero, lectures L11 to L15 of the 2026 course: table partitioning, compression, row and column stores, Parquet, how select, project and join are run with their block-access costs, distributed operators and semijoins, the buffer pool and page replacement policies.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 3</div>
+  <h1>Operators and buffers</h1>
+  <p class="lead">Lectures L11 to L15. How tables are split and compressed, how column stores and Parquet lay out data, how the database actually runs select, project and join and what each method costs in block accesses, how operators run when the data sits on several machines, and how the buffer pool decides which pages stay in memory. Budget about 9 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Pages 1 and 2 were about where rows live on disk and how to find them quickly. This page is about what the database does with them. Each section explains one idea in plain words, works a small example with real numbers, gives the method in a "Write this in the exam" box, and ends with questions.</p>
+<p>The derivation and method boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line, one action per step. Read the lines first, then open the explanations you need.</p>
+<p>This page uses the cost unit from <a href="../basics/#units">B.2</a> (one block access, about 10 ms on a disk), the file costs from <a href="../storage/#file-costs">1.10</a> and the index costs from <a href="../indexing/#index-costs">2.5</a>. If "blocking factor" or "secondary index" means nothing to you yet, read those first.</p>
+
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>3.1 to 3.3 Partitioning, compression, column stores and Parquet</td><td>L11</td><td>2 h</td></tr>
+<tr><td>3.4 to 3.5 Running select and project</td><td>L12, class notes</td><td>1 h</td></tr>
+<tr><td>3.6 to 3.8 Join algorithms and their costs, hash joins, aggregates</td><td>L12</td><td>2.5 h</td></tr>
+<tr><td>3.9 Distributed operators and the semijoin</td><td>L13</td><td>1 h</td></tr>
+<tr><td>3.10 to 3.11 The buffer pool and replacement policies</td><td>L14, L15</td><td>1.5 h</td></tr>
+<tr><td>3.12 In the exam hall</td><td></td><td>1 h</td></tr>
+</table>
+<p>The times add up to 9 hours. If you are short of time, do the join costs (3.6 and 3.7) and the replacement traces (3.11) first. They are the parts of these lectures that turn into numerical questions most easily.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L11 to L15 and the handwritten class notes. Part of L11 reuses slides by Matthias Boehm (TU Graz) on partitioning and compression and by Pulkit Singhal and Sheldon Tauro (Databricks) on Parquet. There are no past exam papers for this course, so every question here is labelled "Practice", which means it was written for this guide in the style of the slides. The L12 slides describe the join algorithms in words but give no cost formulas. The block-access formulas in 3.6 and 3.7 are the standard textbook ones, added here because cost questions need them. They are marked where they appear.</p></div>
+</section>
+
+<div class="part">Part 1<span>L11 · Physical design, compression and file formats</span></div>
+
+<section>
+<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions</h2>
+<p class="slides">Lecture L11, slides 1 to 9</p>
+<p class="oneline">A big table can be cut into smaller pieces by rows, by columns or both, as long as nothing is lost and the original can be rebuilt.</p>
+<p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Page 3.9 uses this for distributed execution.</p>
+
+<h3>The three correctness properties</h3>
+<p>Say a relation \(R\) is split into \(n\) fragments \(R_1, R_2, \dots, R_n\). The slides ask for three properties.</p>
+<ol>
+<li><strong>Completeness.</strong> Every row (or every attribute value) of \(R\) appears in at least one fragment. Nothing is lost.</li>
+<li><strong>Reconstruction.</strong> There is an operation that rebuilds exactly \(R\) from the fragments.</li>
+<li><strong>Disjointness.</strong> No item appears in two fragments, written \(R_i \cap R_j = \emptyset\) for \(i \ne j\). The symbol \(\emptyset\) is the empty set, so this says fragments \(i\) and \(j\) share nothing.</li>
+</ol>
+
+<h3>Horizontal partitioning</h3>
+<p><em class="t">Horizontal partitioning</em> splits the rows. Each fragment has all the columns of \(R\) but only some rows. The split is given by \(n\) selection conditions \(P_1, \dots, P_n\), called <em class="t">partitioning predicates</em>.</p>
+<div class="eq boxed">\[R_i = \sigma_{P_i}(R),\]\[R = R_1 \cup R_2 \cup \dots \cup R_n.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\sigma_{P_i}(R)\) is the selection from <a href="../basics/#algebra">B.5</a>, the rows of \(R\) that satisfy \(P_i\). The union \(\cup\) puts all fragments back together. For the split to be complete, every row must satisfy at least one \(P_i\). For it to be disjoint, no row may satisfy two of them.</p>
+<p><strong>Example.</strong> Employee(Eno, Name, Salary, Location) with \(P_1\) = "Location = Hyderabad" and \(P_2\) = "Location = Mumbai". If some employee is in Delhi, the split is not complete. Adding \(P_3\) = "Location not in (Hyderabad, Mumbai)" fixes it. The slides warn to "beware of attribute domain and skew". The predicates must cover the whole domain, and if 90% of rows satisfy one predicate the fragments will be very unequal.</p>
+</div>
+
+<h3>Vertical partitioning</h3>
+<p><em class="t">Vertical partitioning</em> splits the columns. Each fragment is a projection that keeps the primary key plus some attributes. Attributes that are used together go in the same fragment.</p>
+<div class="eq boxed">\[R_i = \pi_{PK,\,A_i}(R),\]\[R = R_1 \join R_2 \join \dots \join R_n.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\pi_{PK, A_i}\) keeps the primary key \(PK\) and the attribute group \(A_i\). The rebuild is a natural join on the primary key. Each row of \(R_1\) finds its partner in \(R_2\) by matching the key.</p>
+<p>This split is complete and reconstructable but <strong>not disjoint</strong>, because the key is repeated in every fragment. That repetition is what makes the rebuild possible.</p>
+<p><strong>Example.</strong> Student(Roll, Name, Address, CGPA, Credits). Fragments \(R_1\) = (Roll, Name, Address) for the hostel office and \(R_2\) = (Roll, CGPA, Credits) for the academic office. A query for CGPA reads only \(R_2\), which is narrower, so more of its rows fit in a block.</p>
+</div>
+<p><em class="t">Hybrid partitioning</em> applies one split inside the other, for example a horizontal split by location and then a vertical split of each piece. The rebuild joins inside each horizontal piece and then takes the union.</p>
+
+<h3>Derived horizontal partitioning</h3>
+<p>Sometimes the rows of \(R\) should be split by a property stored in another table \(S\). For example, Employee rows by the city of their department, where the city is in Department. \(S\) is split first by a predicate on its own attributes, and each \(R_i\) takes the rows of \(R\) that join with \(S_i\).</p>
+<div class="eq">\[S_i = \sigma_{P_i}(S),\]\[R_i = R \ltimes S_i = \pi_{R}(R \join S_i).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\ltimes\) is the <em class="t">semijoin</em>. \(R \ltimes S_i\) means "the rows of \(R\) that have at least one matching row in \(S_i\)", keeping only the columns of \(R\). It is a join followed by a projection back onto \(R\)'s attributes.</p>
+<p>The foreign key decides correctness. If every Employee has a non-null department number that exists in Department (referential integrity, <a href="../storage/#relations">1.1</a>), each employee matches exactly one department, so the fragments are complete and disjoint. An employee with a null department matches no \(S_i\) and is lost. That is why the slide says the split is only "potentially complete".</p>
+</div>
+
+<h3>Using partitions in a query</h3>
+<p>The slides build a table Squad(JNum, Pos, Name) of 23 football players, range partitioned on the shirt number JNum into Squad10 holding \([1, 10)\), Squad20 holding \([10, 20)\) and Squad24 holding \([20, 24)\). The notation \([1, 10)\) means 1 up to but not including 10.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L11/p08.webp" alt="Slide: query tree for JNum greater than 11 and less than 20 over the union of three partitions, rewritten so only S20 with JNum greater than 11 remains" loading="lazy">
+<figcaption>L11, slide 8 (from Boehm, TU Graz). The query on the union of the partitions is rewritten until only one partition is read.</figcaption></figure>
+<div class="card ex"><span class="tag">Example</span>
+<p>Query: <code>SELECT * FROM Squad WHERE JNum &gt; 11 AND JNum &lt; 20</code>.</p>
+<ol class="steps">
+<li>Squad is the union of the three fragments, so the selection is the union of three selections, one per fragment (selection distributes over union, <a href="../queries/#rules">5.3</a>).</li>
+<li>Squad10 holds only numbers below 10, so no row has JNum &gt; 11. This fragment is skipped.</li>
+<li>Squad24 holds only numbers 20 and above, so no row has JNum &lt; 20. This fragment is skipped.</li>
+<li>Squad20 holds numbers below 20, so the condition JNum &lt; 20 is always true there and can be dropped.</li>
+<li>The whole query becomes \(\sigma_{JNum\gt 11}(\text{Squad20})\). Two of three fragments are never read.</li>
+</ol>
+<p>Skipping fragments whose range cannot match is called <em class="t">partition pruning</em>.</p>
+</div>
+
+<h3>Database cracking (an aside on the slides)</h3>
+<p><em class="t">Database cracking</em> lets the queries do the partitioning. When a query asks for \(A \lt  8\) on an unsorted column, the system answers it and also rearranges the column in place so that all values below 8 come first. The next query on \(A\) only has to look inside the right piece. For example, the column 13, 4, 9, 2, 15, 7 becomes 4, 2, 7 | 13, 9, 15 after the first query. The column gets more ordered with every query, which is what the slide means by "the more we crack, the more we learn".</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Horizontal: \(R_i = \sigma_{P_i}(R)\), rebuild by union. Complete, disjoint and reconstructable when the predicates cover the domain without overlap.</li>
+<li>Vertical: \(R_i = \pi_{PK, A_i}(R)\), rebuild by joining on the key. Not disjoint, because the key is repeated.</li>
+<li>Derived horizontal: \(R_i = R \ltimes \sigma_{P_i}(S)\). Correctness depends on the foreign key.</li>
+<li>A range condition on the partitioning attribute lets the system skip fragments (partition pruning).</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Orders(OID, Cust, Amount, Year) is range partitioned on Year into \(O_1\) = years before 2020, \(O_2\) = 2020 to 2023 and \(O_3\) = 2024 onwards. Which fragments does <code>SELECT * FROM Orders WHERE Year = 2022 OR Amount &gt; 5000</code> read? Which does <code>WHERE Year &gt;= 2021 AND Year &lt;= 2025</code> read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\sigma_c(R_1 \cup R_2 \cup R_3) \)<wbr>\({}= \sigma_c(R_1) \cup \sigma_c(R_2) \cup \sigma_c(R_3)\), and a fragment whose range cannot satisfy \(c\) is skipped.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#partitioning">3.1</a>, the Squad example under "Using partitions in a query".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>First query. A row qualifies if Year = 2022 <em>or</em> Amount &gt; 5000.</li>
+<li>The second part is about Amount, which is not the partitioning attribute. A large order can be in any year, so any fragment may hold qualifying rows.</li>
+<li>So no fragment can be skipped. All three are read.</li>
+<li>Second query. Year must be between 2021 and 2025.</li>
+<li>\(O_1\) holds only years before 2020, so it is skipped.</li>
+<li>\(O_2\) (2020 to 2023) overlaps 2021 to 2023, so it is read with the condition Year &gt;= 2021.</li>
+<li>\(O_3\) (2024 onwards) overlaps 2024 to 2025, so it is read with the condition Year &lt;= 2025.</li>
+<li>Check: an OR with a condition on a non-partitioning attribute can never prune, while an AND of conditions on the partitioning attribute can.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Student(Roll, Name, Hostel, CGPA) is split into \(F_1 = \pi_{Roll, Name, Hostel}\) and \(F_2 = \pi_{Roll, CGPA}\). Is the split complete, disjoint and reconstructable? What goes wrong if \(F_2\) is \(\pi_{CGPA}\) instead?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Vertical fragments \(\pi_{PK, A_i}(R)\), rebuilt by \(F_1 \join F_2\) on the key.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#partitioning">3.1</a>, "Vertical partitioning" and the three correctness properties.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Completeness. Every attribute (Roll, Name, Hostel, CGPA) appears in at least one fragment. Complete.</li>
+<li>Reconstruction. Both fragments contain Roll, the key. Joining on Roll pairs each student's name and hostel with the same student's CGPA. Reconstructable.</li>
+<li>Disjointness. Roll appears in both, so the fragments are not disjoint. That overlap is needed for the rebuild.</li>
+<li>With \(F_2 = \pi_{CGPA}\), the fragment has no key. Two students with CGPA 8.5 give one row "8.5" (a projection removes duplicates), and nothing says which student it belongs to.</li>
+<li>So the rebuild is impossible and the split fails reconstruction, even though it is still complete.</li>
+<li>Check: the rule is "repeat the key in every vertical fragment", and the broken version is exactly the one that drops the key.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="compression"><span class="num">3.2</span>Lightweight compression</h2>
+<p class="slides">Lecture L11, slides 10 to 18</p>
+<p class="oneline">Store a column in fewer bits by exploiting repeats, a small set of distinct values, or values that sit close together.</p>
+<p>Smaller data means fewer blocks to read, and reading blocks is the main cost (<a href="../basics/#units">B.2</a>). The methods here are called <em class="t">lightweight</em> because they are cheap enough to decode while a query runs, unlike general-purpose compressors such as gzip. Each works best on a column of one type, which is one reason column stores (3.3) compress so well.</p>
+
+<h3>Run-length encoding (RLE)</h3>
+<p>A <em class="t">run</em> is a stretch of equal values next to each other. RLE stores each run once as (value, run length). The name says exactly that, encode the length of each run.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 11)</span>
+<p>Uncompressed: C C C C C A A A A F F F F F B B B (17 values).</p>
+<ol class="steps">
+<li>The first run is five Cs, written C5.</li>
+<li>Then four As (A4), five Fs (F5) and three Bs (B3).</li>
+<li>Compressed: C5 A4 F5 B3, which is 4 pairs instead of 17 values.</li>
+<li>Check: 5 + 4 + 5 + 3 = 17, so no value is lost.</li>
+</ol>
+<p>A run can also store its start position, (value, start, length). That is redundant, but it lets a reader jump straight to any run, so the runs can be decoded in parallel. If lengths are stored in 2 bytes, a run longer than \(2^{16} - 1 = 65535\) must be split into two runs.</p>
+</div>
+<p>RLE only helps when equal values sit together, which is true for a sorted column or a column with few distinct values.</p>
+
+<h3>Dictionary encoding (DICT)</h3>
+<p>Build a <em class="t">dictionary</em> listing each distinct value once, and replace every value by its position in the dictionary. A dictionary of \(|D|\) entries needs codes of \(\lceil \log_2 |D| \rceil\) bits (<a href="../basics/#logs">B.1</a>).</p>
+<div class="card ex"><span class="tag">Example (L11, slide 12)</span>
+<p>Uncompressed: A C B B A C D A A D C B A B B C D (17 values). Dictionary 0 = A, 1 = C, 2 = B, 3 = D, in order of first appearance.</p>
+<ol class="steps">
+<li>Replace each letter by its code. A → 0, C → 1, B → 2, B → 2, and so on.</li>
+<li>Compressed: 0 1 2 2 0 1 3 0 0 3 1 2 0 2 2 1 3.</li>
+<li>There are 4 dictionary entries, so each code needs \(\lceil\log_2 4\rceil = 2\) bits.</li>
+<li>If each letter was a 1-byte character, the column shrinks from 17 × 8 = 136 bits to 17 × 2 = 34 bits plus the small dictionary.</li>
+</ol>
+<p>The saving is far larger for long strings. A column of city names that are 10 bytes each, with 200 distinct cities, needs \(\lceil\log_2 200\rceil = 8\) bits per value instead of 80.</p>
+</div>
+
+<h3>Frame of reference (FOR)</h3>
+<p>Pick a <em class="t">reference value</em> near the data and store each value as its difference from the reference. Small differences need few bits.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 13)</span>
+<p>Uncompressed: 701 698 702 700 699 698 700 701 701 700 703 702. Reference 700.</p>
+<ol class="steps">
+<li>Subtract 700 from each value. 701 → 1, 698 → −2, 702 → 2, and so on.</li>
+<li>Compressed: reference 700, then 1 −2 2 0 −1 −2 0 1 1 0 3 2.</li>
+<li>The differences lie between −2 and 3, which is 6 possible values, so 3 bits each are enough instead of the 10 bits that 703 needs.</li>
+</ol>
+<p>The slide notes FOR "cannot handle trends very well". If the values climb steadily from 700 to 900, the differences from one reference grow large and the saving disappears.</p>
+</div>
+
+<h3>Delta encoding (DELTA)</h3>
+<p>Store the first value, then each value's difference from the <em>previous</em> value. This follows a trend, so it suits sorted columns.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 14)</span>
+<p>Uncompressed: 5 5 6 6 7 7 7 9 9 12 13 14 15 16 17 17 18.</p>
+<ol class="steps">
+<li>Keep the first value, 5.</li>
+<li>Next is 5, and 5 − 5 = 0. Then 6 − 5 = 1, 6 − 6 = 0, 7 − 6 = 1, 7 − 7 = 0, 7 − 7 = 0, 9 − 7 = 2, 9 − 9 = 0.</li>
+<li>Then 12 − 9 = 3, and each of 13, 14, 15, 16, 17 is 1 more than the one before. Then 17 − 17 = 0 and 18 − 17 = 1.</li>
+<li>Compressed: 5 0 1 0 1 0 0 2 0 3 1 1 1 1 1 0 1, which matches the slide.</li>
+<li>Check by decoding. Start at 5 and add each delta in turn. 5, 5, 6, 6, 7, 7, 7, 9, 9, 12, 13, …, 18. Correct.</li>
+</ol>
+<p>The run of 1s in the middle is an RLE opportunity, so the methods can be stacked. <em class="t">Double delta</em> takes differences of the differences, which turns a straight-line trend into a run of zeros.</p>
+</div>
+
+<h3>Patched frame of reference (PFOR)</h3>
+<p>A few <em class="t">outliers</em> (values far from the rest) ruin FOR. One value of 982 among values near 20 forces 10-bit codes for everyone. PFOR stores most values as small offsets and keeps the outliers aside, uncompressed, as <em class="t">exceptions</em>. The word "patched" refers to patching the exceptions back in when decoding.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 15)</span>
+<p>Uncompressed: 22 982 21 20 23 20 24 850 21 22 867 21. Base 20.</p>
+<ol class="steps">
+<li>Ordinary values become offsets from 20. 22 → 2, 21 → 1, 20 → 0, 23 → 3, 24 → 4.</li>
+<li>The outliers 982, 850 and 867 go into an exception list, in order.</li>
+<li>In an exception's slot, PFOR stores how many ordinary values come before the next exception. After 982 come 21, 20, 23, 20, 24, five values, then 850. So that slot holds 5.</li>
+<li>After 850 come 21 and 22, two values, then 867. That slot holds 2. The last exception's slot has no next exception.</li>
+<li>Compressed: base 20, codes 2 [5] 1 0 3 0 4 [2] 1 2 [ ] 1, exceptions 982 850 867. Brackets mark exception slots.</li>
+<li>All codes fit in 3 bits, against 10 bits if the outliers had to be coded too.</li>
+</ol>
+<p>The decoder first fills in every slot as base plus offset, then follows the chain of exception slots and overwrites them. Neither pass needs an if-statement per value, which is what the slide means by "branchless two-pass decoding".</p>
+</div>
+<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. The survey on slide 17 found that no single method wins on all data, so systems pick per column, often by cost estimates.</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>RLE stores (value, length) per run. It needs equal values next to each other.</li>
+<li>DICT stores positions in a list of distinct values, using \(\lceil\log_2|D|\rceil\) bits per code.</li>
+<li>FOR stores differences from one reference. DELTA stores differences from the previous value and follows trends.</li>
+<li>PFOR stores outliers separately so they do not widen every code.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Encode the column 40 40 40 41 41 45 45 45 45 46 with RLE, with DELTA, and with DELTA followed by RLE. How many numbers does each store?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">RLE stores (value, length) per run. DELTA stores the first value, then \(x_i - x_{i-1}\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#compression">3.2</a>, the RLE and DELTA examples.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>RLE. The runs are three 40s, two 41s, four 45s and one 46. Encoded: (40,3) (41,2) (45,4) (46,1), which is 8 numbers.</li>
+<li>DELTA. Keep 40. Then 40 − 40 = 0, 0, 41 − 40 = 1, 0, 45 − 41 = 4, 0, 0, 0, 46 − 45 = 1.</li>
+<li>DELTA gives 40 0 0 1 0 4 0 0 0 1, which is 10 numbers, but all after the first are small (0 to 4, so 3 bits each).</li>
+<li>DELTA then RLE. Runs in the deltas: 40 once, 0 twice, 1 once, 0 once, 4 once, 0 three times, 1 once.</li>
+<li>Encoded: (40,1) (0,2) (1,1) (0,1) (4,1) (0,3) (1,1), which is 14 numbers. Worse than plain RLE here.</li>
+<li>Check by decoding the RLE: 40 40 40 41 41 45 45 45 45 46. Correct. Stacking methods only pays when the deltas form long runs, as in a steadily climbing column.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A column of 1,000,000 values has 1000 distinct strings, each 20 bytes long. Estimate its size uncompressed and with dictionary encoding.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Code width \(\lceil\log_2|D|\rceil\) bits. Size = dictionary + (number of values × code width).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#compression">3.2</a>, Dictionary encoding. Logarithms are in <a href="../basics/#logs">B.1</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Uncompressed: 1,000,000 × 20 bytes = 20,000,000 bytes, about 20 MB.</li>
+<li>Code width: \(2^9 = 512 \lt  1000 \le 1024 = 2^{10}\), so \(\lceil\log_2 1000\rceil = 10\) bits.</li>
+<li>Codes: 1,000,000 × 10 bits = 10,000,000 bits = 1,250,000 bytes.</li>
+<li>Dictionary: 1000 × 20 bytes = 20,000 bytes.</li>
+<li>Total: 1,250,000 + 20,000 = 1,270,000 bytes, about 1.27 MB.</li>
+<li>Check: the ratio is about 20 / 1.27 ≈ 16, close to the 160 bits ÷ 10 bits = 16 per value, as expected when the dictionary is small.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet</h2>
+<p class="slides">Lecture L11, slides 19 to 48 (Singhal and Tauro, Databricks)</p>
+<p class="oneline">Store each column together when queries read a few columns of many rows.</p>
+
+<h3>Two kinds of workload</h3>
+<p>A <em class="t">transactional</em> workload (OLTP, online transaction processing) runs many small queries that read or change a few whole rows, such as "update the balance of account 42". Each must answer in milliseconds. An <em class="t">analytical</em> workload (OLAP, online analytical processing) runs fewer, larger queries that read a few columns of most rows, such as "total revenue per region this year". These mostly read and can take seconds.</p>
+
+<h3>Three layouts</h3>
+<table class="tbl">
+<tr><th>Layout</th><th>How a table with columns A, B, C is written</th><th>Good for</th><th>Weak at</th></tr>
+<tr><td>Row-based</td><td>A0 B0 C0, A1 B1 C1, …, one row after another</td><td>OLTP. A whole row is in one place.</td><td>Analytics. Reading one column still reads every column. Neighbouring values have different types, so they compress badly.</td></tr>
+<tr><td>Column-based</td><td>A0 A1 A2 …, then B0 B1 B2 …, then C0 …</td><td>OLAP. Only the needed columns are read, and one column compresses well (3.2).</td><td>Inserts and updates touch one place per column. Rebuilding a full row means fetching from every column.</td></tr>
+<tr><td>Hybrid</td><td>Cut the rows into groups, then store each group column by column</td><td>Both, more or less. Used by Parquet and ORC.</td><td>A column group is shorter, so compression is a little worse.</td></tr>
+</table>
+<p>The hybrid layout is horizontal partitioning followed by vertical partitioning inside each piece, the hybrid split of 3.1. New data is appended as a new row group without rewriting the old ones.</p>
+
+<h3>The "problem of the day"</h3>
+<div class="card ex"><span class="tag">Example (L11, slide 22)</span>
+<p>A table of 200 million rows, about 50 columns, average row 500 bytes. Query: <code>SELECT SUM(revenue) FROM sales</code>.</p>
+<ol class="steps">
+<li>Size: 200,000,000 × 500 bytes = 100,000,000,000 bytes = 100 GB. This matches the slide.</li>
+<li>Row store. Every row must be read to reach its revenue field, so the query reads all 100 GB.</li>
+<li>Column store. Only the revenue column is read. If revenue is an 8-byte number, that is 200,000,000 × 8 = 1.6 GB.</li>
+<li>Ratio: 100 / 1.6 ≈ 62 times less data, before any compression.</li>
+<li>Compression shrinks the column further. If revenue values repeat or sit close together, FOR or DELTA can bring 8 bytes down to 2 or 3.</li>
+</ol>
+</div>
+
+<h3>How Parquet organises a file</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L11/p29.webp" alt="Slide: a Parquet file is row groups, each with one column chunk per column, each chunk made of pages with metadata and encoded values, and a footer" loading="lazy">
+<figcaption>L11, slide 29. A Parquet file is a list of row groups and a footer. Each row group holds one column chunk per column, and each chunk is a list of pages.</figcaption></figure>
+<ul>
+<li>A <em class="t">row group</em> is a horizontal slice of the table, by default about 128 MB.</li>
+<li>Inside a row group, each column's values are stored together as a <em class="t">column chunk</em>.</li>
+<li>Each chunk is split into <em class="t">pages</em> of about 1 MB. A page has a small header with statistics (minimum, maximum, count) and then the encoded values.</li>
+<li>The <em class="t">footer</em> at the end of the file stores the schema and the statistics of every column chunk in every row group. A reader opens the footer first.</li>
+</ul>
+
+<h3>Skipping row groups with min and max</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L11/p31.webp" alt="Slide: three row groups with chunk C statistics min 2 max 6 read, min 7 max 11 read, min 12 max 15 skip, for the filter C less than 10" loading="lazy">
+<figcaption>L11, slide 31. For the filter \(C \lt  10\), the footer statistics of column C decide which row groups are read.</figcaption></figure>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Decide which Parquet row groups a filter <code>col &lt; v</code> must read</h4>
+<ol class="steps lines">
+<li>Read the footer and list (min, max) of the filter column for every row group.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The footer stores these statistics for each column chunk, so no data page has to be read to know them.</li>
+<li>Every value in the chunk lies between its min and its max.</li>
+</ol></details></li>
+<li>If max &lt; \(v\), every row qualifies. Read the group, with no need to test each row.</li>
+<li>If min \(\ge v\), no row qualifies. Skip the group entirely.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The smallest value is already at least \(v\), so every value is at least \(v\).</li>
+<li>So no value satisfies col &lt; \(v\), and the group cannot contribute any row.</li>
+</ol></details></li>
+<li>Otherwise (min &lt; \(v \le\) max), read the group and test each row.</li>
+<li>For the groups that are read, fetch only the chunks of the columns the query uses.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">Example (L11, slides 30 and 31)</span>
+<p>Query <code>SELECT a, b FROM sales WHERE c &lt; 10</code> over three row groups whose column c has (min, max) = (2, 6), (7, 11) and (12, 15).</p>
+<ol class="steps">
+<li>Group 1: max 6 &lt; 10, so every row qualifies. Read chunks a and b.</li>
+<li>Group 2: min 7 &lt; 10 ≤ max 11, so some rows may qualify. Read chunks c, a and b, and test c on each row.</li>
+<li>Group 3: min 12 ≥ 10, so no row qualifies. Skip it.</li>
+<li>Column d is never read. The reader touched 5 of the 12 column chunks.</li>
+</ol>
+</div>
+
+<h3>Parquet encodings</h3>
+<p><strong>Plain.</strong> Fixed-width values are written back to back. Variable-width values such as strings are <em class="t">length prefixed</em>. Each string is preceded by its length, as in 7 Bikaner 6 Jaipur 6 Jaipur 9 Jaisalmer.</p>
+<p><strong>Dictionary with RLE (RLE_DICTIONARY).</strong> Parquet writes a dictionary page first, then the data page of codes, run-length encoded and bit-packed. If the dictionary grows too big, it falls back to plain encoding.</p>
+<div class="card ex"><span class="tag">Example (L11, slides 34 to 37)</span>
+<p>City column: Bikaner, Jaipur, Jaipur, Jaisalmer, Jodhpur, Jodhpur, Jodhpur, Bikaner.</p>
+<ol class="steps">
+<li>Plain size, with 4-byte lengths. The strings are 7 + 6 + 6 + 9 + 7 + 7 + 7 + 7 = 56 bytes, and the eight lengths add 8 × 4 = 32 bytes. Total 88 bytes.</li>
+<li>Dictionary page: 0 = Bikaner, 1 = Jaipur, 2 = Jaisalmer, 3 = Jodhpur.</li>
+<li>Codes: 0 1 1 2 3 3 3 0. Four entries need 2 bits each.</li>
+<li>RLE on the codes: 0 once, 1 twice, 2 once, 3 three times, 0 once. The slide writes the runs as 0, (1,2), 2, (3,3), 0.</li>
+<li>Size: dictionary 7 + 6 + 9 + 7 = 29 bytes plus 4 × 4 = 16 bytes of lengths, so 45 bytes. Codes take 8 × 2 = 16 bits = 2 bytes. Total about 47 bytes, against 88.</li>
+</ol>
+</div>
+<p><strong>Delta binary packed.</strong> For integers, Parquet stores the first value, the smallest delta, and then each delta minus that smallest delta, packed into as few bits as the largest needs.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 39)</span>
+<p>Numbers 107, 105, 103, 101, 102, 103, 104, 105.</p>
+<ol class="steps">
+<li>Deltas: 105 − 107 = −2, then −2, −2, then 102 − 101 = 1, then 1, 1, 1.</li>
+<li>The minimum delta is −2.</li>
+<li>Subtract it from each delta. −2 − (−2) = 0 and 1 − (−2) = 3. Relative deltas: 0 0 0 3 3 3 3. These are never negative, which is the point of subtracting the minimum.</li>
+<li>The largest relative delta is 3, and \(3 = 11_2\) needs 2 bits. So the bit width is 2.</li>
+<li>Stored: 107 (first value), −2 (minimum delta), 2 (bit width), then 00 00 00 11 11 11 11, which is 14 bits.</li>
+<li>Check by decoding. 107, then 107 + (0 − 2) = 105, 103, 101, then 101 + (3 − 2) = 102, 103, 104, 105. Correct.</li>
+</ol>
+</div>
+<p><strong>Delta length byte array.</strong> For strings, the lengths are delta encoded and the strings are concatenated with no separators. "Hello", "World", "Foobar", "ABCDEF" becomes the lengths 5, 5, 6, 6 (delta encoded) followed by HelloWorldFoobarABCDEF. The reader uses the lengths to cut the long string back into pieces.</p>
+<p>On top of the encodings, whole pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version. The last slides add practical questions about where to keep the files (how close to the data source, how well it scales, what it costs).</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>OLTP reads whole rows, so row stores suit it. OLAP reads a few columns of many rows, so column stores suit it.</li>
+<li>Parquet is hybrid. File → row groups (128 MB) → column chunks → pages (1 MB), with a footer of statistics.</li>
+<li>Min and max per chunk let a reader skip row groups that cannot match a filter.</li>
+<li>Encodings: plain, dictionary + RLE, delta binary packed, delta length byte array, then page compression.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A Parquet file has four row groups. Column price has (min, max) = (5, 40), (30, 90), (100, 150), (45, 60). Which row groups does <code>WHERE price &gt; 95</code> read? Which does <code>WHERE price BETWEEN 50 AND 70</code> read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A group can contain a match only if its range [min, max] overlaps the range the filter asks for.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#columnar">3.3</a>, box "Decide which Parquet row groups a filter must read", lines 2 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Filter price &gt; 95 asks for the range above 95.</li>
+<li>Group 1 has max 40, group 2 max 90 and group 4 max 60. All are at most 95, so all three are skipped.</li>
+<li>Group 3 has min 100 &gt; 95, so every row qualifies. Only group 3 is read.</li>
+<li>Filter 50 ≤ price ≤ 70.</li>
+<li>Group 1 has max 40 &lt; 50. Skip. Group 3 has min 100 &gt; 70. Skip.</li>
+<li>Group 2 (30 to 90) overlaps 50 to 70, so it is read and tested row by row.</li>
+<li>Group 4 (45 to 60) overlaps 50 to 60, so it is read and tested row by row.</li>
+<li>Check: the read groups are exactly those whose interval touches the asked interval. Two of four are read for the second query.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Encode 20, 23, 26, 29, 27, 25 with Parquet's delta binary packed scheme. Give the first value, the minimum delta, the bit width and the packed bits.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Deltas \(d_i = x_i - x_{i-1}\), relative deltas \(d_i - \min d\), bit width = bits of the largest relative delta.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#columnar">3.3</a>, the delta binary packed example (107, 105, …).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Deltas: 23 − 20 = 3, 26 − 23 = 3, 29 − 26 = 3, 27 − 29 = −2, 25 − 27 = −2.</li>
+<li>Minimum delta: −2.</li>
+<li>Relative deltas: 3 − (−2) = 5, 5, 5, then −2 − (−2) = 0, 0.</li>
+<li>Largest is 5 = \(101_2\), which needs 3 bits. Bit width 3.</li>
+<li>Packed: 101 101 101 000 000, 15 bits.</li>
+<li>Stored: 20, −2, 3, then the 15 bits.</li>
+<li>Check by decoding. 20, 20 + (5 − 2) = 23, 26, 29, 29 + (0 − 2) = 27, 25. Correct.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L12 · Implementing relational operators</span></div>
+
+<section>
+<h2 id="select-impl"><span class="num">3.4</span>Running a selection</h2>
+<p class="slides">Lecture L12, slides 2 to 4 · Class notes, pages 49 to 53</p>
+<p class="oneline">A selection can always be done by scanning every block, and an index or a sort order lets it read fewer blocks.</p>
+<p>The selection \(\sigma_c(R)\) returns the rows of \(R\) that satisfy the condition \(c\) (<a href="../basics/#algebra">B.5</a>). The slides use \(K\) for a key attribute (every row has a different value) and \(A\) for a non-key attribute (many rows may share a value). The default method is a full <em class="t">scan</em>, which reads every block and checks every row. Everything else is a way to read fewer blocks.</p>
+
+<h3>Access paths for one condition</h3>
+<p>An <em class="t">access path</em> is a way of reaching the rows. For \(K = val\) and \(A = val\) the slides list these, and pages 1 and 2 worked out their costs. Here \(n_r\) is the number of data blocks, as in <a href="../storage/#file-costs">1.10</a>.</p>
+<table class="tbl">
+<tr><th>Access path</th><th>\(K = val\) (one row)</th><th>\(A = val\) (several rows)</th></tr>
+<tr><td>Scan a heap file</td><td>\(n_r/2\) on average (stop when found)</td><td>\(n_r\) (cannot stop early)</td></tr>
+<tr><td>Hash on the attribute</td><td>about 1 (more with overflow)</td><td>the blocks of that bucket</td></tr>
+<tr><td>Binary search, file sorted on the attribute</td><td>\(\lceil\log_2 n_r\rceil\)</td><td>\(\lceil\log_2 n_r\rceil\) plus the blocks holding the matches</td></tr>
+<tr><td>Primary index (file sorted on \(K\))</td><td>index levels + 1</td><td>not applicable</td></tr>
+<tr><td>Clustering index (file sorted on \(A\))</td><td>not applicable</td><td>index search + blocks holding the matches</td></tr>
+<tr><td>Secondary index</td><td>index search + 1</td><td>index search + indirection blocks + one block per matching row</td></tr>
+</table>
+<p>The numbers for one concrete table (40,000 rows, 4000 blocks) are worked out in <a href="../indexing/#index-costs">2.5</a>. Scan costs 2000 for a key and 4000 for a non-key value, a primary index 8, a clustering index 23, a secondary index on the key 11, and a secondary index on a non-key 206.</p>
+<p>For a range such as \(K \lt  val\), hashing is useless because it scatters neighbouring values. A sorted file, a primary or clustering index, or a B+-tree (<a href="../indexing/#bplustree">2.9</a>) finds the first matching place and then reads forward. The board notes draw this as two sweeps, one from the minimum for \(K \lt  val\) and one from \(val\) to the maximum for \(K \gt  val\).</p>
+
+<h3>Several conditions joined by AND or OR</h3>
+<p>For \(\sigma_{c_1 \wedge c_2}(R)\), with \(\wedge\) meaning AND, the result is at most the smaller of the two single results, so the slides call it a <em class="t">restrictive</em> query. For \(\sigma_{c_1 \vee c_2}(R)\), with \(\vee\) meaning OR, the result can be as large as both put together, so the slides call it <em class="t">expansive</em>.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Choose a method for a selection with several conditions</h4>
+<ol class="steps lines">
+<li>For each condition, note whether it has a usable index (or sort order) and estimate how many rows it matches.</li>
+<li>AND. Use the most selective indexed condition to fetch candidate rows, then check the other conditions on those rows in memory.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A row in the answer must satisfy every condition, so it is among the rows of any single condition.</li>
+<li>Fetching through the condition with the fewest matches reads the fewest blocks.</li>
+<li>The remaining conditions are tested on rows already in memory, which costs no block accesses.</li>
+</ol></details></li>
+<li>AND with several indexes. Get the row pointers from each index, intersect the sets, and fetch only the rows in the intersection.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Index entries hold row pointers, so the sets can be intersected without touching the data blocks.</li>
+<li>Only rows that pass every indexed condition are fetched. This is the \(I_{A\lt 10} \cap I_{B\gt 20}\) idea on the board (page 53).</li>
+</ol></details></li>
+<li>OR. If every condition has an index, take the union of the pointer sets and fetch those rows. If even one condition has no index, scan the whole relation.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A row qualifies if it satisfies any one condition.</li>
+<li>Rows matching the unindexed condition can be anywhere, and only a scan finds them all.</li>
+<li>Once a scan is needed, it can test all the conditions at once, so the indexes add nothing.</li>
+</ol></details></li>
+<li>Compare the estimated block accesses with a full scan (\(n_r\)) and pick the cheaper.</li>
+</ol>
+</div>
+<p>The board mixes the two. For \((A\lt 10 \wedge B\gt 20) \vee (C\lt 40 \wedge D\lt 5)\) with an index on each attribute, the pointer set is \((I_{A\lt 10} \cap I_{B\gt 20}) \cup (I_{C\lt 40} \cap I_{D\lt 5})\). The same rules apply to larger expressions with \(k\) conditions.</p>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>R has 20,000 rows in 2000 blocks (heap file). There are secondary indexes on A and on B, each 3 levels deep. \(A = 5\) matches 400 rows and \(B = 7\) matches 300 rows, and 30 rows match both. Estimate the block accesses for \(\sigma_{A=5 \wedge B=7}(R)\) by (a) a scan, (b) the index on B alone, (c) intersecting both indexes. Assume each matching row is in a different block and ignore indirection blocks.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Scan \(n_r\). Index path = index levels + one block per fetched row.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#select-impl">3.4</a>, box "Choose a method for a selection with several conditions", lines 2 and 3.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) A scan reads all 2000 blocks and tests both conditions on every row. Cost 2000.</li>
+<li>(b) The index on B finds 300 pointers after 3 index block reads. Fetching the rows costs 300 more. Cost 3 + 300 = 303. Rows with \(A \ne 5\) are thrown away in memory.</li>
+<li>Using A alone would cost 3 + 400 = 403, so B is the better single index because it matches fewer rows.</li>
+<li>(c) Search both indexes, 3 + 3 = 6 block reads. Intersect the two pointer sets in memory, leaving 30 pointers.</li>
+<li>Fetch the 30 rows, 30 block reads. Cost 6 + 30 = 36.</li>
+<li>Check: 36 &lt; 303 &lt; 2000, and the intersection fetches exactly the 30 answer rows, which is the least any method that reads data blocks one row at a time can do.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Same table. Now the query is \(\sigma_{A=5 \vee C=9}(R)\), and C has no index. Which method do you use and what does it cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">OR with an unindexed condition needs a scan, cost \(n_r\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#select-impl">3.4</a>, box "Choose a method for a selection with several conditions", line 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>A row with C = 9 qualifies even if A ≠ 5.</li>
+<li>Those rows can be in any block, and with no index on C the only way to find them is to read every block.</li>
+<li>The scan already reads every row, so it tests A = 5 at the same time. The index on A is not used.</li>
+<li>Cost: 2000 block accesses.</li>
+<li>Check: an OR can only be answered through indexes when every one of its conditions has one.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="project-impl"><span class="num">3.5</span>Running a projection</h2>
+<p class="slides">Lecture L12, slide 5</p>
+<p class="oneline">Keeping some columns is one scan, and removing duplicates needs a sort or a hash.</p>
+<p>\(\pi_{L}(R)\) keeps the attributes in the list \(L\). SQL's plain <code>SELECT a, b</code> keeps duplicates, and that is one scan of \(R\), cost \(n_r\) block accesses, writing out the chosen columns of each row.</p>
+<p><code>SELECT DISTINCT a, b</code> must remove duplicate rows. Two rows are duplicates only if they are equal in every kept column, and they can be far apart in the file. The slides give three ways.</p>
+<ul>
+<li><strong>Scan with a big buffer.</strong> Keep every distinct row seen so far in memory and drop a new row if it is already there. This works only if all the distinct rows fit in memory.</li>
+<li><strong>Sort, then keep the first of each group.</strong> After sorting on all kept columns, duplicates sit next to each other, so one pass keeps a row only if it differs from the one before. With an external sort (<a href="../indexing/#sorting">2.6</a>) this costs about 2 block accesses per block for each sorting pass plus the final read.</li>
+<li><strong>Hash, then keep the first of each group.</strong> Equal rows hash to the same bucket, so duplicates only need to be looked for inside one bucket (<a href="../storage/#external-hashing">1.11</a>).</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee rows projected on (Dno, Salary): (5, 50), (3, 40), (5, 50), (3, 60), (5, 50).</p>
+<ol class="steps">
+<li>Without DISTINCT, all five rows come out.</li>
+<li>Sort them: (3, 40), (3, 60), (5, 50), (5, 50), (5, 50).</li>
+<li>Walk down the list and keep a row only if it differs from the previous one. Keep (3, 40), keep (3, 60), keep the first (5, 50), drop the next two.</li>
+<li>Result: (3, 40), (3, 60), (5, 50). Three rows.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span><p>If \(L\) contains the key, the projection cannot produce duplicates, because each row has a different key. Then DISTINCT costs nothing extra and the sort can be skipped. L01 made the same point with <code>SELECT DISTINCT Eno</code> (<a href="../storage/#sql">1.3</a>).</p></div>
+</section>
+
+<section>
+<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost</h2>
+<p class="slides">Lecture L12, slides 6 to 10 and 15. The cost formulas are standard textbook formulas added for this guide.</p>
+<p class="oneline">A join pairs every row of R with the rows of S that have the same join value, and the methods differ in how many blocks they read to find those pairs.</p>
+<p>The equi-join \(R \join_{R.A = S.A} S\) outputs each row of \(R\) glued to each row of \(S\) with the same value of \(A\). If \(R\) has \(m\) rows and \(S\) has \(n\) rows, the result has at most \(m \times n\) rows (when every row has the same \(A\)). In the nested loops below, \(R\) is the <em class="t">outer</em> relation, read once in the outer loop, and \(S\) is the <em class="t">inner</em> relation, read again for each step of the outer loop.</p>
+<h3>Notation for costs</h3>
+<p>These names match page 5 (<a href="../queries/#estimation">5.5</a>).</p>
+<ul>
+<li>\(B(R)\) is the number of blocks of \(R\), and \(T(R)\) is its number of rows (tuples).</li>
+<li>\(M\) is the number of buffer blocks (pages of main memory) the join may use.</li>
+<li>The cost is the number of block reads and writes. Writing the final result is left out, because it is the same for every method.</li>
+</ul>
+<p>The running example for this section is \(B(R) = 1000\) with \(T(R) = 10{,}000\) (10 rows per block), and \(B(S) = 500\) with \(T(S) = 5000\).</p>
+
+<h3>Nested loop join, row by row</h3>
+<p>For each row \(r\) of \(R\), scan all of \(S\) and output every \(s\) with \(r.A = s.A\). The slide's key line is "for every row \(r\) of \(R\), the complete relation \(S\) is scanned".</p>
+<div class="eq boxed">\[\text{cost} = B(R) + T(R)\cdot B(S).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(B(R)\) is reading \(R\) once. \(T(R)\cdot B(S)\) is one full read of \(S\) for each of \(R\)'s rows.</p>
+<p><strong>Example.</strong> \(1000 + 10{,}000 \times 500 \)<wbr>\({}= 5{,}001{,}000\) block accesses. At 10 ms each (<a href="../basics/#units">B.2</a>) that is about 50,010 seconds, nearly 14 hours. With \(S\) as the outer relation it is \(500 + 5000 \times 1000 = 5{,}000{,}500\), hardly better.</p>
+</div>
+
+<h3>Nested loop join, block by block</h3>
+<p>Read a block of \(R\), then scan \(S\) block by block, and compare every row of the \(R\) block with every row of the \(S\) block while both are in memory. Now \(S\) is scanned once per <em>block</em> of \(R\), not once per row.</p>
+<div class="eq boxed">\[\text{cost} = B(R) + B(R)\cdot B(S).\]</div>
+<p>This is with one buffer block for \(R\) and one for \(S\).</p>
+<p>With \(M\) buffers, the standard improvement fills \(M - 2\) buffers with blocks of \(R\), keeps one for the current block of \(S\) and one for the output. Each pass over \(S\) then serves \(M - 2\) blocks of \(R\).</p>
+<div class="eq boxed">\[\text{cost} = B(R) + \left\lceil \frac{B(R)}{M-2} \right\rceil \cdot B(S).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\lceil B(R)/(M-2)\rceil\) is the number of chunks \(R\) is cut into, each chunk filling \(M - 2\) buffers. \(S\) is read once per chunk. The ceiling \(\lceil\,\rceil\) rounds up (<a href="../basics/#logs">B.1</a>), because a last partial chunk still needs a full pass over \(S\).</p>
+<p><strong>Example with \(M = 52\).</strong> \(R\) outer. \(\lceil 1000/50\rceil = 20\) chunks, so the cost is \(1000 + 20 \times 500 = 11{,}000\). \(S\) outer. \(\lceil 500/50\rceil = 10\) chunks, so \(500 + 10\times 1000 = 10{,}500\).</p>
+<p>The smaller relation should be the outer one. If the smaller relation fits in \(M - 2\) buffers entirely, there is one chunk and the cost drops to \(B(R) + B(S)\).</p>
+</div>
+
+<h3>Index nested loop join</h3>
+<p>If \(S\) has an index on \(A\), then for each row \(r\) of \(R\) look up \(r.A\) in the index and fetch only the blocks of \(S\) that hold matching rows. The slide says "only those blocks of \(S\) that have rows that can join with \(r\) are retrieved".</p>
+<div class="eq boxed">\[\text{cost} = B(R) + T(R)\cdot c,\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(c\) is the cost of one index lookup plus fetching the matching rows of \(S\). For a B+-tree with 3 levels and one matching row, \(c = 3 + 1 = 4\). For a hash index, \(c\) is about 1.2 for the bucket plus 1 for the row.</p>
+<p><strong>Example.</strong> \(A\) is the key of \(S\), so each row of \(R\) matches at most one row of \(S\), and the B+-tree has 3 levels. Cost \(1000 + 10{,}000 \times 4 = 41{,}000\). This beats the row-wise loop by far but loses to the block loop with 52 buffers, because \(R\) has many rows. Index joins shine when the outer relation is small, for example after a selection has left only 50 rows.</p>
+</div>
+
+<h3>Sort-merge join</h3>
+<p>If \(R\) and \(S\) are both sorted on \(A\), walk down both at once, like merging two sorted lists. Compare the current rows \(r\) and \(s\). If \(r.A \lt  s.A\), move forward in \(R\). If \(r.A \gt  s.A\), move forward in \(S\). If they are equal, output the pair (and all pairs in the group of equal values).</p>
+<p>If both are already sorted on \(A\),</p>
+<div class="eq boxed">\[\text{cost} = B(R) + B(S).\]</div>
+<p>If both first need a two-pass sort,</p>
+<div class="eq boxed">\[\text{cost} = 5\big(B(R) + B(S)\big).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>When both are sorted, each is read once, so the cost is \(B(R) + B(S)\). The slide calls this "the most efficient join, if \(R\) and \(S\) are sorted".</p>
+<p>A two-pass external sort (<a href="../indexing/#sorting">2.6</a>) reads and writes every block twice (once to make sorted runs, once to merge them), so sorting \(R\) costs \(4B(R)\). Sorting both and then reading both for the merge costs \(4B(R) + 4B(S) + B(R) + B(S)\)<wbr>\({}= 5(B(R)+B(S))\).</p>
+<p><strong>Example.</strong> Sorted: \(1000 + 500 = 1500\). Unsorted: \(5 \times 1500 = 7500\).</p>
+</div>
+<div class="card ex"><span class="tag">Example of the merge</span>
+<p>R.A sorted: 2, 4, 4, 7. S.A sorted: 1, 4, 7, 7.</p>
+<ol class="steps">
+<li>Compare 2 and 1. \(2 \gt  1\), so move in S to 4.</li>
+<li>Compare 2 and 4. \(2 \lt  4\), so move in R to the first 4.</li>
+<li>Compare 4 and 4. Equal. Output both R rows with value 4 paired with S's 4, giving 2 pairs. Move past the 4s in both lists.</li>
+<li>Compare 7 and 7. Equal. Output R's 7 with both S 7s, giving 2 pairs.</li>
+<li>R is finished, so stop. Result 4 rows.</li>
+<li>Check: 4 appears twice in R and once in S (2 × 1 = 2 pairs). 7 appears once in R and twice in S (1 × 2 = 2 pairs). Total 4.</li>
+</ol>
+</div>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Compare join methods for given B(R), T(R), B(S), T(S) and M</h4>
+<ol class="steps lines">
+<li>Write the given numbers and state which relation is smaller (in blocks).</li>
+<li>Block nested loop: \(B_o + \lceil B_o/(M-2)\rceil\cdot B_i\), with the smaller relation outer. Here \(B_o\) and \(B_i\) are the blocks of the outer and inner relations.</li>
+<li>Index nested loop (only if the inner has an index on the join attribute): \(B_o + T_o\cdot c\), where \(T_o\) is the number of rows of the outer relation.</li>
+<li>Sort-merge: \(B(R) + B(S)\) if sorted, otherwise \(5(B(R)+B(S))\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Each two-pass sort reads and writes each block twice, which is 4 accesses per block.</li>
+<li>The merge reads each sorted relation once, 1 access per block.</li>
+<li>4 + 1 = 5 per block of each relation.</li>
+</ol></details></li>
+<li>Hash join (3.7): \(B(R) + B(S)\) if the smaller relation fits in memory, otherwise \(3(B(R)+B(S))\).</li>
+<li>Pick the smallest, and convert to time at 10 ms per access if asked.</li>
+</ol>
+</div>
+<table class="tbl">
+<tr><th>Method (running example)</th><th>Working</th><th>Block accesses</th></tr>
+<tr><td>Row nested loop, R outer</td><td>1000 + 10,000 × 500</td><td>5,001,000</td></tr>
+<tr><td>Block nested loop, 3 buffers, S outer</td><td>500 + 500 × 1000</td><td>500,500</td></tr>
+<tr><td>Block nested loop, M = 52, S outer</td><td>500 + 10 × 1000</td><td>10,500</td></tr>
+<tr><td>Index nested loop, R outer, 3-level B+-tree on S.A</td><td>1000 + 10,000 × 4</td><td>41,000</td></tr>
+<tr><td>Sort-merge, both unsorted</td><td>5 × (1000 + 500)</td><td>7,500</td></tr>
+<tr><td>Grace hash join (3.7)</td><td>3 × (1000 + 500)</td><td>4,500</td></tr>
+<tr><td>Sort-merge, both already sorted</td><td>1000 + 500</td><td>1,500</td></tr>
+</table>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(B(R) = 400\), \(T(R) = 8000\), \(B(S) = 2000\), \(T(S) = 40{,}000\), \(M = 42\). Compute the cost of block nested loop join with each relation as the outer, and of sort-merge join when neither is sorted. Which is cheapest?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(B_o + \lceil B_o/(M-2)\rceil\cdot B_i\) (outer \(o\), inner \(i\)) and \(5(B(R)+B(S))\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#joins">3.6</a>, box "Compare join methods", lines 2 and 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(M - 2 = 40\) buffers hold blocks of the outer relation.</li>
+<li>R outer. \(\lceil 400/40\rceil = 10\) chunks. Cost \(400 + 10 \times 2000 = 20{,}400\).</li>
+<li>S outer. \(\lceil 2000/40\rceil = 50\) chunks. Cost \(2000 + 50 \times 400 = 22{,}000\).</li>
+<li>Sort-merge. \(5 \times (400 + 2000) \)<wbr>\({}= 5 \times 2400 \)<wbr>\({}= 12{,}000\).</li>
+<li>Cheapest is sort-merge at 12,000. Among the nested loops, R (the smaller) as outer wins.</li>
+<li>Check: the smaller-outer rule says R outer, and 20,400 &lt; 22,000 confirms it.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>After a selection, the outer relation has only 50 rows in 5 blocks. The inner relation S has 2000 blocks and a 3-level B+-tree on the join attribute, and each outer row matches 2 rows of S in different blocks. Compare index nested loop with block nested loop using \(M = 7\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Index: \(B(R) + T(R)\cdot c\). Block: \(B(R) + \lceil B(R)/(M-2)\rceil\cdot B(S)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#joins">3.6</a>, "Index nested loop join" and "Nested loop join, block by block".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Index lookup cost per outer row: 3 index levels plus 2 data blocks, so \(c = 5\).</li>
+<li>Index nested loop: \(5 + 50 \times 5 = 255\).</li>
+<li>Block nested loop: \(M - 2 = 5\), and \(\lceil 5/5\rceil = 1\) chunk. Cost \(5 + 1 \times 2000 = 2005\).</li>
+<li>Index nested loop wins, 255 against 2005.</li>
+<li>Check: with a small outer relation, a few hundred lookups beat one full scan of a large inner relation, which is when the index join is meant to be used.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="hash-join"><span class="num">3.7</span>Hash joins</h2>
+<p class="slides">Lecture L12, slides 11 to 13. The cost formulas are standard textbook formulas added for this guide.</p>
+<p class="oneline">Rows with the same join value hash to the same bucket, so only rows in matching buckets need to be compared.</p>
+<h3>One-pass hash join</h3>
+<p>Pick a hash function \(h\) on \(A\). Read all of the smaller relation (say \(R\)) and put each row in an in-memory hash table by \(h(r.A)\). This is the <em class="t">build</em> phase. Then read \(S\) one row at a time, compute \(h(s.A)\), and compare \(s\) only with the rows in that bucket. This is the <em class="t">probe</em> phase. Each relation is read once.</p>
+<div class="eq boxed">\[\text{cost} = B(R) + B(S).\]</div>
+<p>This needs \(B(R) \le M - 2\), roughly, so that the build side fits.</p>
+<p>The slide says this works "assuming \(R\) fits in main memory".</p>
+
+<h3>Partitioned (Grace) hash join for large relations</h3>
+<p>When neither relation fits, the slides first hash both to disk. This is the same divide-and-conquer as external hashing in <a href="../storage/#external-hashing">1.11</a>.</p>
+<ol>
+<li><strong>Partition \(R\).</strong> Read \(R\), hash each row by \(h(r.A)\) into one of \(k\) buckets, and write the buckets to disk.</li>
+<li><strong>Partition \(S\)</strong> the same way, with the same \(h\).</li>
+<li><strong>Join bucket by bucket.</strong> A row in bucket \(i\) of \(R\) can only match rows in bucket \(i\) of \(S\), because equal values hash to the same bucket. Read each pair of buckets and join them in memory (with a second hash function, as in 1.11).</li>
+</ol>
+<div class="eq boxed">\[\text{cost} = 3\big(B(R) + B(S)\big).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Partitioning reads each block once and writes it once, which is 2 accesses per block. The join phase reads each block once more. 2 + 1 = 3 per block of each relation.</p>
+<p><strong>Example.</strong> \(3 \times (1000 + 500) = 4500\). With \(M = 52\), \(S\) splits into 51 buckets of about \(500/51 \approx 10\) blocks, which fit in memory for the join phase.</p>
+<p>The method needs each bucket of the smaller relation to fit in memory. With \(M - 1\) buckets of at most \(M\) blocks, that means about \(B(S) \le M(M-1)\), the same bound as the L06 problem in 1.11.</p>
+</div>
+
+<h3>Hybrid hash join</h3>
+<p>The slide's idea is to start joining during partitioning. Give enough buffers to keep bucket 1 of the smaller relation in memory, as a hash table, while the other buckets go to disk. Then, while partitioning the larger relation, any row that hashes to bucket 1 is joined at once and never written. The remaining buckets are joined as in the Grace method.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Build on \(S\) (500 blocks), probe with \(R\) (1000 blocks). Split into 5 buckets, so each \(S\) bucket is about 100 blocks and each \(R\) bucket about 200. Keep \(S\) bucket 1 in memory (this needs a bit over 100 buffers).</p>
+<ol class="steps">
+<li>Plain Grace cost: \(3 \times 1500 = 4500\).</li>
+<li>Bucket 1 of \(S\) (100 blocks) is never written to disk or read back, which saves \(2 \times 100 = 200\).</li>
+<li>Rows of \(R\) that fall in bucket 1 (about 200 blocks' worth) are joined at once, which saves \(2 \times 200 = 400\).</li>
+<li>Hybrid cost: \(4500 - 200 - 400 = 3900\).</li>
+<li>Check: one bucket of five is \(1/5\) of the data, and \(1/5\) of the 3000 accesses spent writing and rereading partitions is 600, the same saving.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Build a hash table on the smaller relation, probe it with the larger one.</li>
+<li>One pass if the build side fits in memory: \(B(R) + B(S)\).</li>
+<li>Grace: partition both with the same hash function, then join matching buckets: \(3(B(R)+B(S))\).</li>
+<li>Hybrid keeps one bucket in memory during partitioning and saves the write and re-read of that bucket.</li>
+<li>Hash joins only work for equality conditions. A condition like \(R.A \lt  S.B\) needs a nested loop or a sort.</li>
+</ul></div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(B(R) = 3000\), \(B(S) = 600\), \(M = 101\). Can a one-pass hash join be used? Compute the Grace hash join cost, and check that its buckets fit in memory.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">One pass needs \(B(\text{build}) \le M-2\). Grace cost \(3(B(R)+B(S))\), bucket size about \(B(\text{build})/(M-1)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#hash-join">3.7</a>, "One-pass hash join" and the Reading the formula box for the Grace join.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The build side is the smaller relation, S, with 600 blocks.</li>
+<li>600 &gt; 101 − 2 = 99, so S does not fit in memory and one pass is impossible.</li>
+<li>Grace cost: \(3 \times (3000 + 600) \)<wbr>\({}= 3 \times 3600 \)<wbr>\({}= 10{,}800\).</li>
+<li>Partitioning uses 1 input buffer and \(M - 1 = 100\) output buckets.</li>
+<li>Each S bucket holds about \(600/100 = 6\) blocks, which fits easily in 101 buffers for the join phase.</li>
+<li>Check: \(B(S) = 600 \le M(M-1) = 10{,}100\), so no recursive partitioning is needed.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins</h2>
+<p class="slides">Lecture L12, slides 14 to 17</p>
+<p class="oneline">Aggregates can sometimes be read straight from an index or the catalog, and grouping is done by sorting or hashing.</p>
+<h3>Aggregates</h3>
+<ul>
+<li><strong>COUNT, MIN, MAX.</strong> With an index on the attribute, the answer comes from the index without touching the relation. MIN is the first entry of a B+-tree's leaf level, MAX the last. COUNT(*) is the number of entries in an index on the key. Otherwise the relation is scanned.</li>
+<li><strong>AVG and other aggregates.</strong> With a B+-tree on the attribute, scanning its leaves gives every value, and the leaves are much smaller than the relation. Otherwise the relation is scanned.</li>
+<li><strong>Statistics.</strong> If the catalog stores counts, minimums or maximums as metadata (<a href="../storage/#files">1.6</a>), some aggregates are answered from the catalog with no data access at all. Parquet's footer statistics (3.3) are the same idea.</li>
+</ul>
+<h3>GROUP BY and HAVING</h3>
+<p>Let Res be the rows to group. Either sort Res on the grouping attribute and make one pass, starting a new group whenever the value changes, or hash Res on the grouping attribute so each group lands in one bucket. If the input is already sorted on the grouping attribute (for example, read through a clustering index), no sort is needed and the output comes out in group order. HAVING is applied after grouping, to drop whole groups.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p><code>SELECT Dno, COUNT(*) FROM Employee GROUP BY Dno HAVING COUNT(*) &gt; 1</code> on Dno values 5, 3, 5, 1, 3, 5.</p>
+<ol class="steps">
+<li>Sort the Dno values: 1, 3, 3, 5, 5, 5.</li>
+<li>One pass. Value 1 appears once, value 3 twice, value 5 three times.</li>
+<li>Groups: (1, 1), (3, 2), (5, 3).</li>
+<li>HAVING COUNT(*) &gt; 1 drops (1, 1). Result: (3, 2), (5, 3).</li>
+</ol>
+</div>
+<h3>Outer joins</h3>
+<p>A <em class="t">left outer join</em> keeps every row of the left relation. A row with no partner is output once, padded with NULLs for the right relation's columns. A <em class="t">right outer join</em> does the same for the right relation, and a <em class="t">full outer join</em> does both. The join algorithms above work unchanged, except that they must remember which rows found a partner.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee(Name, Dno) = (Asha, 5), (Ravi, 7). Department(Dno, Dname) = (5, Sales), (6, HR).</p>
+<ol class="steps">
+<li>Inner join on Dno: only (Asha, 5, Sales).</li>
+<li>Left outer join: (Asha, 5, Sales) and (Ravi, 7, NULL), because Ravi's department 7 has no match.</li>
+<li>Right outer join: (Asha, 5, Sales) and (NULL, 6, HR), because HR has no employee.</li>
+<li>Full outer join: all three of these rows.</li>
+</ol>
+</div>
+<p>Joins on conditions other than equality use the same loops and simply test the condition on each pair. Joins of many relations are done two at a time, storing each intermediate result, and the order matters a great deal. Page 5 (<a href="../queries/#join-order">5.7</a>) chooses that order.</p>
+</section>
+
+<div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
+
+<section>
+<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data</h2>
+<p class="slides">Lecture L13, slides 1 to 12</p>
+<p class="oneline">When a relation is spread over several sites, each site works on its own fragment and the results are combined, and the cost to watch is the data sent between sites.</p>
+<p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres). This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
+<h3>How a relation is spread</h3>
+<p>Horizontal partitioning (3.1) is also called <em class="t">sharding</em>. \(R\) is cut into fragments \(R_1, \dots, R_k\), each with all the columns, and \(R = R_1 \cup \dots \cup R_k\). The slides name three ways of deciding where a row goes.</p>
+<ul>
+<li><strong>Range or semantic partitioning.</strong> Each fragment holds the rows satisfying a condition, such as EmployeeHyd with Location = Hyderabad and EmployeeMum with Location = Mumbai.</li>
+<li><strong>Random partitioning.</strong> Each row goes to a random site.</li>
+<li><strong>Hash partitioning.</strong> A hash function of an attribute picks the site.</li>
+</ul>
+
+<h3>Selection on fragments</h3>
+<p>Selection distributes over union, so</p>
+<div class="eq">\[\sigma_c(R) = \sigma_c(R_1) \cup \sigma_c(R_2) \cup \dots \cup \sigma_c(R_k).\]</div>
+<p>Each site runs the selection on its own fragment at the same time, and the results are combined by a union. With range partitioning, a site whose range cannot overlap \(c\) is skipped, exactly as in the Squad example of 3.1. With random partitioning, any site may hold a matching row, so every site must run the selection.</p>
+<div class="card watch"><span class="tag">A detail the slide leaves out</span><p>The slide says that hash partitioning gives no reduction either. That is true for range conditions and for conditions on other attributes. For an equality on the hashing attribute itself, such as \(A = 42\) when rows were placed by \(h(A)\), only the site \(h(42)\) can hold matches, so one fragment is enough.</p></div>
+<p>Why spread a selection at all? If \(R\) is huge and \(c\) has no index, a scan is the only option. Splitting \(R\) over 10 sites and scanning the pieces in parallel takes about a tenth of the time. The cost of shipping the fragments out is paid back if later operations also use the same split.</p>
+
+<h3>Join of relations at two sites</h3>
+<p>Let \(R\) be at site 1 and \(S\) at site 2, and suppose we need \(R \join_{R.A = S.A} S\). The simple strategies ship whole relations.</p>
+<ol>
+<li>Ship \(R\) to site 2 and join there.</li>
+<li>Ship \(S\) to site 1 and join there.</li>
+<li>Ship both to a third site and join there.</li>
+</ol>
+<p>The <em class="t">semijoin</em> strategy ships less. Only the join column travels first.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Semijoin plan for \(R\) at site 1 and \(S\) at site 2, result needed at site 2</h4>
+<ol class="steps lines">
+<li>At site 2, compute \(\pi_A(S)\), the distinct join values of \(S\), and send it to site 1.</li>
+<li>At site 1, compute \(R' = R \ltimes \pi_A(S)\), the rows of \(R\) whose \(A\) value appears in \(S\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A row of \(R\) whose \(A\) value is not in \(S\) can never join, so it does not need to travel.</li>
+<li>\(R'\) keeps all of \(R\)'s columns, so nothing needed for the final join is lost.</li>
+</ol></details></li>
+<li>Send \(R'\) to site 2.</li>
+<li>At site 2, compute \(R' \join S\). This equals \(R \join S\).</li>
+<li>Transfer cost = size of \(\pi_A(S)\) + size of \(R'\). Compare it with shipping \(R\) (or \(S\)) whole.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The semijoin pays for two transfers instead of one.</li>
+<li>It wins only when \(\pi_A(S)\) is small and few rows of \(R\) match, so that \(R'\) is much smaller than \(R\).</li>
+</ol></details></li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">Example (numbers written for this guide)</span>
+<p>\(R\) at site 1 has 10,000 rows of 100 bytes. \(S\) at site 2 has 2000 rows of 50 bytes. The join attribute \(A\) takes 10 bytes, and \(S\) has 500 distinct \(A\) values. 20% of \(R\)'s rows have an \(A\) value that appears in \(S\). The result is needed at site 2.</p>
+<ol class="steps">
+<li>Size of \(R\): 10,000 × 100 = 1,000,000 bytes. Size of \(S\): 2000 × 50 = 100,000 bytes.</li>
+<li>Plan 1, ship \(R\) to site 2: 1,000,000 bytes.</li>
+<li>Semijoin, step 1. \(\pi_A(S)\) is 500 values × 10 bytes = 5000 bytes.</li>
+<li>Semijoin, step 2. \(R'\) is 20% of \(R\), 2000 rows × 100 bytes = 200,000 bytes.</li>
+<li>Semijoin total: 5000 + 200,000 = 205,000 bytes.</li>
+<li>Plan 2, ship \(S\) to site 1 and ship the result back. Each of the 2000 matching \(R\) rows meets on average 2000 / 500 = 4 rows of \(S\), so the result has 8000 rows. Each result row has 100 + 50 − 10 = 140 bytes (the shared \(A\) is kept once), so the result is 1,120,000 bytes. Total 100,000 + 1,120,000 = 1,220,000 bytes.</li>
+<li>The semijoin sends 205,000 bytes, about a fifth of plan 1 and a sixth of plan 2.</li>
+<li>Check: if every row of \(R\) matched, \(R'\) would be all of \(R\) and the semijoin would cost 1,005,000, slightly more than plan 1. The semijoin helps only when it filters.</li>
+</ol>
+</div>
+
+<h3>Co-partitioned parallel join</h3>
+<p>Apply the <em>same</em> hash or range function on \(A\) to both relations, giving \(R_1, \dots, R_k\) and \(S_1, \dots, S_k\). A row of \(R_i\) can only match rows of \(S_i\), since equal values land in the same piece. So</p>
+<div class="eq">\[R \join S = \bigcup_{i=1}^{k} \left(R_i \join S_i\right),\]</div>
+<p>and the \(k\) small joins can run on \(k\) machines at once. Relations are sometimes partitioned on purpose just to do this. This is the Grace hash join of 3.7 with sites in place of disk buckets.</p>
+
+<h3>Projection on fragments</h3>
+<ul>
+<li>If \(R\) is horizontally fragmented, project each fragment and take the union, \(\pi_L(R) = \bigcup_i \pi_L(R_i)\).</li>
+<li>If \(R\) is vertically fragmented and all attributes in \(L\) are in one fragment, the projection is done at that site alone.</li>
+<li>If the attributes are spread over several vertical fragments, those fragments must first be joined on the key.</li>
+<li>For hybrid fragments, both are needed, joins inside each horizontal piece and a union over the pieces.</li>
+</ul>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\sigma_c(R) = \bigcup_i \sigma_c(R_i)\). Range partitioning can skip fragments, random partitioning cannot.</li>
+<li>Semijoin: send \(\pi_A(S)\), send back \(R \ltimes \pi_A(S)\), join. Worth it when few rows of \(R\) match.</li>
+<li>Co-partition both relations on the join attribute and join the pieces in parallel.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Orders (50,000 rows × 80 bytes) is at site 1 and Customers (4000 rows × 200 bytes) at site 2. They join on CustID (8 bytes). Only 400 customers appear in Orders, and they all appear in Customers. The result is needed at site 1. Compare shipping Customers whole with the semijoin \(\text{Customers} \ltimes \pi_{CustID}(\text{Orders})\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Semijoin transfer = size of \(\pi_A\) of the relation at the result site + size of the reduced other relation.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#distributed">3.9</a>, box "Semijoin plan", with the roles of the sites swapped because the result is needed at site 1.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Shipping Customers whole: 4000 × 200 = 800,000 bytes.</li>
+<li>Semijoin, step 1. Send \(\pi_{CustID}(\text{Orders})\) to site 2: 400 values × 8 bytes = 3200 bytes.</li>
+<li>Semijoin, step 2. Site 2 keeps the customers whose ID is in that list. All 400 are present, so 400 × 200 = 80,000 bytes go back to site 1.</li>
+<li>Semijoin total: 3200 + 80,000 = 83,200 bytes.</li>
+<li>Site 1 joins Orders with the 400 customers. The semijoin sends about a tenth of the data.</li>
+<li>Check: only 400 of 4000 customers (10%) are needed, and the semijoin cost is close to 10% of 800,000 plus a small extra for the ID list.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L14 and L15 · Buffers and buffer replacement</span></div>
+
+<section>
+<h2 id="buffer"><span class="num">3.10</span>The buffer pool</h2>
+<p class="slides">Lecture L14, slides 1 to 22</p>
+<p class="oneline">The database keeps copies of disk pages in a fixed area of memory and decides itself which pages are there and when changes go back to disk.</p>
+<p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so queries rarely stall waiting for the disk).</p>
+
+<h3>Frames, the page table and the page directory</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L14/p05.webp" alt="Slide: a page table maps page1, page3 and page2 to frames of the buffer pool, with the disk file of page1 to page4 below" loading="lazy">
+<figcaption>L14, slide 5. The page table says which disk page is in which frame of the buffer pool.</figcaption></figure>
+<ul>
+<li>The <em class="t">buffer pool</em> is main memory organised as an array of fixed-size slots. Each slot is a <em class="t">frame</em>, and it holds an exact copy of one disk page.</li>
+<li>The <em class="t">page table</em> maps a page id to the frame holding it. It exists only in memory and is rebuilt empty after a restart.</li>
+<li>The <em class="t">page directory</em> (from <a href="../storage/#pages">1.7</a>) maps a page id to its location in the database files. It must be kept on disk, or the database could not find its pages after a restart. The two are easy to confuse, and that difference is a good short question.</li>
+</ul>
+<p>For each frame the buffer manager keeps some metadata.</p>
+<table class="tbl">
+<tr><th>Field</th><th>What it is</th></tr>
+<tr><td>Page number</td><td>Which disk page is in this frame</td></tr>
+<tr><td><em class="t">Dirty flag</em></td><td>Set when the page is changed in memory. A dirty page must be written back before its frame is reused.</td></tr>
+<tr><td><em class="t">Pin count</em> (reference counter)</td><td>How many running operations are using the page now. A page with pin count above 0 must not be evicted.</td></tr>
+<tr><td>Latch</td><td>A read/write latch protecting the frame from two threads changing it at once</td></tr>
+<tr><td>LSN</td><td>Log sequence number of the last change, used by recovery (later in the course)</td></tr>
+<tr><td>State</td><td>Clean, dirty, newly created, and so on</td></tr>
+</table>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>What the buffer manager does when an operation asks for page \(p\)</h4>
+<ol class="steps lines">
+<li>Look up \(p\) in the page table. If it is there (a <em class="t">hit</em>), add 1 to its pin count and return its frame.</li>
+<li>Otherwise (a <em class="t">miss</em>), find a free frame. If none is free, choose a victim frame with pin count 0 using the replacement policy (3.11).</li>
+<li>If the victim is dirty, write it to disk first.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The frame holds the only up-to-date copy of a dirty page.</li>
+<li>Overwriting it without writing it out would lose the change.</li>
+</ol></details></li>
+<li>Read \(p\) from disk into the frame (the page directory gives its location), update the page table, set pin count 1 and dirty flag 0.</li>
+<li>When the operation is done with \(p\), it unpins (subtracts 1). If it changed \(p\), it sets the dirty flag.</li>
+</ol>
+</div>
+
+<h3>Locks and latches</h3>
+<table class="tbl">
+<tr><th></th><th>Lock</th><th>Latch</th></tr>
+<tr><td>Protects</td><td>The database's logical contents (rows, tables) from other transactions</td><td>The DBMS's internal data structures (page table, a frame) from other threads</td></tr>
+<tr><td>Held for</td><td>The whole transaction</td><td>One operation, a very short time</td></tr>
+<tr><td>Rollback</td><td>Must be able to undo changes</td><td>Never rolls anything back</td></tr>
+</table>
+<p>Locks are the subject of page 4 (<a href="../transactions/#locking">4.8</a>).</p>
+
+<h3>Ways to use the pool better</h3>
+<ul>
+<li><strong>Multiple buffer pools.</strong> One pool per database, per page type (data, index, log) or several instances with pages hashed among them. Fewer threads compete for the same latch, and each pool can use a policy suited to its pages.</li>
+<li><strong>Prefetching.</strong> For a sequential scan, read pages 1 and 2 while page 0 is being processed. For an index range scan, read ahead the leaf pages the range will need, which are not consecutive on disk. In the slide's example, <code>SELECT * FROM A WHERE val BETWEEN 100 AND 250</code> needs leaf pages 4 (100 to 199) and 5 (200 to 299).</li>
+<li><strong>Scan sharing.</strong> If query Q2 starts scanning a table while Q1 is halfway through scanning it, Q2 joins Q1's scan and uses the pages Q1 brings in. When Q1 finishes, Q2 goes back and reads the pages it missed at the start. DB2 and SQL Server do this.</li>
+<li><strong>Buffer pool bypass.</strong> A one-time sequential scan does not need its pages kept, so they go to the query's private memory instead of the shared pool. Some systems call this a light scan.</li>
+<li><strong>Background writing.</strong> A background process walks the page table and writes dirty pages to disk early, so that replacement later finds clean victims. Recovery rules decide when this is allowed.</li>
+<li><strong>Other memory pools.</strong> Separate memory for sorting and joining, query caches, maintenance, log buffers and the catalog (dictionary) cache, each with its own replacement policy.</li>
+</ul>
+<figure class="slide"><img src="{{ASSETS}}slides/L14/p16.webp" alt="Slide: scan sharing, Q1 and Q2 scanning the same disk pages, Q2 joins at page 2 and ends after wrapping round" loading="lazy">
+<figcaption>L14, slide 16. Q2 joins Q1's circular scan at page 2. Q1 ends at page 5, and Q2 carries on round to page 1.</figcaption></figure>
+
+<h3>Why the DBMS bypasses the operating system</h3>
+<p>Normal file reads go through the operating system's own <em class="t">page cache</em>. Most databases open their files with direct I/O (<code>O_DIRECT</code> on Linux) to skip it, for three reasons on the slide. A page cached by both the OS and the DBMS takes memory twice. The OS evicts by its own policy, which knows nothing about queries. The DBMS loses control over when a write reaches the disk, which recovery depends on. For the same reason the DBMS keeps its own queue of disk requests and orders them by things the OS cannot see, such as sequential against random I/O, critical against background work, table against index against log, and user service levels.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Frame = one slot of the pool holding one page. Page table (memory) maps page to frame. Page directory (disk) maps page to file location.</li>
+<li>Per frame: dirty flag, pin count, latch, LSN. Never evict a pinned page. Write a dirty page before reusing its frame.</li>
+<li>Locks protect data for a transaction's lifetime. Latches protect internal structures for one operation.</li>
+<li>Prefetching, scan sharing, bypass, background writing and direct I/O all reduce waiting on the disk.</li>
+</ul></div>
+<details class="q"><summary><span class="qt">Practice</span><span>A buffer pool has 3 frames holding pages 4 (pin 0, dirty), 9 (pin 2, clean) and 12 (pin 0, clean). A query requests page 20 and the policy prefers to evict page 9, then 4, then 12. What happens, and how many disk accesses does the request cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Only frames with pin count 0 can be victims. A dirty victim costs one write before the read.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#buffer">3.10</a>, box "What the buffer manager does when an operation asks for page p", lines 2 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Page 20 is not in the page table, so this is a miss and no frame is free.</li>
+<li>The policy's first choice, page 9, has pin count 2. Two operations are using it, so it cannot be evicted.</li>
+<li>The next choice, page 4, has pin count 0, so it is the victim.</li>
+<li>Page 4 is dirty, so it is written to disk first. That is 1 disk access.</li>
+<li>Page 20 is read into the freed frame. That is 1 more access. Its pin count becomes 1 and its dirty flag 0.</li>
+<li>Total 2 disk accesses.</li>
+<li>Check: had the policy picked page 12 (clean) instead, the cost would have been 1. Background writing exists to make clean victims more common.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies</h2>
+<p class="slides">Lecture L15, slides 1 to 11</p>
+<p class="oneline">When the pool is full, a replacement policy picks which unpinned page to throw out, and a good choice is a page that will not be needed soon.</p>
+<p>Evicting a clean page costs nothing (the disk already has it). Evicting a dirty page costs a write. Either way, if the evicted page is needed again soon, it must be read again. The policies differ in how they guess which page will not be needed.</p>
+<table class="tbl">
+<tr><th>Policy</th><th>Evicts</th><th>Keeps per page</th></tr>
+<tr><td>FIFO (first in, first out)</td><td>The page that entered the pool earliest, however often it was used</td><td>Arrival order</td></tr>
+<tr><td>LFU (least frequently used)</td><td>The page used the fewest times (a priority queue by count)</td><td>An access count</td></tr>
+<tr><td>LRU (least recently used)</td><td>The page whose last use is oldest</td><td>Time of last access</td></tr>
+<tr><td>MRU (most recently used)</td><td>The page used most recently</td><td>Time of last access</td></tr>
+<tr><td>Clock</td><td>An approximation of LRU using one bit (below)</td><td>A reference bit</td></tr>
+<tr><td>LRU-K</td><td>The page whose K-th most recent access is oldest</td><td>The last K access times</td></tr>
+<tr><td>2Q</td><td>Pages from a FIFO queue of once-used pages first, then the LRU end of a second queue</td><td>Which queue it is in</td></tr>
+</table>
+
+<h3>Tracing a policy by hand</h3>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Trace a replacement policy on a reference string</h4>
+<ol class="steps lines">
+<li>Draw one column per request and one row per frame. Start with empty frames.</li>
+<li>For each request, mark hit (page already in a frame) or miss.</li>
+<li>On a miss with a free frame, load the page there. On a miss with no free frame, apply the policy to choose the victim, and write which page was evicted.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Markers want to see each eviction decision, so the victim must be named every time.</li>
+<li>Ties (two pages with the same count under LFU, for example) need a stated rule. Here ties go to the page used least recently.</li>
+</ol></details></li>
+<li>Update whatever the policy keeps (time of last use, count, reference bit, queue).</li>
+<li>Count hits and misses at the end. Hit ratio = hits / requests.</li>
+</ol>
+</div>
+<p>All traces below use 3 frames and the reference string <strong>A B C A D A B E A B</strong> (10 requests). The brackets show the pool after each request.</p>
+<div class="card ex"><span class="tag">FIFO</span>
+<ol class="steps">
+<li>A, B, C miss and fill the pool: [A B C].</li>
+<li>A hit. FIFO ignores use, so A is still the oldest arrival.</li>
+<li>D miss. Evict the earliest arrival A: [B C D].</li>
+<li>A miss. Evict B: [C D A]. B miss. Evict C: [D A B]. E miss. Evict D: [A B E].</li>
+<li>A hit, B hit.</li>
+<li>Hits 3 of 10. A was evicted right after being used, which is FIFO's weakness.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">LRU</span>
+<ol class="steps">
+<li>A, B, C miss: [A B C]. A hit, so A becomes the most recently used. Order of last use, oldest first: B, C, A.</li>
+<li>D miss. Evict the oldest, B: [A C D]. Order: C, A, D.</li>
+<li>A hit. Order: C, D, A.</li>
+<li>B miss. Evict C: [A D B]. Order: D, A, B.</li>
+<li>E miss. Evict D: [A B E]. Order: A, B, E.</li>
+<li>A hit, B hit.</li>
+<li>Hits 4 of 10.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">MRU</span>
+<ol class="steps">
+<li>A, B, C miss: [A B C]. A hit, so A is now the most recently used.</li>
+<li>D miss. Evict A: [B C D]. A miss. Evict D (just loaded): [B C A].</li>
+<li>B hit. E miss. Evict B: [C A E].</li>
+<li>A hit. B miss. Evict A: [C E B].</li>
+<li>Hits 3 of 10. On this string, which reuses recent pages, MRU does badly.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">LFU (ties to the least recently used)</span>
+<ol class="steps">
+<li>A, B, C miss. A hit, so counts are A 2, B 1, C 1.</li>
+<li>D miss. B and C tie at 1. B was used earlier, so evict B: [A C D].</li>
+<li>A hit (A 3). B miss. C and D tie at 1, C older, so evict C: [A D B].</li>
+<li>E miss. D and B tie at 1, D older, so evict D: [A B E].</li>
+<li>A hit, B hit. Hits 4 of 10, the same choices as LRU on this string.</li>
+</ol>
+<p>A page's count starts again from 1 when it is reloaded, which is a common simplification. Without it, a page used heavily long ago could never be evicted.</p>
+</div>
+
+<h3>Sequential flooding, and why MRU can win</h3>
+<p>LRU is what operating systems usually use, but the slides point out it fails on a repeated sequential scan. Each page is used once and not again until the scan comes round, so the timestamps say nothing useful. This is <em class="t">sequential flooding</em>.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>3 frames, a scan of a 4-page table run three times: 1 2 3 4 1 2 3 4 1 2 3 4.</p>
+<ol class="steps">
+<li>LRU. After 1, 2, 3 fill the pool, 4 evicts 1. Then 1 is needed and has just been evicted, so it evicts 2, which is needed next, and so on.</li>
+<li>Every request is a miss. LRU gets 0 hits out of 12.</li>
+<li>MRU. 1, 2, 3 miss. 4 evicts 3 (the most recent): [1 2 4].</li>
+<li>1 hit, 2 hit. 3 miss, evicts 2: [1 4 3]. 4 hit, 1 hit. 2 miss, evicts 1: [4 3 2]. 3 hit, 4 hit.</li>
+<li>MRU gets 6 hits out of 12.</li>
+<li>Check: in a cyclic scan the page just used is the one needed furthest in the future, so evicting it (MRU) is the right guess and evicting the oldest (LRU) is the worst.</li>
+</ol>
+</div>
+
+<h3>The clock policy</h3>
+<p>Keeping exact timestamps for LRU costs work on every access. <em class="t">Clock</em> approximates LRU with one <em class="t">reference bit</em> per frame. The frames are arranged in a circle and a <em class="t">hand</em> points at one of them, like the hand of a clock.</p>
+<ul>
+<li>When a page is accessed (or loaded), its bit is set to 1.</li>
+<li>To find a victim, look at the frame under the hand. If its bit is 1, set it to 0 and move the hand on. If its bit is 0, evict that page, put the new page there with bit 1, and move the hand to the next frame.</li>
+</ul>
+<p>A page with bit 1 gets a "second chance". It survives one sweep of the hand, and is evicted only if it is not used again before the hand returns.</p>
+<div class="card ex"><span class="tag">Clock trace</span>
+<p>Same string A B C A D A B E A B, 3 frames numbered 0, 1, 2. Each frame is written page:bit.</p>
+<ol class="steps">
+<li>A, B, C load into frames 0, 1, 2 with bit 1. The hand wraps back to frame 0. [A:1 B:1 C:1].</li>
+<li>A hit. Its bit is already 1. The hand does not move.</li>
+<li>D miss. Frame 0 (A) has bit 1, so clear it and move on. Frame 1 (B) bit 1, clear. Frame 2 (C) bit 1, clear. Back at frame 0, A now has bit 0, so evict A. [D:1 B:0 C:0], hand at frame 1.</li>
+<li>A miss. Frame 1 (B) has bit 0, so evict B. [D:1 A:1 C:0], hand at frame 2.</li>
+<li>B miss. Frame 2 (C) has bit 0, so evict C. [D:1 A:1 B:1], hand at frame 0.</li>
+<li>E miss. Frames 0, 1, 2 all have bit 1, so the hand clears all three and comes back to frame 0. Evict D. [E:1 A:0 B:0], hand at frame 1.</li>
+<li>A hit, so A's bit becomes 1. B hit, so B's bit becomes 1.</li>
+<li>Hits 3 of 10. When every bit is 1, clock clears them all and evicts the page under the hand, which behaves like FIFO. That is what happened at D.</li>
+</ol>
+</div>
+
+<h3>LRU-K and 2Q</h3>
+<p><em class="t">LRU-K</em> remembers the last K access times of each page and evicts the page whose K-th most recent access is oldest. With K = 2, a page used only once has no second access at all and counts as infinitely old, so it goes first. Scanned pages are used once, so they are evicted before pages that are used repeatedly. That is how LRU-K resists sequential flooding. It estimates when a page will be needed next from the gap between its accesses.</p>
+<p><em class="t">2Q</em> (two queues) splits pages by the same idea. Every new page enters a FIFO queue. If a page in the FIFO queue is accessed again, it moves to an LRU queue of pages that are used often. Victims come from the FIFO queue first, and from the LRU queue only when the FIFO queue is empty.</p>
+<div class="card ex"><span class="tag">2Q trace</span>
+<p>Same string A B C A D A B E A B, 3 frames in total across both queues.</p>
+<ol class="steps">
+<li>A, B, C miss and enter FIFO: FIFO [A B C], LRU [ ].</li>
+<li>A hit while in FIFO, so A moves to LRU: FIFO [B C], LRU [A].</li>
+<li>D miss. The pool is full, and FIFO is not empty, so evict the head of FIFO, B: FIFO [C D], LRU [A].</li>
+<li>A hit in LRU. It stays there as most recently used.</li>
+<li>B miss. Evict C from FIFO: FIFO [D B], LRU [A].</li>
+<li>E miss. Evict D from FIFO: FIFO [B E], LRU [A].</li>
+<li>A hit. B hit while in FIFO, so B moves to LRU: FIFO [E], LRU [A B].</li>
+<li>Hits 4 of 10. A, the page used most, was never at risk once it reached the LRU queue.</li>
+</ol>
+</div>
+<h3>Priority hints</h3>
+<p>The DBMS knows why it reads each page. A query plan knows that the root of a B+-tree will be needed again and again, and that a page of a one-time scan will not. It can pass this to the buffer pool as "will need" and "will not need" hints, and the policy uses them before its own guess.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>FIFO ignores use. LRU evicts the oldest use. MRU evicts the newest use. LFU evicts the lowest count.</li>
+<li>Repeated sequential scans make LRU miss on every request (sequential flooding). MRU does well there.</li>
+<li>Clock: one bit per frame, a sweeping hand, set to 0 and skip if the bit is 1, evict if it is 0.</li>
+<li>LRU-K and 2Q treat pages used once differently from pages used repeatedly, so scans cannot flush the pool.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>With 3 frames, trace LRU and clock on the reference string 1 2 3 2 4 1 2 5 2 3. Give the hits for each.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">LRU evicts the oldest last use. Clock clears bit-1 frames under the hand and evicts the first bit-0 frame.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#replacement">3.11</a>, box "Trace a replacement policy on a reference string", and the clock trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>LRU. 1, 2, 3 miss: [1 2 3]. 2 hit. Last-use order, oldest first: 1, 3, 2.</li>
+<li>4 miss, evict 1: [4 2 3]. Order 3, 2, 4. 1 miss, evict 3: [4 2 1]. Order 2, 4, 1.</li>
+<li>2 hit. Order 4, 1, 2. 5 miss, evict 4: [5 2 1]. Order 1, 2, 5.</li>
+<li>2 hit. Order 1, 5, 2. 3 miss, evict 1: [5 2 3].</li>
+<li>LRU hits: the three 2s after the first, so 3 of 10.</li>
+<li>Clock. 1, 2, 3 load with bit 1 into frames 0, 1, 2. Hand at frame 0. 2 hit, bit stays 1.</li>
+<li>4 miss. The hand clears 1, 2 and 3, comes back to frame 0 and evicts 1. [4:1 2:0 3:0], hand at frame 1.</li>
+<li>1 miss. Frame 1 holds 2 with bit 0, so evict 2. [4:1 1:1 3:0], hand at frame 2.</li>
+<li>2 miss. Frame 2 holds 3 with bit 0, so evict 3. [4:1 1:1 2:1], hand at frame 0.</li>
+<li>5 miss. All bits 1, so the hand clears all three and evicts 4 at frame 0. [5:1 1:0 2:0], hand at frame 1.</li>
+<li>2 hit, bit becomes 1. [5:1 1:0 2:1].</li>
+<li>3 miss. Frame 1 holds 1 with bit 0, so evict 1. [5:1 3:1 2:1], hand at frame 2.</li>
+<li>Clock hits: 2 (positions 4 and 9). LRU hits: 3.</li>
+<li>Check: clock evicted page 2 right before it was needed, because the hand had cleared its bit during the sweep for 4. Clock only approximates LRU, and this string shows the gap.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Explain in three or four sentences why LRU-2 handles the string 1 2 3 4 1 2 3 4 … (with 3 frames) no better than LRU at first, and why it helps when a frequently used page X is mixed into a long scan.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">LRU-2 evicts the page whose second most recent access is oldest, and a page with only one access counts as infinitely old.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#replacement">3.11</a>, "LRU-K and 2Q".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>In a pure cyclic scan every page has the same pattern, so after the first round all pages have two accesses spaced the same way. LRU-2 then picks the same victims as LRU, and the scan still floods the pool.</li>
+<li>Now mix in X, used every few requests, with scan pages used once each.</li>
+<li>X soon has two recent accesses, so its second most recent access is recent.</li>
+<li>Each scan page has only one access, so it counts as infinitely old and is evicted before X.</li>
+<li>So X stays in the pool, while under plain LRU a long scan would push X out between its uses.</li>
+<li>Check: this is the slide's claim that LRU-K "can resist scan issues". It protects pages used repeatedly from pages used once.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall</h2>
+<p class="oneline">Match the question to a section, write the formula with its symbols defined, then the numbers.</p>
+<table class="tbl">
+<tr><th>If the question says</th><th>Go to</th><th>Write first</th></tr>
+<tr><td>Fragments, complete, disjoint, reconstruct</td><td><a href="#partitioning">3.1</a></td><td>\(R_i = \sigma_{P_i}(R)\) or \(\pi_{PK, A_i}(R)\), and the rebuild (union or join on the key)</td></tr>
+<tr><td>Encode this column, RLE, dictionary, delta</td><td><a href="#compression">3.2</a>, <a href="#columnar">3.3</a></td><td>The encoded values, then decode them back as a check</td></tr>
+<tr><td>Row store or column store, Parquet, skip</td><td><a href="#columnar">3.3</a></td><td>Bytes read by each layout, or the (min, max) test per row group</td></tr>
+<tr><td>Selection with AND or OR, which index</td><td><a href="#select-impl">3.4</a></td><td>The matches per condition and the cost of each path against \(n_r\)</td></tr>
+<tr><td>DISTINCT</td><td><a href="#project-impl">3.5</a></td><td>Sort or hash, and whether the key is in the list</td></tr>
+<tr><td>Cost of a join, which join method, M buffers</td><td><a href="#joins">3.6</a>, <a href="#hash-join">3.7</a></td><td>\(B(R), T(R), B(S), T(S), M\), then each formula</td></tr>
+<tr><td>Two sites, transfer cost, semijoin</td><td><a href="#distributed">3.9</a></td><td>Sizes in bytes of every relation shipped in each plan</td></tr>
+<tr><td>Page table, dirty, pin, latch</td><td><a href="#buffer">3.10</a></td><td>The steps of a page request</td></tr>
+<tr><td>Hits and misses, LRU, clock</td><td><a href="#replacement">3.11</a></td><td>A table, one column per request, naming each victim</td></tr>
+</table>
+<h3>Quick checks on your answer</h3>
+<ul>
+<li>A join cost can never be below \(B(R) + B(S)\), because every block of both relations must be read at least once.</li>
+<li>In a nested loop, putting the smaller relation outside should give the smaller cost. If it does not, recheck the arithmetic.</li>
+<li>Hits + misses = number of requests. The first appearance of every distinct page is always a miss.</li>
+<li>A decoded compressed column must give back exactly the original values. Decode before moving on.</li>
+<li>A semijoin total is \(|\pi_A| + |R'|\). If \(R'\) is all of \(R\), the semijoin cannot beat shipping \(R\).</li>
+<li>State every assumption the question leaves open, such as "the result is not written" or "ties go to the least recently used page".</li>
+</ul>
+<div class="card watch"><span class="tag">About the formulas</span><p>The L12 slides describe the join algorithms in words. The cost formulas in 3.6 and 3.7 are the standard textbook ones (they match the reasoning on the slides, such as "S is scanned once for every block of R"). If an exam gives its own cost model, use that instead and say so.</p></div>
+</section>

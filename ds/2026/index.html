@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Get ready for Data Systems at IIIT Hyderabad before the semester starts. What the course covers, what the 2026 material contains, the order to read the guide in, and a three-week plan, built from all 25 lectures of the Spring 2026 offering.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="" aria-current="page"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#how-to-read">How to use each page</a>
+<a href="#outline">What the 2027 course outline says</a>
+<a href="#course">What the course looked like in 2026</a>
+<a href="#graded-work">The graded work that was shared</a>
+<a href="#prereqs">What you need before you start</a>
+<a href="#plan">A three-week plan before the semester</a>
+<a href="#lecture-map">Every lecture, and where it is covered</a>
+  </nav>
+  <a class="other" href="../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Start here</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="" aria-current="page"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#how-to-read">How to use each page</a>
+<a href="#outline">What the 2027 course outline says</a>
+<a href="#course">What the course looked like in 2026</a>
+<a href="#graded-work">The graded work that was shared</a>
+<a href="#prereqs">What you need before you start</a>
+<a href="#plan">A three-week plan before the semester</a>
+<a href="#lecture-map">Every lecture, and where it is covered</a>
+<a href="../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: Get ready for Data Systems at IIIT Hyderabad before the semester starts. What the course covers, what the 2026 material contains, the order to read the guide in, and a three-week plan, built from all 25 lectures of the Spring 2026 offering.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Start here</div>
+  <h1>Get ahead on Data Systems before the semester starts</h1>
+  <p class="lead">This guide covers last year's run of Data Systems, all 25 lecture decks of Spring 2026, the instructor's board notes and both graded tasks that were shared. Read this page first (about 10 minutes). It explains what the course is about, what the guide is built from and in what order to read the other pages.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Data Systems is about what happens inside a database system after you type a SQL query. In Spring 2026 it was taught by Kamal Karlapalem. The course starts from how a single row is laid out in bytes and works upward. Rows go into pages, pages into files, and files get indexes. On top of that sit the algorithms that run select, project and join, the buffer pool that decides which pages stay in memory, the protocols that let many transactions run at once without corrupting data, and the optimiser that picks a cheap plan for a query.</p>
+<p>Almost everything in the course is measured in one unit, the <em class="t">block access</em>. Reading one block (page) from disk is so much slower than anything done in memory that the cost of an algorithm is simply the number of blocks it reads and writes. Many questions in this guide ask you to count block accesses. If that idea is new, the <a href="basics/#units">Basics page</a> explains it before anything else uses it.</p>
+<div class="notice">
+<p><strong>What this guide is based on.</strong> The 2026 course folder shared by a student who took it. It has the 25 lecture decks, 55 pages of the instructor's handwritten board notes (up to 3 February), the Query Processing Assignment, one group's typed answer to Quiz 2, and the RookDB project instructions. Where the board notes work an example with numbers, this guide works it again and says where the board's arithmetic slipped.</p>
+<p><strong>What is missing.</strong> No exam papers were in the folder, so there are no real mid-sem or end-sem questions here. Questions labelled "Practice" were written for this guide in the style of the board examples, the Quiz 2 task and the assignment. The <a href="practice/">Practice papers</a> page puts them together as a mock mid-sem and a mock end-sem. Treat the exam advice on each page as an informed guess.</p>
+<p><strong>What may change.</strong> The 2027 course may reorder topics or drop some. The core of it (pages and files, indexes, joins, serializability, locking, query optimisation) is the standard database internals syllabus and will not change, so reading ahead now still pays off.</p>
+</div>
+<p>The guide has a basics page, five teaching pages, a page of practice papers and a formula sheet. Read the teaching pages in order, because each one uses the ones before it. Keep the practice papers for the end and do them timed.</p>
+<table class="tbl collapse-last">
+<thead><tr><th>Page</th><th>What it covers</th><th>Lectures</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td><a href="basics/">Basics</a><span class="sm">about 3 h</span></td><td>Logarithms and ceilings, bytes and blocks, the block-access cost model, binary numbers and mod, sets and bags, relational algebra symbols, counting</td><td>Background for all</td><td>about 3 h</td></tr>
+<tr><td><a href="storage/">1 · Storage</a><span class="sm">about 6 h</span></td><td>Relations, keys and integrity constraints, SQL, data types, pages and slotted pages, files, heap and sorted file costs, static external hashing</td><td>L01 to L06</td><td>about 6 h</td></tr>
+<tr><td><a href="indexing/">2 · Hashing and indexes</a><span class="sm">about 8 h</span></td><td>Extendible, dynamic and linear hashing, the four kinds of index and their block-access costs, external sorting, B-trees, B+-trees, bitmap indexes</td><td>L07 to L10, L16</td><td>about 8 h</td></tr>
+<tr><td><a href="execution/">3 · Operators and buffers</a><span class="sm">about 6 h</span></td><td>Partitioning, compression, row and column storage, Parquet, select and project, join algorithms and their costs, distributed joins, the buffer pool, page replacement</td><td>L11 to L15</td><td>about 6 h</td></tr>
+<tr><td><a href="transactions/">4 · Transactions</a><span class="sm">about 8 h</span></td><td>ACID, anomalies, schedules, conflict and view serializability, recoverability, two-phase locking, deadlock, timestamp ordering, OCC, MVCC, the Quiz 2 task solved</td><td>L17 to L22</td><td>about 8 h</td></tr>
+<tr><td><a href="queries/">5 · Query processing</a><span class="sm">about 6 h</span></td><td>Query trees, heuristic optimisation, transformation rules, size estimation, cost-based plans, join order by dynamic programming, the assignment solved</td><td>L23 to L25</td><td>about 6 h</td></tr>
+<tr><td><a href="practice/">Practice papers</a><span class="sm">about 5 h</span></td><td>A mock mid-sem and a mock end-sem with worked answers, written for this guide</td><td>All</td><td>about 5 h</td></tr>
+<tr><td><a href="sheet/">Formula sheet</a><span class="sm">keep open</span></td><td>Every formula in one table, with the section it comes from</td><td>All</td><td>keep open</td></tr>
+</tbody>
+</table>
+<p>That adds up to about 42 hours. If you have less time, do the basics and Pages 1 and 2 properly, then Page 4. Block-access counting and serializability are the two skills that come back in almost every later topic.</p>
+</section>
+
+<section>
+<h2 id="how-to-read">How to use each page</h2>
+<p>Every topic follows the same pattern.</p>
+<ol>
+<li>A plain explanation of the idea and why a database needs it, with the slides that matter shown next to the text. The line under each heading lists the lecture and slides it comes from.</li>
+<li>Each important formula, followed by a box headed "Reading the formula". It says what every symbol means and works a small example with real numbers.</li>
+<li>A box headed "Write this in the exam" for each method you would be asked to carry out (a cost calculation, a hashing trace, a serializability test). Its numbered lines are what you would write on paper. Under a line, the small "Why" link opens the reasoning one step at a time. Read the lines first to see the shape of the method, then open the explanations you need.</li>
+<li>A "Remember" box with the results to keep.</li>
+<li>Questions. Try each one on paper before opening the answer. Every worked answer has three rows. They give the formula or rule to use, where it comes from on the page, and the working with a check at the end.</li>
+</ol>
+<p>Questions are labelled by where they come from. "L06 slide" is a problem the instructor put on that lecture's slides. "Class notes" is an example the instructor worked on the board. "Quiz 2, 2026" and "Assignment, 2026" are the two graded tasks from the folder. "Practice" means the question was written for this guide.</p>
+</section>
+
+<section>
+<h2 id="outline">What the 2027 course outline says</h2>
+<p class="slides">From the institute's Spring 2027 course list: CS4.401 Data Systems, Kamal Karlapalem, 3-1-0, 4 credits.</p>
+<p>The official outline for the coming semester gives the weights and the units. It is the best guide to what will be marked.</p>
+<table class="tbl">
+<thead><tr><th>Component</th><th>Marks</th></tr></thead>
+<tbody>
+<tr><td>Five mini projects, assessed in the lab</td><td>30</td></tr>
+<tr><td>End-sem exam</td><td>30</td></tr>
+<tr><td>Mid-sem exam</td><td>20</td></tr>
+<tr><td>Assignments</td><td>10</td></tr>
+<tr><td>Quizzes</td><td>10</td></tr>
+</tbody>
+</table>
+<p>Exams are half the grade and the lab projects nearly a third. The outline also promises weekly tutorials with problem solving, which is where the board-style calculations in this guide will come up.</p>
+<table class="tbl">
+<thead><tr><th>Unit</th><th>Topics in the outline</th><th>Hours</th><th>In this guide</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Introduction, data storage, representing data elements</td><td>9</td><td><a href="storage/">Page 1</a></td></tr>
+<tr><td>2</td><td>Index structures, multidimensional indexes</td><td>7.5</td><td><a href="indexing/">Page 2</a></td></tr>
+<tr><td>3</td><td>Query execution, the query compiler</td><td>9</td><td><a href="execution/">Page 3</a>, <a href="queries/">Page 5</a></td></tr>
+<tr><td>4</td><td>Coping with system failures, concurrency control</td><td>7.5</td><td><a href="transactions/">Page 4</a>, with <a href="transactions/#recovery">recovery</a> added from the textbook</td></tr>
+<tr><td>5</td><td>Transaction management, NoSQL and big data systems</td><td>9</td><td><a href="transactions/">Page 4</a>, <a href="execution/#columnar">columnar storage</a>, <a href="execution/#distributed">distributed operators</a></td></tr>
+</tbody>
+</table>
+<div class="card watch"><span class="tag">Gaps between the outline and the 2026 slides</span>
+<ul>
+<li>Recovery from failures (logging, undo and redo, checkpoints) is a named unit, but no 2026 deck covers it. <a href="transactions/#recovery">Section 4.13</a> teaches it from the outline's first textbook so you are not caught out.</li>
+<li>Multidimensional indexes (grid files, kd-trees, R-trees) and NoSQL systems are named in the outline but were not in the 2026 decks. They are not covered here. If they are taught in 2027, the Garcia-Molina book's chapter on multidimensional indexes is the place to read.</li>
+</ul>
+</div>
+<p>The outline lists the prerequisites as operating systems basics, SQL, the relational data model, data structures, a programming language and algorithms. Its references are Garcia-Molina, Ullman and Widom's <em>Database System Implementation</em>, Elmasri and Navathe's <em>Fundamentals of Database Systems</em>, Ramakrishnan and Gehrke's <em>Database Management Systems</em>, Silberschatz, Korth and Sudarshan's <em>Database System Concepts</em>, and research papers.</p>
+</section>
+
+<section>
+<h2 id="course">What the course looked like in 2026</h2>
+<p>The slide decks are short (5 to 48 slides each) and many are bullet summaries. The explaining and the numerical examples happened on the board, which is why the board notes matter so much. The decks fall into five blocks.</p>
+<table class="tbl">
+<thead><tr><th>Block</th><th>Lectures</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td>Storage</td><td>L01 to L06</td><td>How are rows stored in bytes, pages and files, and how many block reads does it take to find one?</td></tr>
+<tr><td>Hashing and indexes</td><td>L07 to L10, L16</td><td>How can a row be found without reading the whole file, and how do the index structures grow?</td></tr>
+<tr><td>Operators and buffers</td><td>L11 to L15</td><td>How are select, project and join actually computed, on one machine and across many, and which pages stay in memory?</td></tr>
+<tr><td>Transactions</td><td>L17 to L22</td><td>How can many users read and write at the same time and still leave the database correct?</td></tr>
+<tr><td>Query processing</td><td>L23 to L25</td><td>How does the system turn a SQL query into the cheapest plan it can find?</td></tr>
+</tbody>
+</table>
+<p>The board notes stop on 3 February, after selection with indexes. By then the class had covered the storage block, indexes and B+-trees. L16 (bitmap indexes) sits among the buffer lectures in the folder, but it is about indexing, so this guide puts it with the other indexes.</p>
+</section>
+
+<section>
+<h2 id="graded-work">The graded work that was shared</h2>
+<h3>Quiz 2</h3>
+<p>The folder has one group's typed answer (three students) but not the question paper, so the task has to be read back from the answer. It asked for transactions on two data items, and then on three data items with five transactions, and for schedules of several kinds built from them. These were a conflict serializable schedule, a two-phase locking schedule, a timestamp ordering schedule, a schedule that is view serializable but not conflict serializable, and a non-recoverable schedule, followed by an analysis. That is exactly the material of <a href="transactions/">Page 4</a>, and the task is solved at <a href="transactions/#quiz2">the end of that page</a> with schedules written for this guide.</p>
+<h3>Query processing assignment</h3>
+<p>A handwritten assignment on a graph stored as a relation BP(VFrom, VTo, Cost). It asks for the SQL that finds the cheapest four-hop paths using only cheap edges, the heuristic query plan, the cost-based join order using T(BP), V(BP, VFrom) and V(BP, VTo), and the final plan with its cost in tuples processed. It is solved in full at <a href="queries/#qp-assignment">the end of Page 5</a>.</p>
+<h3>The RookDB project</h3>
+<p>RookDB is a small teaching database written in Rust. Each team was given one component to build into it (one group had the catalog manager, for example) and submitted it in phases. There was a preliminary assessment, a proposal, a solution design phase due on 18 February and an implementation report. The design phase was marked out of 100.</p>
+<table class="tbl">
+<thead><tr><th>Design phase part</th><th>Marks</th></tr></thead>
+<tbody>
+<tr><td>Database and architecture design changes, with the reasons they fit</td><td>30</td></tr>
+<tr><td>Backend data structures to create or modify (Rust structs and impl blocks)</td><td>15</td></tr>
+<tr><td>Backend functions to create or modify</td><td>30</td></tr>
+<tr><td>Frontend (CLI) changes</td><td>5</td></tr>
+<tr><td>End-to-end workflow of the component</td><td>10</td></tr>
+<tr><td>Codebase structure changes</td><td>5</td></tr>
+<tr><td>Test cases</td><td>5</td></tr>
+</tbody>
+</table>
+<p>The 2027 outline replaces this with five mini projects done in the lab, worth 30 marks, so the format will differ. RookDB may well be the base for them. The one fixed rule in 2026 was that pages must use a slotted page layout, the design explained in <a href="storage/#slotted">section 1.8</a>. The project touches the buffer manager, the catalog, page layout and heap files, so Pages 1 to 3 of this guide are the background it assumes.</p>
+<div class="card remember"><span class="tag">What to take from this</span>
+<ul>
+<li>The project is in Rust. If you have never written Rust, a weekend with the official book before the semester will save you a lot of stress in February.</li>
+<li>The design phase rewards reasons. Every change you propose should say why it suits large data, performance or scaling, because 5 of the 30 design marks are for that alone.</li>
+<li>Quiz 2 asked you to build schedules with given properties, not only to test them. Practise writing a schedule that has a property, then checking it.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2 id="prereqs">What you need before you start</h2>
+<p>L01 recaps relations, keys and SQL in one deck and moves on, so it helps to have met them before. Basic data structures (binary search, hash tables, search trees) are used from the second week. Check yourself on these. If any of them is shaky, the <a href="basics/">Basics</a> page or section <a href="storage/#relations">1.1</a> covers it.</p>
+<ul>
+<li>Write a SQL query with a join, a WHERE condition, GROUP BY and HAVING.</li>
+<li>Say what a primary key and a foreign key are, and why a key cannot be NULL.</li>
+<li>Compute <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> without a calculator.</li>
+<li>Do a binary search by hand and say how many steps it takes on 100 items.</li>
+<li>Explain what a hash table does and what a collision is.</li>
+<li>Insert keys into a binary search tree and say what "balanced" means.</li>
+</ul>
+<p>Two textbooks were in the course folder, and they match the course closely. Elmasri and Navathe, <em>Fundamentals of Database Systems</em>, covers file organisation, hashing, indexes, B-trees and serializability with the same notation as the slides (bfr, block pointers, primary and clustering indexes). Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, uses the same size-estimation rules and notation (T(R), V(R, a)) as the query processing lectures, and its join-order chapter has the same dynamic programming example. A book on distributed databases was also in the folder, for L13.</p>
+</section>
+
+<section>
+<h2 id="plan">A three-week plan before the semester</h2>
+<p>The semester starts in early January, so there are about three weeks from now. Two to three hours a day fits the whole guide. If you have less time, stop after week 2.</p>
+<table class="tbl">
+<thead><tr><th>Week</th><th>Read</th><th>Also do</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="basics/">Basics</a>, <a href="storage/">Page 1</a>, then <a href="indexing/">Page 2</a> up to the index costs</td><td>Redo the class-notes index example (2.5) from a blank page with different numbers.</td></tr>
+<tr><td>2</td><td>The rest of <a href="indexing/">Page 2</a>, <a href="execution/">Page 3</a>, then the <a href="practice/">mock mid-sem</a> timed</td><td>Insert ten keys into an extendible hash and a linear hash by hand, then into a B+-tree.</td></tr>
+<tr><td>3</td><td><a href="transactions/">Page 4</a>, <a href="queries/">Page 5</a>, then the <a href="practice/">mock end-sem</a> timed</td><td>Install PostgreSQL, create the BP table from the assignment and run EXPLAIN on your query to see the plan it picks.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="lecture-map">Every lecture, and where it is covered</h2>
+<table class="tbl">
+<thead><tr><th>Lecture</th><th>Title</th><th>In this guide</th></tr></thead>
+<tbody>
+<tr><td>L01</td><td>Data systems</td><td><a href="storage/#relations">Relations</a>, <a href="storage/#spj">SPJ queries</a>, <a href="storage/#sql">SQL</a></td></tr>
+<tr><td>L02</td><td>Data formats</td><td><a href="storage/#datatypes">Data types</a>, <a href="storage/#large-values">large values</a></td></tr>
+<tr><td>L03</td><td>Files</td><td><a href="storage/#files">Files, segments and the catalog</a></td></tr>
+<tr><td>L04</td><td>Page formats</td><td><a href="storage/#pages">Pages and heap files</a>, <a href="storage/#slotted">slotted pages</a></td></tr>
+<tr><td>L05</td><td>Storing rows in files</td><td><a href="storage/#rows">Row formats</a></td></tr>
+<tr><td>L06</td><td>Files organisation</td><td><a href="storage/#file-costs">Heap and sorted file costs</a>, <a href="storage/#external-hashing">static external hashing</a>, <a href="storage/#hash-files">hash files</a></td></tr>
+<tr><td>L07</td><td>Dynamic, extendable and linear hashing</td><td><a href="indexing/#extendible">Extendible</a>, <a href="indexing/#dynamic">dynamic</a>, <a href="indexing/#linear">linear hashing</a></td></tr>
+<tr><td>L08</td><td>Indices</td><td><a href="indexing/#index-types">Index types</a>, <a href="indexing/#index-costs">index costs</a></td></tr>
+<tr><td>L09</td><td>Sorting</td><td><a href="indexing/#sorting">External sorting</a></td></tr>
+<tr><td>L10</td><td>Trees</td><td><a href="indexing/#multilevel">Multi-level indexes</a>, <a href="indexing/#btree">B-trees</a>, <a href="indexing/#bplustree">B+-trees</a></td></tr>
+<tr><td>L11</td><td>Retrieval (partitioning, compression, file formats)</td><td><a href="execution/#partitioning">Partitioning</a>, <a href="execution/#compression">compression</a>, <a href="execution/#columnar">columnar storage</a></td></tr>
+<tr><td>L12</td><td>Implementing relational operators</td><td><a href="execution/#select-impl">Select</a>, <a href="execution/#project-impl">project</a>, <a href="execution/#joins">joins</a>, <a href="execution/#hash-join">hash join</a>, <a href="execution/#aggregates">aggregates</a></td></tr>
+<tr><td>L13</td><td>Distributed execution of relational operators</td><td><a href="execution/#distributed">Distributed operators</a></td></tr>
+<tr><td>L14</td><td>Buffers and data systems</td><td><a href="execution/#buffer">The buffer pool</a></td></tr>
+<tr><td>L15</td><td>Buffer replacement policies</td><td><a href="execution/#replacement">Replacement policies</a></td></tr>
+<tr><td>L16</td><td>Bitmap indices</td><td><a href="indexing/#bitmap">Bitmap indexes</a></td></tr>
+<tr><td>L17</td><td>Locking</td><td><a href="transactions/#locking">Two-phase locking</a>, <a href="transactions/#deadlock">deadlock</a></td></tr>
+<tr><td>L18</td><td>Timestamp ordering</td><td><a href="transactions/#timestamp">Timestamp ordering</a></td></tr>
+<tr><td>L19</td><td>Transactions</td><td><a href="transactions/#transactions">Transactions</a></td></tr>
+<tr><td>L20</td><td>Transaction concept</td><td><a href="transactions/#anomalies">Anomalies</a>, <a href="transactions/#transactions">states</a></td></tr>
+<tr><td>L21</td><td>Serializability</td><td><a href="transactions/#acid">ACID</a>, <a href="transactions/#schedules">schedules</a>, <a href="transactions/#conflict-serializability">conflict</a> and <a href="transactions/#view-serializability">view serializability</a>, <a href="transactions/#recoverability">recoverability</a></td></tr>
+<tr><td>L22</td><td>OCC and MVCC</td><td><a href="transactions/#occ">OCC</a>, <a href="transactions/#mvcc">MVCC</a></td></tr>
+<tr><td>L23</td><td>Query processing</td><td><a href="queries/#steps">Steps</a>, <a href="queries/#heuristic">heuristic optimisation</a>, <a href="queries/#rules">rules</a></td></tr>
+<tr><td>L24</td><td>Query processing 2</td><td><a href="queries/#bags">Bags</a>, <a href="queries/#estimation">size estimation</a>, <a href="queries/#cost-based">cost-based plans</a></td></tr>
+<tr><td>L25</td><td>Query processing 3</td><td><a href="queries/#join-order">Join order</a>, <a href="queries/#physical">physical plans</a></td></tr>
+</tbody>
+</table>
+<p class="small">The decks are numbered in the order of the folder. L17 and L18 (locking and timestamps) come before L19 to L21 (what a transaction is and what serializability means), so Page 4 reads them in the logical order instead: transactions first, then serializability, then the protocols.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><span></span><a class="nx" href="basics/"><small>Next</small>Basics</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

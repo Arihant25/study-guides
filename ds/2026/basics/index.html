@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Basics · DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The background for Data Systems from zero: logarithms, ceilings and floors, bytes and blocks, block accesses as the cost, binary numbers and mod, sets and bags, keys, relational algebra symbols and counting.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/" aria-current="page"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#logs">Logarithms, ceilings and floors</a>
+<a href="#units">Bytes, blocks and block accesses</a>
+<a href="#binary">Binary numbers and mod</a>
+<a href="#sets">Sets, bags and keys</a>
+<a href="#algebra">Relational algebra</a>
+<a href="#counting">Counting</a>
+  </nav>
+  <a class="other" href="../../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Basics</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/" aria-current="page"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#logs">Logarithms, ceilings and floors</a>
+<a href="#units">Bytes, blocks and block accesses</a>
+<a href="#binary">Binary numbers and mod</a>
+<a href="#sets">Sets, bags and keys</a>
+<a href="#algebra">Relational algebra</a>
+<a href="#counting">Counting</a>
+<a href="../../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: The background for Data Systems from zero: logarithms, ceilings and floors, bytes and blocks, block accesses as the cost, binary numbers and mod, sets and bags, keys, relational algebra symbols and counting.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Basics</div>
+  <h1>Basics</h1>
+  <p class="lead">Everything the later pages assume, taught from school maths. Logarithms and rounding, bytes and blocks, why the course counts block accesses, binary numbers and remainders, sets and bags, the symbols of relational algebra, and a little counting. Budget about 3 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Data Systems is mostly about one question. When a database answers a query, how many blocks does it have to read from disk? Almost every calculation in the course (indexes, hashing, sorting, joins, query plans) comes down to that count. The arithmetic is simple, but it uses logarithms, rounding up and down, binary numbers and remainders all the time. This page teaches those tools once, so the later pages can use them without stopping.</p>
+<p>Each section explains one idea with a tiny example, then ends with two or three questions. The questions on this page were written for this guide and are labelled "Practice". Try each one on paper before opening the answer. Every answer has three rows. They give the formula to use, the place on this page it comes from, and the working with a check at the end.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Used later in</th><th>Time</th></tr>
+<tr><td>B.1 Logarithms, ceilings and floors</td><td>binary search, index costs, tree heights</td><td>30 min</td></tr>
+<tr><td>B.2 Bytes, blocks and block accesses</td><td>every cost question</td><td>35 min</td></tr>
+<tr><td>B.3 Binary numbers and mod</td><td>extendible and linear hashing</td><td>30 min</td></tr>
+<tr><td>B.4 Sets, bags and keys</td><td>SQL results, size estimates</td><td>20 min</td></tr>
+<tr><td>B.5 Relational algebra</td><td>operators, query trees, optimisation</td><td>45 min</td></tr>
+<tr><td>B.6 Counting</td><td>join orders, schedules</td><td>20 min</td></tr>
+</table>
+<p>The times add up to 3 hours. If you are short of time, do B.1 and B.2 properly. They are behind most of the numbers in the course.</p>
+</section>
+
+<section>
+<h2 id="logs"><span class="num">B.1</span>Logarithms, ceilings and floors</h2>
+<p class="slides">Used in L06 (sorted files), L08 to L10 (indexes and trees)</p>
+<p class="oneline"><math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math> is how many times you can halve <math><mi>n</mi></math> before you reach 1.</p>
+
+<h3>Logarithms</h3>
+<p>The <em class="t">logarithm base 2</em> of a number <math><mi>n</mi></math>, written <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math> (the course often writes <math><mrow><msub><mi>lg</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math> or <math><mrow><mrow><mi>lg</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow></math>), is the power you must raise 2 to in order to get <math><mi>n</mi></math>.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi><mspace width="1em"></mspace><mtext>means</mtext><mspace width="1em"></mspace><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><msup><mn>2</mn><mi>x</mi></msup></math> means 2 multiplied by itself <math><mi>x</mi></math> times. So <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math> because <math><mrow><mn>2</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math>, and <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1024</mn><mo>=</mo><mn>10</mn></mrow></math> because <math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn></mrow></math>.</p>
+<p><strong>Why the course cares.</strong> Binary search looks at the middle of a sorted list and throws away the half that cannot hold the answer. Each look halves what is left. Starting from <math><mi>n</mi></math> blocks, after one look <math><mrow><mi>n</mi><mi>/</mi><mn>2</mn></mrow></math> remain, after two looks <math><mrow><mi>n</mi><mi>/</mi><mn>4</mn></mrow></math>, and after <math><mi>x</mi></math> looks <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup></mrow></math>. The search ends when one block is left, so <math><mrow><mi>n</mi><mi>/</mi><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mn>1</mn></mrow></math>, which means <math><mrow><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math> and <math><mrow><mi>x</mi><mo>=</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math>.</p>
+<p><strong>Example.</strong> A sorted file with 8 blocks. Halving gives 8, 4, 2, 1. That is 3 halvings, and <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math>.</p>
+</div>
+<p>Most numbers are not exact powers of 2. To estimate <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi></mrow></math>, find the two powers of 2 around <math><mi>n</mi></math>. Keep this table nearby.</p>
+<table class="tbl">
+<tr><th><math><mi>x</mi></math></th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+<tr><th><math><msup><mn>2</mn><mi>x</mi></msup></math></th><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>64</td><td>128</td><td>256</td><td>512</td><td>1024</td><td>2048</td><td>4096</td></tr>
+</table>
+<p>For example, 4000 lies between <math><mrow><msup><mn>2</mn><mn>11</mn></msup><mo>=</mo><mn>2048</mn></mrow></math> and <math><mrow><msup><mn>2</mn><mn>12</mn></msup><mo>=</mo><mn>4096</mn></mrow></math>, so <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn></mrow></math> is between 11 and 12 (it is about 11.97).</p>
+
+<h3>Other bases</h3>
+<p>A tree whose nodes each have up to 22 children shrinks the search by a factor of 22 at each level instead of 2. Then we need the logarithm base 22. In general <math><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi></mrow></math> means <math><mrow><msup><mi>b</mi><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math>. A calculator only has <math><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> (natural log) or <math><mrow><msub><mi>log</mi><mn>10</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math>, so use</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mfrac><mrow><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow><mrow><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>b</mi></mrow></mfrac><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Any base works on the top and bottom as long as both use the same one. The ratio says how many factors of <math><mi>b</mi></math> fit into <math><mi>n</mi></math>.</p>
+<p><strong>Example.</strong> <math><mrow><msub><mi>log</mi><mn>22</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>40000</mn><mo>=</mo><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>40000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>22</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≈</mo><mn>10.597</mn><mi>/</mi><mn>3.091</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≈</mo><mn>3.43</mn></mrow></math>. Check with powers: <math><mrow><msup><mn>22</mn><mn>3</mn></msup><mo>=</mo><mn>10648</mn></mrow></math> is less than 40000 and <math><mrow><msup><mn>22</mn><mn>4</mn></msup><mo>=</mo><mn>234256</mn></mrow></math> is more, so the answer must lie between 3 and 4. Page 2 uses exactly this number for the height of a B-tree (<a href="../indexing/#btree">2.8</a>).</p>
+</div>
+<p>In an exam without a calculator, the power check is enough. Multiply <math><mi>b</mi></math> by itself until you pass <math><mi>n</mi></math>, and count the multiplications.</p>
+
+<h3>Ceilings and floors</h3>
+<p>Block counts must be whole numbers. Two symbols do the rounding.</p>
+<ul>
+<li>The <em class="t">floor</em> <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math> rounds down to the whole number at or below <math><mi>x</mi></math>. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>.</li>
+<li>The <em class="t">ceiling</em> <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> rounds up to the whole number at or above <math><mi>x</mi></math>. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>11</mn></mrow></math>. A whole number stays as it is, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>7</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>7</mn></mrow></math>.</li>
+</ul>
+<p>Which one to use depends on the question being asked, and the choice is not arbitrary.</p>
+<div class="card goal"><span class="tag">Reading the rule</span>
+<p><strong>"How many fit?"</strong> rounds down. If a block has 1024 bytes and a row needs 100 bytes, then 10 rows fit and 24 bytes are left over. A part of a row cannot be stored (when rows are unspanned, see <a href="../storage/#rows">1.9</a>), so the answer is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>100</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>, not 10.24.</p>
+<p><strong>"How many are needed?"</strong> rounds up. To store 4005 rows at 10 per block, 400 blocks hold 4000 rows and the last 5 rows still need a block. The answer is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>4005</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>400.5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>401</mn></mrow></math>.</p>
+<p><strong>"How many halvings?"</strong> rounds up too. A binary search over 4000 blocks needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>11.97</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>12</mn></mrow></math> block reads in the worst case. Eleven halvings leave about two blocks, and one more look is needed.</p>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Rounding at the wrong moment. Compute <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math> first, then use that whole number in the next division. With <math><mrow><mi>B</mi><mo>=</mo><mn>1024</mn></mrow></math>, <math><mrow><mi>l</mi><mo>=</mo><mn>100</mn></mrow></math> and 4000 rows, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>4000</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>400</mn></mrow></math> blocks. Using 10.24 instead would give <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>390.6</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>391</mn></mrow></math>, which is wrong because no block can hold 10.24 rows.</p></div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li><math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi></mrow></math> means <math><mrow><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math>. It counts halvings, which is the number of steps of binary search.</li>
+<li><math><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>b</mi></mrow></math>. Check it by multiplying <math><mi>b</mi></math> by itself.</li>
+<li>Round down for "how many fit", round up for "how many are needed" and "how many halvings".</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Find <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>79</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> and <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> without a calculator.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mi>x</mi></mrow></math> means <math><mrow><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>n</mi></mrow></math>. Then round up.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, the table of powers of 2 and the rounding rule for halvings.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>79 lies between <math><mrow><msup><mn>2</mn><mn>6</mn></msup><mo>=</mo><mn>64</mn></mrow></math> and <math><mrow><msup><mn>2</mn><mn>7</mn></msup><mo>=</mo><mn>128</mn></mrow></math>.</li>
+<li>So <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>79</mn></mrow></math> is between 6 and 7, and rounding up gives <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>79</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>7</mn></mrow></math>.</li>
+<li>1000 lies between <math><mrow><msup><mn>2</mn><mn>9</mn></msup><mo>=</mo><mn>512</mn></mrow></math> and <math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn></mrow></math>.</li>
+<li>So <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>.</li>
+<li>Check: halving 79 gives 39.5, 19.75, 9.9, 4.9, 2.5, 1.2, 0.6. It drops below 1 on the 7th halving, so 7 looks are needed.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A tree has 22 children per node. How many levels are needed so that the leaves can reach 40,000 keys? That is, find <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>22</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>40000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>log</mi><mi>b</mi></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>n</mi><mo>=</mo><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>b</mi></mrow></math>, or find the smallest <math><mi>x</mi></math> with <math><mrow><msup><mi>b</mi><mi>x</mi></msup><mo>≥</mo><mi>n</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, "Other bases". Page 2 uses this in <a href="../indexing/#btree">2.8</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>One level reaches 22 keys.</li>
+<li>Two levels reach <math><mrow><mn>22</mn><mo>×</mo><mn>22</mn><mo>=</mo><mn>484</mn></mrow></math>.</li>
+<li>Three levels reach <math><mrow><mn>484</mn><mo>×</mo><mn>22</mn><mo>=</mo><mn>10648</mn></mrow></math>. That is still less than 40,000.</li>
+<li>Four levels reach <math><mrow><mn>10648</mn><mo>×</mo><mn>22</mn><mo>=</mo><mn>234256</mn></mrow></math>, which is at least 40,000.</li>
+<li>So <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>22</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>40000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>4</mn></mrow></math>.</li>
+<li>Check with logs: <math><mrow><mrow><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>40000</mn><mi>/</mi><mrow><mspace width="0.1667em"></mspace><mi>ln</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mn>22</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≈</mo><mn>10.597</mn><mi>/</mi><mn>3.091</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≈</mo><mn>3.43</mn></mrow></math>, and rounding up gives 4.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A block holds 1024 bytes and each row is 25 bytes. How many rows fit in a block? How many blocks hold 200 rows?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Rows per block <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>. Blocks needed <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mtext>rows per block</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, the rounding rule. <a href="#units">B.2</a> names these quantities.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mn>1024</mn><mi>/</mi><mn>25</mn><mo>=</mo><mn>40.96</mn></mrow></math>.</li>
+<li>Round down because this asks how many fit. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>40.96</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>40</mn></mrow></math> rows per block.</li>
+<li><math><mrow><mn>200</mn><mi>/</mi><mn>40</mn><mo>=</mo><mn>5</mn></mrow></math>, a whole number, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks.</li>
+<li>Check: 40 rows take <math><mrow><mn>40</mn><mo>×</mo><mn>25</mn><mo>=</mo><mn>1000</mn></mrow></math> bytes, which fits in 1024. 41 rows would take 1025 bytes, which does not.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="units"><span class="num">B.2</span>Bytes, blocks and block accesses</h2>
+<p class="slides">Used from L02 (data types) onwards, especially L06 (file costs)</p>
+<p class="oneline">The cost of a query is the number of disk blocks it reads or writes.</p>
+
+<h3>Units of storage</h3>
+<p>A <em class="t">bit</em> is a single 0 or 1. A <em class="t">byte</em> is 8 bits, enough for one character of plain English text or a whole number from 0 to 255. Sizes in this course use powers of 2.</p>
+<table class="tbl">
+<tr><th>Name</th><th>Bytes</th><th>As a power of 2</th></tr>
+<tr><td>1 KB (kilobyte)</td><td>1,024</td><td><math><msup><mn>2</mn><mn>10</mn></msup></math></td></tr>
+<tr><td>4 KB</td><td>4,096</td><td><math><msup><mn>2</mn><mn>12</mn></msup></math></td></tr>
+<tr><td>16 KB</td><td>16,384</td><td><math><msup><mn>2</mn><mn>14</mn></msup></math></td></tr>
+<tr><td>1 MB (megabyte)</td><td>1,048,576</td><td><math><msup><mn>2</mn><mn>20</mn></msup></math></td></tr>
+</table>
+
+<h3>Blocks and pages</h3>
+<p>A disk does not hand over single bytes. It reads and writes fixed-size chunks called <em class="t">blocks</em>. A database groups its data into <em class="t">pages</em> of a fixed size (4 KB to 16 KB in common systems), and one page is read or written as a unit. This course uses "block" and "page" for the same thing. To read one row, the system must read the whole block that holds it.</p>
+
+<h3>Rows, fields and pointers</h3>
+<p>A row (also called a <em class="t">record</em> or <em class="t">tuple</em>) is stored as its fields one after another. Its length <math><mi>l</mi></math> is the sum of the field lengths. A row with a 10-byte roll number, a 30-byte name and a 4-byte year has <math><mrow><mi>l</mi><mo>=</mo><mn>10</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>44</mn></mrow></math> bytes.</p>
+<p>Indexes store <em class="t">pointers</em>. A <em class="t">block pointer</em> is the address of a block on disk. A <em class="t">record pointer</em> (or row pointer) is the address of one row, so it holds a block address plus the row's position inside the block. That is why a record pointer is usually a little longer than a block pointer. Questions always give these lengths, for example "<math><mrow><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>=</mo><mn>10</mn></mrow></math> bytes, <math><mrow><msub><mi>l</mi><mtext>recptr</mtext></msub><mo>=</mo><mn>15</mn></mrow></math> bytes".</p>
+
+<h3>Why the course counts block accesses</h3>
+<p>Reading a block from a hard disk takes a few milliseconds, because the disk has to move its arm and wait for the platter to spin to the right place. Working on data already in main memory takes nanoseconds, about a million times faster. So the time a query takes is almost entirely the time spent fetching blocks. The course therefore measures the cost of a method by the number of <em class="t">block accesses</em> (reads plus writes) and ignores the work done in memory. L06 turns block accesses into time by assuming 10 ms (0.01 seconds) per access.</p>
+
+<h3>The two numbers behind every cost</h3>
+<p>Given a relation with <math><mi>N</mi></math> rows, each <math><mi>l</mi></math> bytes long, stored in blocks of <math><mi>B</mi></math> bytes, with no row split across two blocks (this is called <em class="t">unspanned</em> storage, see <a href="../storage/#rows">1.9</a>):</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌊</mo><mfrac><mi>B</mi><mi>l</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌋</mo></mrow><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>N</mi><mi>𝑏𝑓𝑟</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mi>𝑏𝑓𝑟</mi></math> is the <em class="t">blocking factor</em>, the number of rows that fit in one block. It rounds down because a partial row cannot be stored. <math><msub><mi>n</mi><mi>r</mi></msub></math> is the number of blocks needed for all <math><mi>N</mi></math> rows. It rounds up because the last, partly filled block still counts.</p>
+<p><strong>Example.</strong> <math><mrow><mi>N</mi><mo>=</mo><mn>1000</mn></mrow></math>, <math><mrow><mi>B</mi><mo>=</mo><mn>512</mn></mrow></math>, <math><mrow><mi>l</mi><mo>=</mo><mn>50</mn></mrow></math>. Then <math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>512</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>, and <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>100</mn></mrow></math> blocks. Each block wastes <math><mrow><mn>512</mn><mo>−</mo><mn>10</mn><mo>×</mo><mn>50</mn><mo>=</mo><mn>12</mn></mrow></math> bytes.</p>
+<p><strong>Where it goes next.</strong> Scanning the whole relation reads <math><msub><mi>n</mi><mi>r</mi></msub></math> blocks. Searching an unsorted file for one row reads <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>/</mi><mn>2</mn></mrow></math> blocks on average, and a binary search on a sorted file reads <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>. Page 1 builds these in <a href="../storage/#file-costs">1.10</a>, and page 2 does the same for indexes in <a href="../indexing/#index-costs">2.5</a>.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>1 KB = 1024 bytes. Block and page mean the same thing here.</li>
+<li>Cost means block accesses. L06 converts them to time at 10 ms each.</li>
+<li><math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math> and <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mi>𝑏𝑓𝑟</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A Student row has RollNo (10 bytes), Name (30), Degree (5), Major (20) and YearOfStudy (1). Blocks are 1 KB. How many blocks hold 4000 students?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mi>l</mi></math> = sum of field lengths, <math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mi>𝑏𝑓𝑟</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, "Rows, fields and pointers" and Reading the formula for <math><mi>𝑏𝑓𝑟</mi></math> and <math><msub><mi>n</mi><mi>r</mi></msub></math>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Row length <math><mrow><mi>l</mi><mo>=</mo><mn>10</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>5</mn><mo>+</mo><mn>20</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>66</mn></mrow></math> bytes.</li>
+<li><math><mrow><mi>B</mi><mo>=</mo><mn>1</mn></mrow></math> KB <math><mrow><mo>=</mo><mn>1024</mn></mrow></math> bytes.</li>
+<li><math><mrow><mn>1024</mn><mi>/</mi><mn>66</mn><mo>≈</mo><mn>15.5</mn></mrow></math>, so <math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mn>15</mn></mrow></math> rows per block.</li>
+<li><math><mrow><mn>4000</mn><mi>/</mi><mn>15</mn><mo>≈</mo><mn>266.7</mn></mrow></math>, so <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>267</mn></mrow></math> blocks.</li>
+<li>Check: 266 blocks hold <math><mrow><mn>266</mn><mo>×</mo><mn>15</mn><mo>=</mo><mn>3990</mn></mrow></math> rows, so 10 rows are left over and need the 267th block.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has <math><msup><mn>10</mn><mn>9</mn></msup></math> rows of 50 bytes in 1 MB blocks. How many blocks does it take, and how long does it take to scan half of them at 10 ms per block?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mi>𝑏𝑓𝑟</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, time = blocks <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">×</mo></math> 0.01 s.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, Reading the formula and "Why the course counts block accesses". This is one row of the L06 table in <a href="../storage/#file-costs">1.10</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mi>B</mi><mo>=</mo><mn>1</mn></mrow></math> MB <math><mrow><mo>=</mo><mn>1048576</mn></mrow></math> bytes.</li>
+<li><math><mrow><mn>1048576</mn><mi>/</mi><mn>50</mn><mo>=</mo><mn>20971.52</mn></mrow></math>, so <math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mn>20971</mn></mrow></math>.</li>
+<li><math><mrow><msup><mn>10</mn><mn>9</mn></msup><mi>/</mi><mn>20971</mn><mo>≈</mo><mn>47684.9</mn></mrow></math>, so <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>47685</mn></mrow></math> blocks.</li>
+<li>Half of them is <math><mrow><mn>47685</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>23842.5</mn></mrow></math>, which L06 rounds to 23843 blocks.</li>
+<li>Time <math><mrow><mo>=</mo><mn>23843</mn><mo>×</mo><mn>0.01</mn><mo>=</mo><mn>238.43</mn></mrow></math> seconds.</li>
+<li>In minutes, <math><mrow><mn>238.43</mn><mi>/</mi><mn>60</mn><mo>≈</mo><mn>3.97</mn></mrow></math> minutes.</li>
+<li>Check: this matches the last row of the L06 heap-file table (23843 blocks, 3.97 minutes).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>An index entry is a 10-byte key followed by a 10-byte block pointer. How many entries fit in a 1024-byte block, and how many bytes are wasted?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>𝑏𝑓𝑟</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math> with <math><mrow><mi>l</mi><mo>=</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, Reading the formula. The same numbers appear in the primary index example of <a href="../indexing/#index-costs">2.5</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Entry length <math><mrow><mi>l</mi><mo>=</mo><mn>10</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>20</mn></mrow></math> bytes.</li>
+<li><math><mrow><mn>1024</mn><mi>/</mi><mn>20</mn><mo>=</mo><mn>51.2</mn></mrow></math>, so 51 entries fit.</li>
+<li>They use <math><mrow><mn>51</mn><mo>×</mo><mn>20</mn><mo>=</mo><mn>1020</mn></mrow></math> bytes.</li>
+<li>Wasted space is <math><mrow><mn>1024</mn><mo>−</mo><mn>1020</mn><mo>=</mo><mn>4</mn></mrow></math> bytes.</li>
+<li>Check: 52 entries would need 1040 bytes, more than 1024.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="binary"><span class="num">B.3</span>Binary numbers and mod</h2>
+<p class="slides">Used in L06 (static hashing) and L07 (extendible, dynamic and linear hashing)</p>
+<p class="oneline">Hashing places a row by looking at some bits of its key, or at the remainder after dividing the key.</p>
+
+<h3>Binary numbers</h3>
+<p>In decimal, each place is worth 10 times the one to its right (ones, tens, hundreds). In <em class="t">binary</em>, each place is worth 2 times the one to its right, and each digit (a bit) is 0 or 1. From the right, the places are worth 1, 2, 4, 8, 16 and so on.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Convert 13 to binary. Take the largest powers of 2 that fit, from the top.</p>
+<ol class="steps">
+<li>8 fits into 13. Write 1 in the 8s place. <math><mrow><mn>13</mn><mo>−</mo><mn>8</mn><mo>=</mo><mn>5</mn></mrow></math> is left.</li>
+<li>4 fits into 5. Write 1 in the 4s place. <math><mrow><mn>5</mn><mo>−</mo><mn>4</mn><mo>=</mo><mn>1</mn></mrow></math> is left.</li>
+<li>2 does not fit into 1. Write 0 in the 2s place.</li>
+<li>1 fits into 1. Write 1 in the 1s place. Nothing is left.</li>
+<li>So 13 is 1101. Check: <math><mrow><mn>8</mn><mo>+</mo><mn>4</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>13</mn></mrow></math>.</li>
+</ol>
+</div>
+<p>The keys in the L07 examples are written with 4 bits. 8 is 1000, 9 is 1001, 10 is 1010, 11 is 1011, 12 is 1100, 13 is 1101, 14 is 1110 and 15 is 1111.</p>
+
+<h3>Leading and trailing bits</h3>
+<p>The <em class="t">leading bits</em> of a binary number are the ones on the left (the most significant, worth the most). The <em class="t">trailing bits</em> are on the right (the least significant). For 1011, the first two bits are 10 and the last two bits are 11. Extendible hashing uses the first <math><mi>d</mi></math> bits of a key to choose a directory entry. In the L07 example the key's leading bits are used, so with <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math> the key 13 = 1101 goes to entry 110. Page 2 works through it in <a href="../indexing/#extendible">2.1</a>.</p>
+
+<h3>The remainder, mod</h3>
+<p><math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi></mrow></math> (read "K mod M") is the remainder when <math><mi>K</mi></math> is divided by <math><mi>M</mi></math>. It is always a whole number from 0 to <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>. For example <math><mrow><mn>27</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow></math>, because <math><mrow><mn>27</mn><mo>=</mo><mn>6</mn><mo>×</mo><mn>4</mn><mo>+</mo><mn>3</mn></mrow></math>. A static hash file with <math><mi>M</mi></math> buckets puts the row with key <math><mi>K</mi></math> in bucket <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi></mrow></math>, so every row lands in one of buckets <math><mrow><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>.</p>
+<p>Two facts about mod are used by linear hashing (<a href="../indexing/#linear">2.3</a>). The first links mod to binary.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><msup><mn>2</mn><mi>j</mi></msup><mo>=</mo><mtext>the last </mtext><mi>j</mi><mtext> bits of </mtext><mi>K</mi><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Dividing by <math><msup><mn>2</mn><mi>j</mi></msup></math> shifts the binary number <math><mi>j</mi></math> places to the right, and the <math><mi>j</mi></math> bits that fall off are the remainder. <strong>Example.</strong> 51 is 110011. Its last 3 bits are 011, which is 3, and <math><mrow><mn>51</mn><mo>=</mo><mn>6</mn><mo>×</mo><mn>8</mn><mo>+</mo><mn>3</mn></mrow></math>, so <math><mrow><mn>51</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math>.</p>
+</div>
+<p>The second fact is about splitting a bucket. If <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi><mo>=</mo><mi>r</mi></mrow></math>, then</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mi>M</mi><mo>∈</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mspace width="0.1667em"></mspace><mi>r</mi><mo separator="true">,</mo><mspace width="0.2778em"></mspace><mi>r</mi><mo>+</mo><mi>M</mi><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Write <math><mrow><mi>K</mi><mo>=</mo><mi>q</mi><mi>M</mi><mo>+</mo><mi>r</mi></mrow></math>, where <math><mi>q</mi></math> is the whole number of times <math><mi>M</mi></math> fits into <math><mi>K</mi></math>.</p>
+<ol class="steps">
+<li>If <math><mi>q</mi></math> is even, write <math><mrow><mi>q</mi><mo>=</mo><mn>2</mn><mi>t</mi></mrow></math>. Then <math><mrow><mi>K</mi><mo>=</mo><mi>t</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>2</mn><mi>M</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>r</mi></mrow></math>, and since <math><mrow><mi>r</mi><mo>&lt;</mo><mi>M</mi><mo>&lt;</mo><mn>2</mn><mi>M</mi></mrow></math>, the remainder by <math><mrow><mn>2</mn><mi>M</mi></mrow></math> is <math><mi>r</mi></math>.</li>
+<li>If <math><mi>q</mi></math> is odd, write <math><mrow><mi>q</mi><mo>=</mo><mn>2</mn><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math>. Then <math><mrow><mi>K</mi><mo>=</mo><mi>t</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>2</mn><mi>M</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>M</mi><mo>+</mo><mi>r</mi></mrow></math>, and since <math><mrow><mi>M</mi><mo>+</mo><mi>r</mi><mo>&lt;</mo><mn>2</mn><mi>M</mi></mrow></math>, the remainder by <math><mrow><mn>2</mn><mi>M</mi></mrow></math> is <math><mrow><mi>r</mi><mo>+</mo><mi>M</mi></mrow></math>.</li>
+</ol>
+<p><strong>Example.</strong> <math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>. The key 7 has <math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math>, and <math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn><mo>=</mo><mn>1</mn><mo>+</mo><mn>2</mn></mrow></math>. The key 5 has <math><mrow><mn>5</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math> and <math><mrow><mn>5</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>1</mn></mrow></math>. Both started in bucket 1, and after the bucket is split with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math> each one lands in bucket 1 or bucket 3. That is why linear hashing can split one bucket without moving rows from any other bucket.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Binary places are worth 1, 2, 4, 8, 16, … from the right.</li>
+<li>Leading bits are on the left, trailing bits on the right.</li>
+<li><math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi></mrow></math> is the remainder, from 0 to <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>. Splitting with <math><mrow><mn>2</mn><mi>M</mi></mrow></math> sends bucket <math><mi>r</mi></math> to <math><mi>r</mi></math> or <math><mrow><mi>r</mi><mo>+</mo><mi>M</mi></mrow></math>.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Write 14 and 11 in 4-bit binary. Which directory entry does each go to if the first 3 bits are used?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Place values 8, 4, 2, 1. The entry is the first <math><mi>d</mi></math> bits, here <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#binary">B.3</a>, the conversion example and "Leading and trailing bits".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>14: 8 fits (6 left), 4 fits (2 left), 2 fits (0 left), 1 does not. So 14 is 1110.</li>
+<li>Its first 3 bits are 111, so it goes to entry 111.</li>
+<li>11: 8 fits (3 left), 4 does not, 2 fits (1 left), 1 fits (0 left). So 11 is 1011.</li>
+<li>Its first 3 bits are 101, so it goes to entry 101.</li>
+<li>Check: <math><mrow><mn>8</mn><mo>+</mo><mn>4</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>14</mn></mrow></math> and <math><mrow><mn>8</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>11</mn></mrow></math>. In the L07 example 14 does sit with 15 under 111, and 11 sits with 10 under 101.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Find <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math> and <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. Does the second follow the rule "<math><mi>r</mi></math> or <math><mrow><mi>r</mi><mo>+</mo><mi>M</mi></mrow></math>"?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>K</mi><mo>=</mo><mi>q</mi><mi>M</mi><mo>+</mo><mi>r</mi></mrow></math> with <math><mrow><mn>0</mn><mo>≤</mo><mi>r</mi><mo>&lt;</mo><mi>M</mi></mrow></math>. Splitting with <math><mrow><mn>2</mn><mi>M</mi></mrow></math> gives <math><mi>r</mi></math> or <math><mrow><mi>r</mi><mo>+</mo><mi>M</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#binary">B.3</a>, the second Reading the formula box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mn>22</mn><mo>=</mo><mn>5</mn><mo>×</mo><mn>4</mn><mo>+</mo><mn>2</mn></mrow></math>, so <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math>.</li>
+<li><math><mrow><mn>22</mn><mo>=</mo><mn>2</mn><mo>×</mo><mn>8</mn><mo>+</mo><mn>6</mn></mrow></math>, so <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>6</mn></mrow></math>.</li>
+<li>Here <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math> and <math><mrow><mi>r</mi><mo>=</mo><mn>2</mn></mrow></math>. The rule allows 2 or <math><mrow><mn>2</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>6</mn></mrow></math>, and the answer is 6.</li>
+<li>Check with bits: 22 is 10110. The last 2 bits are 10 = 2 and the last 3 bits are 110 = 6.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="sets"><span class="num">B.4</span>Sets, bags and keys</h2>
+<p class="slides">Used in L01 (relations and SQL) and L24 (operations on bags)</p>
+<p class="oneline">A set has no repeats. A bag may have repeats. SQL returns bags unless you ask for DISTINCT.</p>
+
+<h3>Sets and bags</h3>
+<p>A <em class="t">set</em> is a collection where each item appears at most once and the order does not matter. A <em class="t">bag</em> (or multiset) also ignores order but allows an item to appear several times. In theory a relation is a set of rows. In practice a database table, and the result of most SQL queries, is a bag. The query <code>SELECT Name FROM Employee</code> lists a name once for every employee with that name. <code>SELECT DISTINCT Name</code> removes the repeats and gives a set. Removing repeats is called <em class="t">duplicate elimination</em>, written <math><mi>δ</mi></math> (delta).</p>
+<p>Union, intersection and difference work on bags by counting copies. Suppose a row <math><mi>t</mi></math> appears <math><mi>n</mi></math> times in <math><mi>R</mi></math> and <math><mi>m</mi></math> times in <math><mi>S</mi></math>.</p>
+<table class="tbl">
+<tr><th>Operation</th><th>Copies of <math><mi>t</mi></math> in the result</th><th><math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math>, <math><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow></math></th></tr>
+<tr><td>Bag union <math><mrow><mi>R</mi><msub><mo>∪</mo><mi>B</mi></msub><mi>S</mi></mrow></math></td><td><math><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></math></td><td>4</td></tr>
+<tr><td>Bag intersection <math><mrow><mi>R</mi><msub><mo>∩</mo><mi>B</mi></msub><mi>S</mi></mrow></math></td><td><math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo separator="true">,</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>1</td></tr>
+<tr><td>Bag difference <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math></td><td><math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>2</td></tr>
+</table>
+<p>The <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mo form="prefix" stretchy="false">⋅</mo><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> stops the count going negative. If <math><mi>t</mi></math> appears once in <math><mi>R</mi></math> and three times in <math><mi>S</mi></math>, <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math> has no copies of it. Page 5 shows that some rules true for sets fail for bags (<a href="../queries/#bags">5.4</a>).</p>
+
+<h3>Keys and distinct values</h3>
+<p>A <em class="t">key</em> of a relation is a smallest set of attributes whose values are different in every row. RollNo is a key of Student, because no two students share a roll number. Name is not, because two students can share a name. Keys and foreign keys are defined fully in <a href="../storage/#relations">1.1</a>.</p>
+<p>The number of different values an attribute takes is written <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, read "the number of distinct values of <math><mi>a</mi></math> in <math><mi>R</mi></math>". For a key, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> equals the number of rows <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. For an attribute like Dno with 5 departments, <math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mtext>Dno</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> however many employees there are. Size estimates on page 5 (<a href="../queries/#estimation">5.5</a>) and index costs on page 2 depend on this number. If rows are spread evenly, each value of <math><mi>a</mi></math> appears in about <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> rows.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee has 40,000 rows and attribute A takes 200 distinct values, evenly spread. Then each value of A appears in <math><mrow><mn>40000</mn><mi>/</mi><mn>200</mn><mo>=</mo><mn>200</mn></mrow></math> rows. The clustering index example in <a href="../indexing/#index-costs">2.5</a> uses exactly these numbers.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Set: no repeats. Bag: repeats allowed. SQL gives bags unless DISTINCT.</li>
+<li>Bag union adds counts, intersection takes the smaller, difference subtracts and stops at 0.</li>
+<li><math><mrow><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is the number of distinct values. Each value appears in about <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mi>V</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo separator="true">,</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> rows.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mrow><mi>R</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></mrow></math> and <math><mrow><mi>S</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>d</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></mrow></math> are bags. Find <math><mrow><mi>R</mi><msub><mo>∪</mo><mi>B</mi></msub><mi>S</mi></mrow></math>, <math><mrow><mi>R</mi><msub><mo>∩</mo><mi>B</mi></msub><mi>S</mi></mrow></math>, <math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math> and <math><mrow><mi>S</mi><msub><mo>−</mo><mi>B</mi></msub><mi>R</mi></mrow></math>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Copies in union <math><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></math>, in intersection <math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo separator="true">,</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, in difference <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sets">B.4</a>, the table of bag operations.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Count copies. In <math><mi>R</mi></math>: a 3, b 1, c 1, d 0. In <math><mi>S</mi></math>: a 1, b 2, c 0, d 1.</li>
+<li>Union adds. a 4, b 3, c 1, d 1, so <math><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>b</mi><mo separator="true">,</mo><mi>c</mi><mo separator="true">,</mo><mi>d</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></math>.</li>
+<li>Intersection takes the minimum. a 1, b 1, c 0, d 0, so <math><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></math>.</li>
+<li><math><mrow><mi>R</mi><msub><mo>−</mo><mi>B</mi></msub><mi>S</mi></mrow></math>. a <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>3</mn><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>, b <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, c 1, d 0, so <math><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>a</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></math>.</li>
+<li><math><mrow><mi>S</mi><msub><mo>−</mo><mi>B</mi></msub><mi>R</mi></mrow></math>. a <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo>−</mo><mn>3</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, b <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>2</mn><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>, c 0, d 1, so <math><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mi>b</mi><mo separator="true">,</mo><mi>d</mi><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></math>.</li>
+<li>Check: the union has <math><mrow><mn>5</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>9</mn></mrow></math> items, the sizes of <math><mi>R</mi></math> and <math><mi>S</mi></math> added.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A table Allot(RoomId, RollNo, StartDate) records which student stayed in which room from which date. A student can move rooms and a room holds different students over time. Is RollNo a key? Is (RoomId, RollNo)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A key is a smallest set of attributes whose values differ in every row.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sets">B.4</a>, "Keys and distinct values". L01 uses this Allot table.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>A student who moves rooms has two rows with the same RollNo. So RollNo alone is not a key.</li>
+<li>A student can leave room 112 and come back to it later. That gives two rows with the same (RoomId, RollNo) and different StartDate. So (RoomId, RollNo) is not a key either.</li>
+<li>A student cannot start two stays on the same date, so (RollNo, StartDate) has a different value in every row.</li>
+<li>Neither RollNo nor StartDate alone is enough, so (RollNo, StartDate) is a smallest such set, and it is a key.</li>
+<li>Check: (RoomId, RollNo, StartDate) is also unique, but it is not a key because it is not the smallest. Dropping RoomId still leaves a unique set.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="algebra"><span class="num">B.5</span>Relational algebra</h2>
+<p class="slides">Used in L01 (operators), L12 (implementing them) and L23 to L25 (query processing)</p>
+<p class="oneline">A small set of operators, each taking tables and giving a table, describes every query.</p>
+<p>SQL says what result is wanted. <em class="t">Relational algebra</em> writes the same query as a combination of operators, which is the form the database optimises and runs. Each operator takes one or two relations and returns a relation, so operators can be stacked.</p>
+<table class="tbl">
+<tr><th>Symbol</th><th>Name</th><th>What it does</th></tr>
+<tr><td><math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>Select (sigma)</td><td>keeps the rows of <math><mi>R</mi></math> that satisfy condition <math><mi>c</mi></math></td></tr>
+<tr><td><math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>Project (pi)</td><td>keeps only the columns in list <math><mi>L</mi></math></td></tr>
+<tr><td><math><mrow><mi>R</mi><mo>×</mo><mi>S</mi></mrow></math></td><td>Cartesian product</td><td>pairs every row of <math><mi>R</mi></math> with every row of <math><mi>S</mi></math></td></tr>
+<tr><td><math><mrow><mi>R</mi><msub><mo>⋈</mo><mi>c</mi></msub><mi>S</mi></mrow></math></td><td>Join (bowtie)</td><td>pairs rows of <math><mi>R</mi></math> and <math><mi>S</mi></math> that satisfy <math><mi>c</mi></math>, same as <math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>×</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td></tr>
+<tr><td><math><mrow><mi>R</mi><mo>∪</mo><mi>S</mi></mrow></math>, <math><mrow><mi>R</mi><mo>∩</mo><mi>S</mi></mrow></math>, <math><mrow><mi>R</mi><mo>−</mo><mi>S</mi></mrow></math></td><td>Union, intersection, difference</td><td>as for sets or bags (<a href="#sets">B.4</a>)</td></tr>
+<tr><td><math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>Duplicate elimination (delta)</td><td>removes repeated rows</td></tr>
+<tr><td><math><mrow><msub><mi>γ</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>Grouping (gamma)</td><td>groups rows and computes aggregates such as COUNT, like GROUP BY</td></tr>
+</table>
+<p>A join whose condition is an equality, such as <math><mrow><mi>R</mi><mi>.</mi><mi>A</mi><mo>=</mo><mi>S</mi><mi>.</mi><mi>B</mi></mrow></math>, is an <em class="t">equijoin</em>, the most common kind. Union, intersection and difference need <em class="t">union-compatible</em> relations, meaning the same number of columns with matching domains (<a href="../storage/#spj">1.2</a>).</p>
+
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee(Eno, Ename, Dno, Salary), written E below, has rows (1, Asha, 5, 120000), (2, Ravi, 4, 60000), (3, Asha, 5, 90000). Department(Dnumber, Dname), written D, has rows (4, Sales), (5, Research).</p>
+<ol class="steps">
+<li><math><mrow><msub><mi>σ</mi><mrow><mtext>Salary</mtext><mo>&gt;</mo><mn>80000</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> keeps rows 1 and 3.</li>
+<li><math><mrow><msub><mi>π</mi><mtext>Ename</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> gives {Asha, Ravi} as a set. As a bag (plain SQL SELECT) it gives Asha, Ravi, Asha.</li>
+<li><math><mrow><mi>E</mi><msub><mo>⋈</mo><mrow><mtext>Dno</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>Dnumber</mtext></mrow></msub><mi>D</mi></mrow></math> gives three rows. Each employee row is joined to its department row, for example (1, Asha, 5, 120000, 5, Research).</li>
+<li>The expression below gives (Asha, Research), from row 1 only. <math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>π</mi><mrow><mtext>Ename</mtext><mo separator="true">,</mo><mtext>Dname</mtext></mrow></msub><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>σ</mi><mrow><mtext>Sal</mtext><mo>&gt;</mo><mn>100000</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>E</mi><mo>⋈</mo><mi>D</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math> Here Sal is short for Salary and the join condition Dno = Dnumber is left off the <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">⋈</mo></math> to save space.</li>
+</ol>
+</div>
+
+<h3>Reading an expression as a tree</h3>
+<p>An expression with several operators is read from the inside out. Draw it as a tree with the relations at the leaves and each operator as a node above its inputs. The last example becomes this tree, read from bottom to top.</p>
+<table class="tbl">
+<tr><th>Level</th><th>Node</th><th>Its input</th></tr>
+<tr><td>top</td><td><math><msub><mi>π</mi><mrow><mtext>Ename</mtext><mo separator="true">,</mo><mtext>Dname</mtext></mrow></msub></math></td><td>the select below it</td></tr>
+<tr><td>middle</td><td><math><msub><mi>σ</mi><mrow><mtext>Salary</mtext><mo>&gt;</mo><mn>100000</mn></mrow></msub></math></td><td>the join below it</td></tr>
+<tr><td>bottom</td><td><math><msub><mo form="prefix" stretchy="false">⋈</mo><mrow><mtext>Dno</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>Dnumber</mtext></mrow></msub></math></td><td>E and D (the leaves)</td></tr>
+</table>
+<p>Data flows upward. Page 5 changes trees like this one to make them cheaper, for example by moving the select below the join so that fewer rows are joined (<a href="../queries/#heuristic">5.2</a>).</p>
+
+<h3>SPJ queries</h3>
+<p>Most queries are <em class="t">select-project-join</em> (SPJ) queries. Their general form over relations <math><mrow><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>n</mi></msub></mrow></math> is</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>π</mi><mi>L</mi></msub><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>σ</mi><mi>c</mi></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>⋈</mo><msub><mi>R</mi><mn>2</mn></msub><mo>⋈</mo><mo>⋯</mo><mo>⋈</mo><msub><mi>R</mi><mi>n</mi></msub><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Join the relations, keep the rows that pass the condition <math><mi>c</mi></math> (which may combine several conditions with AND and OR), then keep the columns in <math><mi>L</mi></math>. An SQL query <code>SELECT L FROM R1, …, Rn WHERE c</code> means exactly this. FROM lists the relations, WHERE gives <math><msub><mi>σ</mi><mi>c</mi></msub></math> (including the join conditions), and SELECT gives <math><msub><mi>π</mi><mi>L</mi></msub></math>.</p>
+</div>
+<h3>Sizes to keep in mind</h3>
+<ul>
+<li><math><mi>σ</mi></math> never adds rows. <math><mrow><mi>|</mi><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi><mo>≤</mo><mi>|</mi><mi>R</mi><mi>|</mi></mrow></math>, where <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi></mrow></math> means the number of rows of <math><mi>R</mi></math>.</li>
+<li><math><mrow><mi>R</mi><mo>×</mo><mi>S</mi></mrow></math> has exactly <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi><mo>×</mo><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math> rows.</li>
+<li><math><mrow><mi>R</mi><mo>⋈</mo><mi>S</mi></mrow></math> has between 0 and <math><mrow><mi>|</mi><mi>R</mi><mi>|</mi><mo>×</mo><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math> rows.</li>
+<li><math><mi>π</mi></math> keeps the number of rows as a bag. As a set it can only shrink them.</li>
+</ul>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li><math><mi>σ</mi></math> picks rows, <math><mi>π</mi></math> picks columns, <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">⋈</mo></math> combines tables, <math><mi>δ</mi></math> removes repeats, <math><mi>γ</mi></math> groups.</li>
+<li>A join is a product followed by a select: <math><mrow><mi>R</mi><msub><mo>⋈</mo><mi>c</mi></msub><mi>S</mi><mo>=</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>×</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>Read expressions from the inside out, as a tree with relations at the leaves.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Write in relational algebra: <code>SELECT Ename, Dname FROM Employee E, Department D WHERE E.Dno = D.Dnumber AND D.Location = 'Hyderabad'</code>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>×</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, or with the join condition inside the join, <math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><msup><mi>c</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-sml-pad">′</mo></msup></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><msub><mo>⋈</mo><mi>j</mi></msub><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, "SPJ queries" and Reading the formula.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>FROM lists Employee (E) and Department (D), so start from the product <math><mrow><mi>E</mi><mo>×</mo><mi>D</mi></mrow></math>.</li>
+<li>The condition E.Dno = D.Dnumber links the two tables, so it is the join condition. That turns the product into <math><mrow><mi>E</mi><msub><mo>⋈</mo><mrow><mtext>Dno</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>Dnumber</mtext></mrow></msub><mi>D</mi></mrow></math>.</li>
+<li>The condition on Location is an ordinary select. Apply <math><msub><mi>σ</mi><mrow><mtext>Location</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>’Hyderabad’</mtext></mrow></msub></math> to the join.</li>
+<li>SELECT keeps Ename and Dname, so apply <math><msub><mi>π</mi><mrow><mtext>Ename</mtext><mo separator="true">,</mo><mtext>Dname</mtext></mrow></msub></math> last.</li>
+<li>The result is <math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>π</mi><mrow><mtext>Ename</mtext><mo separator="true">,</mo><mtext>Dname</mtext></mrow></msub><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>σ</mi><mrow><mtext>Loc</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>’Hyd’</mtext></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>E</mi><mo>⋈</mo><mi>D</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo></mrow></math> where Loc = 'Hyd' is short for Location = 'Hyderabad' and the join condition is Dno = Dnumber.</li>
+<li>Check: reading the tree bottom-up gives join, then filter by Hyderabad, then keep two columns, which is what the SQL asks.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mi>R</mi></math> has 1000 rows and <math><mi>S</mi></math> has 50 rows. What are the smallest and largest possible sizes of <math><mrow><mi>R</mi><mo>×</mo><mi>S</mi></mrow></math>, <math><mrow><mi>R</mi><mo>⋈</mo><mi>S</mi></mrow></math> and <math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>|</mi><mi>R</mi><mo>×</mo><mi>S</mi><mi>|</mi><mo>=</mo><mi>|</mi><mi>R</mi><mi>|</mi><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math>, <math><mrow><mn>0</mn><mo>≤</mo><mi>|</mi><mi>R</mi><mo>⋈</mo><mi>S</mi><mi>|</mi><mo>≤</mo><mi>|</mi><mi>R</mi><mi>|</mi><mi>|</mi><mi>S</mi><mi>|</mi></mrow></math>, <math><mrow><mn>0</mn><mo>≤</mo><mi>|</mi><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi><mo>≤</mo><mi>|</mi><mi>R</mi><mi>|</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, "Sizes to keep in mind".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The product pairs every row with every row, so it has exactly <math><mrow><mn>1000</mn><mo>×</mo><mn>50</mn><mo>=</mo><mn>50000</mn></mrow></math> rows. Smallest and largest are both 50,000.</li>
+<li>A join keeps only the pairs that match. If none match it has 0 rows.</li>
+<li>If every pair matches (for example every row has the same join value) it has all 50,000.</li>
+<li>A select keeps some of the 1000 rows of <math><mi>R</mi></math>, so its size is between 0 and 1000.</li>
+<li>Check: the join is a select applied to the product, so it can never be larger than the product.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Using the Employee table of the example above, what does <math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>π</mi><mrow><mtext>Ename</mtext><mo separator="true">,</mo><mtext>Dno</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>E</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> return?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mi>π</mi></math> keeps columns (as a bag), <math><mi>δ</mi></math> removes repeated rows.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, the operator table, and <a href="#sets">B.4</a> for duplicate elimination.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Project the three rows onto (Ename, Dno). That gives (Asha, 5), (Ravi, 4), (Asha, 5).</li>
+<li>Rows 1 and 3 are now identical.</li>
+<li><math><mi>δ</mi></math> keeps one copy, giving (Asha, 5) and (Ravi, 4).</li>
+<li>Check: this is the L01 point that two employees with the same name, department (and salary, in the slide) appear only once in a set result.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="counting"><span class="num">B.6</span>Counting</h2>
+<p class="slides">Used in L21 (serial schedules) and L25 (join orders and the dynamic programming table)</p>
+<p class="oneline">A few counting formulas tell you how many orders, pairs or groups there are to consider.</p>
+<table class="tbl">
+<tr><th>Question</th><th>Count</th><th>Example</th></tr>
+<tr><td>Orders of <math><mi>n</mi></math> different things</td><td><math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mi>n</mi><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>×</mo><mo>⋯</mo><mo>×</mo><mn>1</mn></mrow></math></td><td><math><mrow><mn>4</mn><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mn>24</mn></mrow></math></td></tr>
+<tr><td>Ordered pairs <math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>i</mi><mo separator="true">,</mo><mi>j</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math> with <math><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></math></td><td><math><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td><td>101 nodes: 10,100</td></tr>
+<tr><td>Unordered pairs</td><td><math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mn>2</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mn>2</mn></mfrac></mrow></math></td><td>4 relations: 6</td></tr>
+<tr><td>Groups of <math><mi>k</mi></math> out of <math><mi>n</mi></math></td><td><math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow><mrow><mi>k</mi><mo form="postfix" stretchy="false">!</mo><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow></mfrac></mrow></math></td><td><math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>4</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mn>4</mn></mrow></math></td></tr>
+<tr><td>All subsets, including the empty one</td><td><math><msup><mn>2</mn><mi>n</mi></msup></math></td><td><math><mrow><msup><mn>2</mn><mn>4</mn></msup><mo>=</mo><mn>16</mn></mrow></math></td></tr>
+</table>
+<div class="card goal"><span class="tag">Reading the formulas</span>
+<p><math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> is read "<math><mi>n</mi></math> factorial". The first place can hold any of <math><mi>n</mi></math> things, the second any of the <math><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></math> left, and so on, so the choices multiply. <math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></math> is read "<math><mi>n</mi></math> choose <math><mi>k</mi></math>". It counts groups where order does not matter, so it divides the <math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> orders by the <math><mrow><mi>k</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> orders inside the group and the <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false">!</mo></mrow></math> orders of the rest. For subsets, each of the <math><mi>n</mi></math> things is either in or out, which gives <math><mrow><mn>2</mn><mo>×</mo><mn>2</mn><mo>×</mo><mo>⋯</mo><mo>=</mo><msup><mn>2</mn><mi>n</mi></msup></mrow></math> choices.</p>
+<p><strong>Where it is used.</strong> Three transactions can run one after another in <math><mrow><mn>3</mn><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mn>6</mn></mrow></math> serial orders (<a href="../transactions/#schedules">4.4</a>). Four relations can be joined in <math><mrow><mn>4</mn><mo form="postfix" stretchy="false">!</mo><mo>=</mo><mn>24</mn></mrow></math> orders of a left-deep tree, and the dynamic programming method on page 5 keeps one table entry for each non-empty subset of the relations, <math><mrow><msup><mn>2</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>15</mn></mrow></math> entries for four (<a href="../queries/#join-order">5.7</a>).</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li><math><mrow><mi>n</mi><mo form="postfix" stretchy="false">!</mo></mrow></math> orders, <math><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> ordered pairs, <math><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mn>2</mn></mrow></math> unordered pairs.</li>
+<li><math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></math> groups of <math><mi>k</mi></math>, and <math><msup><mn>2</mn><mi>n</mi></msup></math> subsets in all.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>How many entries does the dynamic programming table have for joining four relations R, S, T, U, counting one entry for every subset of one or more relations? How many are pairs?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Subsets of size <math><mi>k</mi></math>: <math><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></math>. Non-empty subsets: <math><mrow><msup><mn>2</mn><mi>n</mi></msup><mo>−</mo><mn>1</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#counting">B.6</a>, the table and Reading the formulas.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Single relations: <math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>4</mn><mn>1</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mn>4</mn></mrow></math>.</li>
+<li>Pairs: <math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>4</mn><mn>2</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mn>4</mn><mo>×</mo><mn>3</mn></mrow><mn>2</mn></mfrac><mo>=</mo><mn>6</mn></mrow></math>. They are RS, RT, RU, ST, SU, TU.</li>
+<li>Triples: <math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>4</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mn>4</mn></mrow></math>.</li>
+<li>All four: <math><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>4</mn><mn>4</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>.</li>
+<li>Total <math><mrow><mn>4</mn><mo>+</mo><mn>6</mn><mo>+</mo><mn>4</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>15</mn></mrow></math>.</li>
+<li>Check: <math><mrow><msup><mn>2</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>16</mn><mo>−</mo><mn>1</mn><mo>=</mo><mn>15</mn></mrow></math>. The L25 example table has 4, 6 and 4 columns in its three steps, then the final row.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A graph has 101 nodes and an edge from every node to every other node. How many edges are there? How many 2-hop paths <math><mrow><msub><mi>v</mi><mi>i</mi></msub><mo>→</mo><msub><mi>v</mi><mi>j</mi></msub><mo>→</mo><msub><mi>v</mi><mi>k</mi></msub></mrow></math> are there if nodes may repeat but no edge goes from a node to itself?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Ordered pairs with <math><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></math>: <math><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#counting">B.6</a>, the table. The query processing assignment in <a href="../queries/#qp-assignment">5.9</a> starts from this count.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>An edge is an ordered pair of different nodes, so there are <math><mrow><mn>101</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>10100</mn></mrow></math> edges.</li>
+<li>For a 2-hop path, choose the first edge in 10,100 ways.</li>
+<li>The second edge must start where the first ended and go to any of the other 100 nodes.</li>
+<li>So there are <math><mrow><mn>10100</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>1,010,000</mn></mrow></math> two-hop paths.</li>
+<li>Check: the path may return to its start (<math><mrow><msub><mi>v</mi><mi>k</mi></msub><mo>=</mo><msub><mi>v</mi><mi>i</mi></msub></mrow></math>) because nodes can repeat, so the second step really has all 100 choices.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a href="../"><small>Previous</small>Start here</a><a class="nx" href="../storage/"><small>Next</small>Storage</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

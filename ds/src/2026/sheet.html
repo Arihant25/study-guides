@@ -1,0 +1,159 @@
+<!--desc: Every formula from the Data Systems 2026 prep guide on one page, grouped by page, each with a link to the section that explains it: block accesses, index costs, B+-tree order, join costs, timestamp rules, size estimates.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Formula sheet</div>
+  <h1>Formula sheet</h1>
+  <p class="lead">Every formula in the guide, grouped by page. The last column links to the section that explains the symbols and works an example. Use the sheet to revise, not to learn. If a row means nothing to you, follow its link.</p>
+</header>
+
+<section>
+<h2 id="conventions">Notation used throughout</h2>
+<table class="tbl sheet">
+<thead><tr><th>Symbol</th><th>Meaning</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>\(B\)</td><td>Block (page) size in bytes. On Page 5, \(B(R)\) is the number of blocks of R</td><td><a href="../basics/#units">B.2</a></td></tr>
+<tr><td>\(N\), \(T(R)\)</td><td>Number of rows (tuples) of a relation</td><td><a href="../basics/#units">B.2</a></td></tr>
+<tr><td>\(l\), \(l_K\)</td><td>Length in bytes of a row, of a key value</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>\(\mathit{bfr}\)</td><td>Blocking factor, rows (or entries) per block</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>\(n_r\)</td><td>Number of blocks a relation occupies</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>\(l_{\text{blkptr}}\), \(l_{\text{recptr}}\)</td><td>Size of a block pointer, of a record (row) pointer</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>\(f_A\), \(V(R,a)\)</td><td>Number of distinct values of an attribute</td><td><a href="../basics/#sets">B.4</a></td></tr>
+<tr><td>\(M\)</td><td>Number of buffer pages in memory (on hashing pages, the number of buckets)</td><td><a href="../storage/#external-hashing">1.11</a></td></tr>
+<tr><td>\(p\), \(p_{\text{leaf}}\)</td><td>Order of a tree node (most pointers it can hold)</td><td><a href="../indexing/#btree">2.8</a></td></tr>
+<tr><td>\(TS(T)\), R-TS, W-TS</td><td>Timestamp of a transaction, largest timestamp that read or wrote an item</td><td><a href="../transactions/#timestamp">4.10</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-basics">Basics</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Logarithm</td><td>\(\log_2 n = x\) means \(2^x = n\)</td><td><a href="../basics/#logs">B.1</a></td></tr>
+<tr><td>Change of base</td><td>\(\log_b n = \ln n/\ln b\)</td><td><a href="../basics/#logs">B.1</a></td></tr>
+<tr><td>Rounding</td><td>\(\lfloor x \rfloor\) for "how many fit", \(\lceil x \rceil\) for "how many are needed"</td><td><a href="../basics/#logs">B.1</a></td></tr>
+<tr><td>Time from block accesses</td><td>blocks × 10 ms (the L06 assumption)</td><td><a href="../basics/#units">B.2</a></td></tr>
+<tr><td>Mod as bits</td><td>\(K \bmod 2^j\) is the last \(j\) bits of \(K\)</td><td><a href="../basics/#binary">B.3</a></td></tr>
+<tr><td>Splitting a hash bucket</td><td>\(K \bmod M = r\) gives \(K \bmod 2M \in \{r, r+M\}\)</td><td><a href="../basics/#binary">B.3</a></td></tr>
+<tr><td>Bag union, intersection, difference</td><td>\(n+m\), \(\min(n,m)\), \(\max(0, n-m)\) copies</td><td><a href="../basics/#sets">B.4</a></td></tr>
+<tr><td>Rows per value</td><td>\(T(R)/V(R,a)\)</td><td><a href="../basics/#sets">B.4</a></td></tr>
+<tr><td>Join as product and select</td><td>\(R \join_c S = \sigma_c(R \times S)\)</td><td><a href="../basics/#algebra">B.5</a></td></tr>
+<tr><td>SPJ form</td><td>\(\pi_L(\sigma_c(R_1 \join \cdots \join R_n))\)</td><td><a href="../basics/#algebra">B.5</a></td></tr>
+<tr><td>Counting</td><td>orders \(n!\), pairs \(n(n-1)/2\), groups \(\binom nk\), subsets \(2^n\)</td><td><a href="../basics/#counting">B.6</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-storage">Page 1 · Storage</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Integer range, \(b\) bytes</td><td>unsigned \(0\) to \(2^{8b}-1\), signed \(-2^{8b-1}\) to \(2^{8b-1}-1\)</td><td><a href="../storage/#datatypes">1.4</a></td></tr>
+<tr><td>FLOAT</td><td>\(1.f \times 2^e\), exponent field \(e + 127\) (DOUBLE \(e + 1023\))</td><td><a href="../storage/#datatypes">1.4</a></td></tr>
+<tr><td>Heap page offset</td><td>page number × page size</td><td><a href="../storage/#pages">1.7</a></td></tr>
+<tr><td>Rows per slotted page</td><td>largest \(n\) with header \(+ n(l + \text{slot}) \le B\)</td><td><a href="../storage/#slotted">1.8</a></td></tr>
+<tr><td>Tuple identifier</td><td>TID \(= (\text{page}, \text{slot})\)</td><td><a href="../storage/#slotted">1.8</a></td></tr>
+<tr><td>Spanned blocks</td><td>\(\lceil Nl/B \rceil\)</td><td><a href="../storage/#rows">1.9</a></td></tr>
+<tr><td>Blocking factor</td><td>\(\mathit{bfr} = \lfloor B/l \rfloor\)</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>Blocks for \(N\) rows</td><td>\(n_r = \lceil N/\mathit{bfr} \rceil\)</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>Heap search</td><td>\(n_r/2\) on average for a key, \(n_r\) for a non-key or a full scan</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>Sorted file search</td><td>\(\lceil \log_2 n_r \rceil\), plus \(\lceil s/\mathit{bfr} \rceil\) for \(s\) matching rows</td><td><a href="../storage/#file-costs">1.10</a></td></tr>
+<tr><td>External hashing I/O</td><td>\(\sum_{i=1}^{k}(r_i + w_i) + 2X\), with perfect hashing \(2N(k+1)\)</td><td><a href="../storage/#external-hashing">1.11</a></td></tr>
+<tr><td>Largest file hashed without recursion</td><td>\(M(M-1)\) pages</td><td><a href="../storage/#external-hashing">1.11</a></td></tr>
+<tr><td>Static hash file</td><td>\(h(K) = K \bmod M\), about 1 access plus the overflow chain</td><td><a href="../storage/#hash-files">1.12</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-indexing">Page 2 · Hashing and indexes</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Extendible directory</td><td>\(2^d\) entries, each bucket's local depth \(d' \le d\)</td><td><a href="../indexing/#extendible">2.1</a></td></tr>
+<tr><td>Linear hash functions</td><td>\(h_j(K) = K \bmod (2^j M)\)</td><td><a href="../indexing/#linear">2.3</a></td></tr>
+<tr><td>Linear hash search</td><td>\(m = h_j(K)\), and if \(m < n\) then \(m = h_{j+1}(K)\)</td><td><a href="../indexing/#linear">2.3</a></td></tr>
+<tr><td>Index entry length</td><td>\(l_I = l_{\text{value}} + l_{\text{ptr}}\)</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Index entries</td><td>\(n_r\) (primary), \(f_A\) (clustering, secondary on a non-key), \(N\) (secondary on a key)</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Primary or secondary on a key</td><td>\(\lceil \log_2 n_I \rceil + 1\)</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Clustering index</td><td>\(\lceil \log_2 n_I \rceil + \lceil (N/f_A)/\mathit{bfr} \rceil\)</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Secondary on a non-key</td><td>\(\lceil \log_2 n_I \rceil + \lceil (N/f_A)/\lfloor B/l_{\text{recptr}} \rfloor \rceil + N/f_A\)</td><td><a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Two-pass sort</td><td>needs \(\lceil b/M \rceil \le M - 1\), costs \(4b\) (\(3b\) without the final write)</td><td><a href="../indexing/#sorting">2.6</a></td></tr>
+<tr><td>Multi-pass sort</td><td>\(2b\bigl(1 + \lceil \log_{M-1} \lceil b/M \rceil \rceil\bigr)\)</td><td><a href="../indexing/#sorting">2.6</a></td></tr>
+<tr><td>Multi-level index</td><td>\(t = \lceil \log_{\text{fo}} N_I \rceil\) levels, cost \(t + 1\)</td><td><a href="../indexing/#multilevel">2.7</a></td></tr>
+<tr><td>B-tree order</td><td>\(p\,l_{\text{blkptr}} + (p-1)(l_K + l_{\text{recptr}}) \le B\)</td><td><a href="../indexing/#btree">2.8</a></td></tr>
+<tr><td>B+-tree internal order</td><td>\(p\,l_{\text{blkptr}} + (p-1)\,l_K \le B\)</td><td><a href="../indexing/#bplustree">2.9</a></td></tr>
+<tr><td>B+-tree leaf order</td><td>\(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}} \le B\)</td><td><a href="../indexing/#bplustree">2.9</a></td></tr>
+<tr><td>Nodes in use</td><td>about \(\tfrac23\) of the order</td><td><a href="../indexing/#bplustree">2.9</a></td></tr>
+<tr><td>Three-level B+-tree holds</td><td>\(p \cdot p \cdot p_{\text{leaf}}\) records</td><td><a href="../indexing/#bplustree">2.9</a></td></tr>
+<tr><td>Bitmap index size</td><td>\(l \times n\) bits (values × rows)</td><td><a href="../indexing/#bitmap">2.10</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-execution">Page 3 · Operators and buffers</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Horizontal fragments</td><td>\(R_i = \sigma_{P_i}(R)\), \(R = R_1 \cup \cdots \cup R_n\)</td><td><a href="../execution/#partitioning">3.1</a></td></tr>
+<tr><td>Vertical fragments</td><td>\(R_i = \pi_{PK, A_i}(R)\), \(R = R_1 \join \cdots \join R_n\)</td><td><a href="../execution/#partitioning">3.1</a></td></tr>
+<tr><td>Derived horizontal</td><td>\(R_i = R \ltimes \sigma_{P_i}(S)\)</td><td><a href="../execution/#partitioning">3.1</a></td></tr>
+<tr><td>Dictionary code width</td><td>\(\lceil \log_2 |D| \rceil\) bits</td><td><a href="../execution/#compression">3.2</a></td></tr>
+<tr><td>Delta binary packed</td><td>\(d_i = x_i - x_{i-1}\), store \(d_i - \min d\) in the bits of the largest</td><td><a href="../execution/#columnar">3.3</a></td></tr>
+<tr><td>Row nested loop join</td><td>\(B(R) + T(R)\,B(S)\)</td><td><a href="../execution/#joins">3.6</a></td></tr>
+<tr><td>Block nested loop join</td><td>\(B_o + \lceil B_o/(M-2) \rceil\,B_i\)</td><td><a href="../execution/#joins">3.6</a></td></tr>
+<tr><td>Index nested loop join</td><td>\(B_o + T_o \cdot c\), \(c\) = cost of one index lookup</td><td><a href="../execution/#joins">3.6</a></td></tr>
+<tr><td>Sort-merge join</td><td>\(B(R) + B(S)\) if sorted, \(5(B(R) + B(S))\) with two-pass sorts</td><td><a href="../execution/#joins">3.6</a></td></tr>
+<tr><td>One-pass hash join</td><td>\(B(R) + B(S)\), build side \(\le M - 2\) blocks</td><td><a href="../execution/#hash-join">3.7</a></td></tr>
+<tr><td>Grace hash join</td><td>\(3(B(R) + B(S))\), build side \(\le M(M-1)\) blocks</td><td><a href="../execution/#hash-join">3.7</a></td></tr>
+<tr><td>Distributed select</td><td>\(\sigma_c(R) = \bigcup_i \sigma_c(R_i)\)</td><td><a href="../execution/#distributed">3.9</a></td></tr>
+<tr><td>Semijoin transfer</td><td>size of \(\pi_A(S)\) + size of \(R \ltimes \pi_A(S)\)</td><td><a href="../execution/#distributed">3.9</a></td></tr>
+<tr><td>Co-partitioned join</td><td>\(R \join S = \bigcup_i (R_i \join S_i)\)</td><td><a href="../execution/#distributed">3.9</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-transactions">Page 4 · Transactions</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula or rule</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Serial schedules of \(n\) transactions</td><td>\(n!\)</td><td><a href="../transactions/#schedules">4.4</a></td></tr>
+<tr><td>Interleavings of \(m\) and \(n\) operations</td><td>\(\binom{m+n}{m}\)</td><td><a href="../transactions/#schedules">4.4</a></td></tr>
+<tr><td>Conflict</td><td>same item, different transactions, at least one write</td><td><a href="../transactions/#schedules">4.4</a></td></tr>
+<tr><td>Conflict serializable</td><td>serializability graph has no cycle</td><td><a href="../transactions/#conflict-serializability">4.5</a></td></tr>
+<tr><td>Timestamp read rule</td><td>abort if \(TS(T_i) < \text{W-TS}(X)\), else \(\text{R-TS}(X) = \max(\text{R-TS}(X), TS(T_i))\)</td><td><a href="../transactions/#timestamp">4.10</a></td></tr>
+<tr><td>Timestamp write rule</td><td>abort if \(TS(T_i) < \text{R-TS}(X)\) or \(TS(T_i) < \text{W-TS}(X)\), else \(\text{W-TS}(X) = TS(T_i)\)</td><td><a href="../transactions/#timestamp">4.10</a></td></tr>
+<tr><td>Thomas write rule</td><td>skip the write if only \(TS(T_i) < \text{W-TS}(X)\) fails</td><td><a href="../transactions/#timestamp">4.10</a></td></tr>
+<tr><td>OCC case 2</td><td>\(WS(T_i) \cap RS(T_j) = \emptyset\)</td><td><a href="../transactions/#occ">4.11</a></td></tr>
+<tr><td>OCC case 3</td><td>\(WS(T_i) \cap RS(T_j) = \emptyset\) and \(WS(T_i) \cap WS(T_j) = \emptyset\)</td><td><a href="../transactions/#occ">4.11</a></td></tr>
+<tr><td>Log records</td><td>undo &lt;T, X, old&gt;, redo &lt;T, X, new&gt;, undo/redo &lt;T, X, old, new&gt;</td><td><a href="../transactions/#recovery">4.13</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="f-queries">Page 5 · Query processing</h2>
+<table class="tbl sheet">
+<thead><tr><th>What</th><th>Formula</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td>Bag operations</td><td>union \(n+m\), intersection \(\min(n,m)\), difference \(\max(0, n-m)\)</td><td><a href="../queries/#bags">5.4</a></td></tr>
+<tr><td>Blocks after a projection</td><td>\(\lceil T/\mathit{bfr} \rceil\), \(\mathit{bfr} = \lfloor \text{usable bytes}/\text{row length} \rfloor\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Equality selection</td><td>\(T(R)/V(R,a)\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Inequality selection</td><td>\(T(R)/3\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Not equal</td><td>\(T(R)\) or \(T(R)(V(R,a)-1)/V(R,a)\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>AND, OR</td><td>\(T(R)\,\mathit{sf}_1\,\mathit{sf}_2\cdots\), \(T(R)\bigl(1 - (1-\mathit{sf}_1)(1-\mathit{sf}_2)\bigr)\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Equijoin</td><td>\(T(R \join_Y S) = T(R)\,T(S)/\max(V(R,Y), V(S,Y))\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Join on several columns</td><td>multiply \(1/\max(V(R,\cdot), V(S,\cdot))\) for each column</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Many-table join</td><td>multiply all \(T\), then for each shared column divide by all its \(V\) except the smallest</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>\(V\) after a join</td><td>join column \(\min(V(R,Y), V(S,Y))\), other columns keep their \(V\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Set union, intersection, difference</td><td>\(\max + \tfrac12\min\), \(\tfrac12\min(T(R), T(S))\), \(T(R) - \tfrac12 T(S)\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>\(\delta\) and \(\gamma\)</td><td>\(\min\bigl(T(R)/2, \prod_i V(R, a_i)\bigr)\)</td><td><a href="../queries/#estimation">5.5</a></td></tr>
+<tr><td>Plan cost</td><td>sum of intermediate result sizes (base tables and the final result count 0)</td><td><a href="../queries/#cost-based">5.6</a></td></tr>
+<tr><td>Join tree shapes</td><td>\(T(1) = 1\), \(T(n) = \sum_{i=1}^{n-1} T(i)\,T(n-i)\), trees \(n!\,T(n)\), left-deep \(n!\)</td><td><a href="../queries/#join-order">5.7</a></td></tr>
+<tr><td>DP split cost</td><td>cost(A) + cost(B) + size(A) + size(B), sizes only for parts of two or more relations</td><td><a href="../queries/#join-order">5.7</a></td></tr>
+</tbody>
+</table>
+</section>

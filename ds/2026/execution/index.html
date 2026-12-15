@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operators and buffers · DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Data Systems page 3 from zero, lectures L11 to L15 of the 2026 course: table partitioning, compression, row and column stores, Parquet, how select, project and join are run with their block-access costs, distributed operators and semijoins, the buffer pool and page replacement policies.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/" aria-current="page"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#partitioning">Splitting a table into partitions</a>
+<a href="#compression">Lightweight compression</a>
+<a href="#columnar">Row stores, column stores and Parquet</a>
+<a href="#select-impl">Running a selection</a>
+<a href="#project-impl">Running a projection</a>
+<a href="#joins">Join algorithms and what they cost</a>
+<a href="#hash-join">Hash joins</a>
+<a href="#aggregates">Aggregates, grouping and outer joins</a>
+<a href="#distributed">Operators on distributed data</a>
+<a href="#buffer">The buffer pool</a>
+<a href="#replacement">Buffer replacement policies</a>
+<a href="#exam-hall">In the exam hall</a>
+  </nav>
+  <a class="other" href="../../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Operators and buffers</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/" aria-current="page"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#partitioning">Splitting a table into partitions</a>
+<a href="#compression">Lightweight compression</a>
+<a href="#columnar">Row stores, column stores and Parquet</a>
+<a href="#select-impl">Running a selection</a>
+<a href="#project-impl">Running a projection</a>
+<a href="#joins">Join algorithms and what they cost</a>
+<a href="#hash-join">Hash joins</a>
+<a href="#aggregates">Aggregates, grouping and outer joins</a>
+<a href="#distributed">Operators on distributed data</a>
+<a href="#buffer">The buffer pool</a>
+<a href="#replacement">Buffer replacement policies</a>
+<a href="#exam-hall">In the exam hall</a>
+<a href="../../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: Data Systems page 3 from zero, lectures L11 to L15 of the 2026 course: table partitioning, compression, row and column stores, Parquet, how select, project and join are run with their block-access costs, distributed operators and semijoins, the buffer pool and page replacement policies.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 3</div>
+  <h1>Operators and buffers</h1>
+  <p class="lead">Lectures L11 to L15. How tables are split and compressed, how column stores and Parquet lay out data, how the database actually runs select, project and join and what each method costs in block accesses, how operators run when the data sits on several machines, and how the buffer pool decides which pages stay in memory. Budget about 9 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Pages 1 and 2 were about where rows live on disk and how to find them quickly. This page is about what the database does with them. Each section explains one idea in plain words, works a small example with real numbers, gives the method in a "Write this in the exam" box, and ends with questions.</p>
+<p>The derivation and method boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line, one action per step. Read the lines first, then open the explanations you need.</p>
+<p>This page uses the cost unit from <a href="../basics/#units">B.2</a> (one block access, about 10 ms on a disk), the file costs from <a href="../storage/#file-costs">1.10</a> and the index costs from <a href="../indexing/#index-costs">2.5</a>. If "blocking factor" or "secondary index" means nothing to you yet, read those first.</p>
+
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>3.1 to 3.3 Partitioning, compression, column stores and Parquet</td><td>L11</td><td>2 h</td></tr>
+<tr><td>3.4 to 3.5 Running select and project</td><td>L12, class notes</td><td>1 h</td></tr>
+<tr><td>3.6 to 3.8 Join algorithms and their costs, hash joins, aggregates</td><td>L12</td><td>2.5 h</td></tr>
+<tr><td>3.9 Distributed operators and the semijoin</td><td>L13</td><td>1 h</td></tr>
+<tr><td>3.10 to 3.11 The buffer pool and replacement policies</td><td>L14, L15</td><td>1.5 h</td></tr>
+<tr><td>3.12 In the exam hall</td><td></td><td>1 h</td></tr>
+</table>
+<p>The times add up to 9 hours. If you are short of time, do the join costs (3.6 and 3.7) and the replacement traces (3.11) first. They are the parts of these lectures that turn into numerical questions most easily.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L11 to L15 and the handwritten class notes. Part of L11 reuses slides by Matthias Boehm (TU Graz) on partitioning and compression and by Pulkit Singhal and Sheldon Tauro (Databricks) on Parquet. There are no past exam papers for this course, so every question here is labelled "Practice", which means it was written for this guide in the style of the slides. The L12 slides describe the join algorithms in words but give no cost formulas. The block-access formulas in 3.6 and 3.7 are the standard textbook ones, added here because cost questions need them. They are marked where they appear.</p></div>
+</section>
+
+<div class="part">Part 1<span>L11 · Physical design, compression and file formats</span></div>
+
+<section>
+<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions</h2>
+<p class="slides">Lecture L11, slides 1 to 9</p>
+<p class="oneline">A big table can be cut into smaller pieces by rows, by columns or both, as long as nothing is lost and the original can be rebuilt.</p>
+<p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Page 3.9 uses this for distributed execution.</p>
+
+<h3>The three correctness properties</h3>
+<p>Say a relation <math><mi>R</mi></math> is split into <math><mi>n</mi></math> fragments <math><mrow><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>R</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>n</mi></msub></mrow></math>. The slides ask for three properties.</p>
+<ol>
+<li><strong>Completeness.</strong> Every row (or every attribute value) of <math><mi>R</mi></math> appears in at least one fragment. Nothing is lost.</li>
+<li><strong>Reconstruction.</strong> There is an operation that rebuilds exactly <math><mi>R</mi></math> from the fragments.</li>
+<li><strong>Disjointness.</strong> No item appears in two fragments, written <math><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>∩</mo><msub><mi>R</mi><mi>j</mi></msub><mo>=</mo><mi>∅</mi></mrow></math> for <math><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></math>. The symbol <math><mi>∅</mi></math> is the empty set, so this says fragments <math><mi>i</mi></math> and <math><mi>j</mi></math> share nothing.</li>
+</ol>
+
+<h3>Horizontal partitioning</h3>
+<p><em class="t">Horizontal partitioning</em> splits the rows. Each fragment has all the columns of <math><mi>R</mi></math> but only some rows. The split is given by <math><mi>n</mi></math> selection conditions <math><mrow><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>P</mi><mi>n</mi></msub></mrow></math>, called <em class="t">partitioning predicates</em>.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∪</mo><msub><mi>R</mi><mn>2</mn></msub><mo>∪</mo><mo>⋯</mo><mo>∪</mo><msub><mi>R</mi><mi>n</mi></msub><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mrow><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is the selection from <a href="../basics/#algebra">B.5</a>, the rows of <math><mi>R</mi></math> that satisfy <math><msub><mi>P</mi><mi>i</mi></msub></math>. The union <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">∪</mo></math> puts all fragments back together. For the split to be complete, every row must satisfy at least one <math><msub><mi>P</mi><mi>i</mi></msub></math>. For it to be disjoint, no row may satisfy two of them.</p>
+<p><strong>Example.</strong> Employee(Eno, Name, Salary, Location) with <math><msub><mi>P</mi><mn>1</mn></msub></math> = "Location = Hyderabad" and <math><msub><mi>P</mi><mn>2</mn></msub></math> = "Location = Mumbai". If some employee is in Delhi, the split is not complete. Adding <math><msub><mi>P</mi><mn>3</mn></msub></math> = "Location not in (Hyderabad, Mumbai)" fixes it. The slides warn to "beware of attribute domain and skew". The predicates must cover the whole domain, and if 90% of rows satisfy one predicate the fragments will be very unequal.</p>
+</div>
+
+<h3>Vertical partitioning</h3>
+<p><em class="t">Vertical partitioning</em> splits the columns. Each fragment is a projection that keeps the primary key plus some attributes. Attributes that are used together go in the same fragment.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><msub><mi>π</mi><mrow><mi>P</mi><mi>K</mi><mo separator="true">,</mo><mspace width="0.1667em"></mspace><msub><mi>A</mi><mi>i</mi></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><mo>⋈</mo><msub><mi>R</mi><mn>2</mn></msub><mo>⋈</mo><mo>⋯</mo><mo>⋈</mo><msub><mi>R</mi><mi>n</mi></msub><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><msub><mi>π</mi><mrow><mi>P</mi><mi>K</mi><mo separator="true">,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></msub></math> keeps the primary key <math><mrow><mi>P</mi><mi>K</mi></mrow></math> and the attribute group <math><msub><mi>A</mi><mi>i</mi></msub></math>. The rebuild is a natural join on the primary key. Each row of <math><msub><mi>R</mi><mn>1</mn></msub></math> finds its partner in <math><msub><mi>R</mi><mn>2</mn></msub></math> by matching the key.</p>
+<p>This split is complete and reconstructable but <strong>not disjoint</strong>, because the key is repeated in every fragment. That repetition is what makes the rebuild possible.</p>
+<p><strong>Example.</strong> Student(Roll, Name, Address, CGPA, Credits). Fragments <math><msub><mi>R</mi><mn>1</mn></msub></math> = (Roll, Name, Address) for the hostel office and <math><msub><mi>R</mi><mn>2</mn></msub></math> = (Roll, CGPA, Credits) for the academic office. A query for CGPA reads only <math><msub><mi>R</mi><mn>2</mn></msub></math>, which is narrower, so more of its rows fit in a block.</p>
+</div>
+<p><em class="t">Hybrid partitioning</em> applies one split inside the other, for example a horizontal split by location and then a vertical split of each piece. The rebuild joins inside each horizontal piece and then takes the union.</p>
+
+<h3>Derived horizontal partitioning</h3>
+<p>Sometimes the rows of <math><mi>R</mi></math> should be split by a property stored in another table <math><mi>S</mi></math>. For example, Employee rows by the city of their department, where the city is in Department. <math><mi>S</mi></math> is split first by a predicate on its own attributes, and each <math><msub><mi>R</mi><mi>i</mi></msub></math> takes the rows of <math><mi>R</mi></math> that join with <math><msub><mi>S</mi><mi>i</mi></msub></math>.</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>S</mi><mi>i</mi></msub><mo>=</mo><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mi>R</mi><mo>⋉</mo><msub><mi>S</mi><mi>i</mi></msub><mo>=</mo><msub><mi>π</mi><mi>R</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo>⋈</mo><msub><mi>S</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">⋉</mo></math> is the <em class="t">semijoin</em>. <math><mrow><mi>R</mi><mo>⋉</mo><msub><mi>S</mi><mi>i</mi></msub></mrow></math> means "the rows of <math><mi>R</mi></math> that have at least one matching row in <math><msub><mi>S</mi><mi>i</mi></msub></math>", keeping only the columns of <math><mi>R</mi></math>. It is a join followed by a projection back onto <math><mi>R</mi></math>'s attributes.</p>
+<p>The foreign key decides correctness. If every Employee has a non-null department number that exists in Department (referential integrity, <a href="../storage/#relations">1.1</a>), each employee matches exactly one department, so the fragments are complete and disjoint. An employee with a null department matches no <math><msub><mi>S</mi><mi>i</mi></msub></math> and is lost. That is why the slide says the split is only "potentially complete".</p>
+</div>
+
+<h3>Using partitions in a query</h3>
+<p>The slides build a table Squad(JNum, Pos, Name) of 23 football players, range partitioned on the shirt number JNum into Squad10 holding <math><mrow><mo form="prefix" stretchy="false">[</mo><mn>1</mn><mo separator="true">,</mo><mn>10</mn><mo form="postfix" stretchy="false">)</mo></mrow></math>, Squad20 holding <math><mrow><mo form="prefix" stretchy="false">[</mo><mn>10</mn><mo separator="true">,</mo><mn>20</mn><mo form="postfix" stretchy="false">)</mo></mrow></math> and Squad24 holding <math><mrow><mo form="prefix" stretchy="false">[</mo><mn>20</mn><mo separator="true">,</mo><mn>24</mn><mo form="postfix" stretchy="false">)</mo></mrow></math>. The notation <math><mrow><mo form="prefix" stretchy="false">[</mo><mn>1</mn><mo separator="true">,</mo><mn>10</mn><mo form="postfix" stretchy="false">)</mo></mrow></math> means 1 up to but not including 10.</p>
+<figure class="slide"><img src="../../assets/slides/L11/p08.webp" alt="Slide: query tree for JNum greater than 11 and less than 20 over the union of three partitions, rewritten so only S20 with JNum greater than 11 remains" loading="lazy">
+<figcaption>L11, slide 8 (from Boehm, TU Graz). The query on the union of the partitions is rewritten until only one partition is read.</figcaption></figure>
+<div class="card ex"><span class="tag">Example</span>
+<p>Query: <code>SELECT * FROM Squad WHERE JNum &gt; 11 AND JNum &lt; 20</code>.</p>
+<ol class="steps">
+<li>Squad is the union of the three fragments, so the selection is the union of three selections, one per fragment (selection distributes over union, <a href="../queries/#rules">5.3</a>).</li>
+<li>Squad10 holds only numbers below 10, so no row has JNum &gt; 11. This fragment is skipped.</li>
+<li>Squad24 holds only numbers 20 and above, so no row has JNum &lt; 20. This fragment is skipped.</li>
+<li>Squad20 holds numbers below 20, so the condition JNum &lt; 20 is always true there and can be dropped.</li>
+<li>The whole query becomes <math><mrow><msub><mi>σ</mi><mrow><mi>J</mi><mi>N</mi><mi>u</mi><mi>m</mi><mo>&gt;</mo><mn>11</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>Squad20</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Two of three fragments are never read.</li>
+</ol>
+<p>Skipping fragments whose range cannot match is called <em class="t">partition pruning</em>.</p>
+</div>
+
+<h3>Database cracking (an aside on the slides)</h3>
+<p><em class="t">Database cracking</em> lets the queries do the partitioning. When a query asks for <math><mrow><mi>A</mi><mo>&lt;</mo><mn>8</mn></mrow></math> on an unsorted column, the system answers it and also rearranges the column in place so that all values below 8 come first. The next query on <math><mi>A</mi></math> only has to look inside the right piece. For example, the column 13, 4, 9, 2, 15, 7 becomes 4, 2, 7 | 13, 9, 15 after the first query. The column gets more ordered with every query, which is what the slide means by "the more we crack, the more we learn".</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Horizontal: <math><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, rebuild by union. Complete, disjoint and reconstructable when the predicates cover the domain without overlap.</li>
+<li>Vertical: <math><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><msub><mi>π</mi><mrow><mi>P</mi><mi>K</mi><mo separator="true">,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, rebuild by joining on the key. Not disjoint, because the key is repeated.</li>
+<li>Derived horizontal: <math><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mi>R</mi><mo>⋉</mo><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Correctness depends on the foreign key.</li>
+<li>A range condition on the partitioning attribute lets the system skip fragments (partition pruning).</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Orders(OID, Cust, Amount, Year) is range partitioned on Year into <math><msub><mi>O</mi><mn>1</mn></msub></math> = years before 2020, <math><msub><mi>O</mi><mn>2</mn></msub></math> = 2020 to 2023 and <math><msub><mi>O</mi><mn>3</mn></msub></math> = 2024 onwards. Which fragments does <code>SELECT * FROM Orders WHERE Year = 2022 OR Amount &gt; 5000</code> read? Which does <code>WHERE Year &gt;= 2021 AND Year &lt;= 2025</code> read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∪</mo><msub><mi>R</mi><mn>2</mn></msub><mo>∪</mo><msub><mi>R</mi><mn>3</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∪</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∪</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>3</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and a fragment whose range cannot satisfy <math><mi>c</mi></math> is skipped.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#partitioning">3.1</a>, the Squad example under "Using partitions in a query".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>First query. A row qualifies if Year = 2022 <em>or</em> Amount &gt; 5000.</li>
+<li>The second part is about Amount, which is not the partitioning attribute. A large order can be in any year, so any fragment may hold qualifying rows.</li>
+<li>So no fragment can be skipped. All three are read.</li>
+<li>Second query. Year must be between 2021 and 2025.</li>
+<li><math><msub><mi>O</mi><mn>1</mn></msub></math> holds only years before 2020, so it is skipped.</li>
+<li><math><msub><mi>O</mi><mn>2</mn></msub></math> (2020 to 2023) overlaps 2021 to 2023, so it is read with the condition Year &gt;= 2021.</li>
+<li><math><msub><mi>O</mi><mn>3</mn></msub></math> (2024 onwards) overlaps 2024 to 2025, so it is read with the condition Year &lt;= 2025.</li>
+<li>Check: an OR with a condition on a non-partitioning attribute can never prune, while an AND of conditions on the partitioning attribute can.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Student(Roll, Name, Hostel, CGPA) is split into <math><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><msub><mi>π</mi><mrow><mi>R</mi><mi>o</mi><mi>l</mi><mi>l</mi><mo separator="true">,</mo><mi>N</mi><mi>a</mi><mi>m</mi><mi>e</mi><mo separator="true">,</mo><mi>H</mi><mi>o</mi><mi>s</mi><mi>t</mi><mi>e</mi><mi>l</mi></mrow></msub></mrow></math> and <math><mrow><msub><mi>F</mi><mn>2</mn></msub><mo>=</mo><msub><mi>π</mi><mrow><mi>R</mi><mi>o</mi><mi>l</mi><mi>l</mi><mo separator="true">,</mo><mi>C</mi><mi>G</mi><mi>P</mi><mi>A</mi></mrow></msub></mrow></math>. Is the split complete, disjoint and reconstructable? What goes wrong if <math><msub><mi>F</mi><mn>2</mn></msub></math> is <math><msub><mi>π</mi><mrow><mi>C</mi><mi>G</mi><mi>P</mi><mi>A</mi></mrow></msub></math> instead?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Vertical fragments <math><mrow><msub><mi>π</mi><mrow><mi>P</mi><mi>K</mi><mo separator="true">,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, rebuilt by <math><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>⋈</mo><msub><mi>F</mi><mn>2</mn></msub></mrow></math> on the key.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#partitioning">3.1</a>, "Vertical partitioning" and the three correctness properties.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Completeness. Every attribute (Roll, Name, Hostel, CGPA) appears in at least one fragment. Complete.</li>
+<li>Reconstruction. Both fragments contain Roll, the key. Joining on Roll pairs each student's name and hostel with the same student's CGPA. Reconstructable.</li>
+<li>Disjointness. Roll appears in both, so the fragments are not disjoint. That overlap is needed for the rebuild.</li>
+<li>With <math><mrow><msub><mi>F</mi><mn>2</mn></msub><mo>=</mo><msub><mi>π</mi><mrow><mi>C</mi><mi>G</mi><mi>P</mi><mi>A</mi></mrow></msub></mrow></math>, the fragment has no key. Two students with CGPA 8.5 give one row "8.5" (a projection removes duplicates), and nothing says which student it belongs to.</li>
+<li>So the rebuild is impossible and the split fails reconstruction, even though it is still complete.</li>
+<li>Check: the rule is "repeat the key in every vertical fragment", and the broken version is exactly the one that drops the key.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="compression"><span class="num">3.2</span>Lightweight compression</h2>
+<p class="slides">Lecture L11, slides 10 to 18</p>
+<p class="oneline">Store a column in fewer bits by exploiting repeats, a small set of distinct values, or values that sit close together.</p>
+<p>Smaller data means fewer blocks to read, and reading blocks is the main cost (<a href="../basics/#units">B.2</a>). The methods here are called <em class="t">lightweight</em> because they are cheap enough to decode while a query runs, unlike general-purpose compressors such as gzip. Each works best on a column of one type, which is one reason column stores (3.3) compress so well.</p>
+
+<h3>Run-length encoding (RLE)</h3>
+<p>A <em class="t">run</em> is a stretch of equal values next to each other. RLE stores each run once as (value, run length). The name says exactly that, encode the length of each run.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 11)</span>
+<p>Uncompressed: C C C C C A A A A F F F F F B B B (17 values).</p>
+<ol class="steps">
+<li>The first run is five Cs, written C5.</li>
+<li>Then four As (A4), five Fs (F5) and three Bs (B3).</li>
+<li>Compressed: C5 A4 F5 B3, which is 4 pairs instead of 17 values.</li>
+<li>Check: 5 + 4 + 5 + 3 = 17, so no value is lost.</li>
+</ol>
+<p>A run can also store its start position, (value, start, length). That is redundant, but it lets a reader jump straight to any run, so the runs can be decoded in parallel. If lengths are stored in 2 bytes, a run longer than <math><mrow><msup><mn>2</mn><mn>16</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>65535</mn></mrow></math> must be split into two runs.</p>
+</div>
+<p>RLE only helps when equal values sit together, which is true for a sorted column or a column with few distinct values.</p>
+
+<h3>Dictionary encoding (DICT)</h3>
+<p>Build a <em class="t">dictionary</em> listing each distinct value once, and replace every value by its position in the dictionary. A dictionary of <math><mrow><mi>|</mi><mi>D</mi><mi>|</mi></mrow></math> entries needs codes of <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mi>|</mi><mi>D</mi><mi>|</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> bits (<a href="../basics/#logs">B.1</a>).</p>
+<div class="card ex"><span class="tag">Example (L11, slide 12)</span>
+<p>Uncompressed: A C B B A C D A A D C B A B B C D (17 values). Dictionary 0 = A, 1 = C, 2 = B, 3 = D, in order of first appearance.</p>
+<ol class="steps">
+<li>Replace each letter by its code. A → 0, C → 1, B → 2, B → 2, and so on.</li>
+<li>Compressed: 0 1 2 2 0 1 3 0 0 3 1 2 0 2 2 1 3.</li>
+<li>There are 4 dictionary entries, so each code needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math> bits.</li>
+<li>If each letter was a 1-byte character, the column shrinks from 17 × 8 = 136 bits to 17 × 2 = 34 bits plus the small dictionary.</li>
+</ol>
+<p>The saving is far larger for long strings. A column of city names that are 10 bytes each, with 200 distinct cities, needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>200</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>8</mn></mrow></math> bits per value instead of 80.</p>
+</div>
+
+<h3>Frame of reference (FOR)</h3>
+<p>Pick a <em class="t">reference value</em> near the data and store each value as its difference from the reference. Small differences need few bits.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 13)</span>
+<p>Uncompressed: 701 698 702 700 699 698 700 701 701 700 703 702. Reference 700.</p>
+<ol class="steps">
+<li>Subtract 700 from each value. 701 → 1, 698 → −2, 702 → 2, and so on.</li>
+<li>Compressed: reference 700, then 1 −2 2 0 −1 −2 0 1 1 0 3 2.</li>
+<li>The differences lie between −2 and 3, which is 6 possible values, so 3 bits each are enough instead of the 10 bits that 703 needs.</li>
+</ol>
+<p>The slide notes FOR "cannot handle trends very well". If the values climb steadily from 700 to 900, the differences from one reference grow large and the saving disappears.</p>
+</div>
+
+<h3>Delta encoding (DELTA)</h3>
+<p>Store the first value, then each value's difference from the <em>previous</em> value. This follows a trend, so it suits sorted columns.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 14)</span>
+<p>Uncompressed: 5 5 6 6 7 7 7 9 9 12 13 14 15 16 17 17 18.</p>
+<ol class="steps">
+<li>Keep the first value, 5.</li>
+<li>Next is 5, and 5 − 5 = 0. Then 6 − 5 = 1, 6 − 6 = 0, 7 − 6 = 1, 7 − 7 = 0, 7 − 7 = 0, 9 − 7 = 2, 9 − 9 = 0.</li>
+<li>Then 12 − 9 = 3, and each of 13, 14, 15, 16, 17 is 1 more than the one before. Then 17 − 17 = 0 and 18 − 17 = 1.</li>
+<li>Compressed: 5 0 1 0 1 0 0 2 0 3 1 1 1 1 1 0 1, which matches the slide.</li>
+<li>Check by decoding. Start at 5 and add each delta in turn. 5, 5, 6, 6, 7, 7, 7, 9, 9, 12, 13, …, 18. Correct.</li>
+</ol>
+<p>The run of 1s in the middle is an RLE opportunity, so the methods can be stacked. <em class="t">Double delta</em> takes differences of the differences, which turns a straight-line trend into a run of zeros.</p>
+</div>
+
+<h3>Patched frame of reference (PFOR)</h3>
+<p>A few <em class="t">outliers</em> (values far from the rest) ruin FOR. One value of 982 among values near 20 forces 10-bit codes for everyone. PFOR stores most values as small offsets and keeps the outliers aside, uncompressed, as <em class="t">exceptions</em>. The word "patched" refers to patching the exceptions back in when decoding.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 15)</span>
+<p>Uncompressed: 22 982 21 20 23 20 24 850 21 22 867 21. Base 20.</p>
+<ol class="steps">
+<li>Ordinary values become offsets from 20. 22 → 2, 21 → 1, 20 → 0, 23 → 3, 24 → 4.</li>
+<li>The outliers 982, 850 and 867 go into an exception list, in order.</li>
+<li>In an exception's slot, PFOR stores how many ordinary values come before the next exception. After 982 come 21, 20, 23, 20, 24, five values, then 850. So that slot holds 5.</li>
+<li>After 850 come 21 and 22, two values, then 867. That slot holds 2. The last exception's slot has no next exception.</li>
+<li>Compressed: base 20, codes 2 [5] 1 0 3 0 4 [2] 1 2 [ ] 1, exceptions 982 850 867. Brackets mark exception slots.</li>
+<li>All codes fit in 3 bits, against 10 bits if the outliers had to be coded too.</li>
+</ol>
+<p>The decoder first fills in every slot as base plus offset, then follows the chain of exception slots and overwrites them. Neither pass needs an if-statement per value, which is what the slide means by "branchless two-pass decoding".</p>
+</div>
+<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. The survey on slide 17 found that no single method wins on all data, so systems pick per column, often by cost estimates.</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>RLE stores (value, length) per run. It needs equal values next to each other.</li>
+<li>DICT stores positions in a list of distinct values, using <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mi>|</mi><mi>D</mi><mi>|</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> bits per code.</li>
+<li>FOR stores differences from one reference. DELTA stores differences from the previous value and follows trends.</li>
+<li>PFOR stores outliers separately so they do not widen every code.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Encode the column 40 40 40 41 41 45 45 45 45 46 with RLE, with DELTA, and with DELTA followed by RLE. How many numbers does each store?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">RLE stores (value, length) per run. DELTA stores the first value, then <math><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#compression">3.2</a>, the RLE and DELTA examples.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>RLE. The runs are three 40s, two 41s, four 45s and one 46. Encoded: (40,3) (41,2) (45,4) (46,1), which is 8 numbers.</li>
+<li>DELTA. Keep 40. Then 40 − 40 = 0, 0, 41 − 40 = 1, 0, 45 − 41 = 4, 0, 0, 0, 46 − 45 = 1.</li>
+<li>DELTA gives 40 0 0 1 0 4 0 0 0 1, which is 10 numbers, but all after the first are small (0 to 4, so 3 bits each).</li>
+<li>DELTA then RLE. Runs in the deltas: 40 once, 0 twice, 1 once, 0 once, 4 once, 0 three times, 1 once.</li>
+<li>Encoded: (40,1) (0,2) (1,1) (0,1) (4,1) (0,3) (1,1), which is 14 numbers. Worse than plain RLE here.</li>
+<li>Check by decoding the RLE: 40 40 40 41 41 45 45 45 45 46. Correct. Stacking methods only pays when the deltas form long runs, as in a steadily climbing column.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A column of 1,000,000 values has 1000 distinct strings, each 20 bytes long. Estimate its size uncompressed and with dictionary encoding.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Code width <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mi>|</mi><mi>D</mi><mi>|</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> bits. Size = dictionary + (number of values × code width).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#compression">3.2</a>, Dictionary encoding. Logarithms are in <a href="../basics/#logs">B.1</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Uncompressed: 1,000,000 × 20 bytes = 20,000,000 bytes, about 20 MB.</li>
+<li>Code width: <math><mrow><msup><mn>2</mn><mn>9</mn></msup><mo>=</mo><mn>512</mn><mo>&lt;</mo><mn>1000</mn><mo>≤</mo><mn>1024</mn><mo>=</mo><msup><mn>2</mn><mn>10</mn></msup></mrow></math>, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> bits.</li>
+<li>Codes: 1,000,000 × 10 bits = 10,000,000 bits = 1,250,000 bytes.</li>
+<li>Dictionary: 1000 × 20 bytes = 20,000 bytes.</li>
+<li>Total: 1,250,000 + 20,000 = 1,270,000 bytes, about 1.27 MB.</li>
+<li>Check: the ratio is about 20 / 1.27 ≈ 16, close to the 160 bits ÷ 10 bits = 16 per value, as expected when the dictionary is small.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet</h2>
+<p class="slides">Lecture L11, slides 19 to 48 (Singhal and Tauro, Databricks)</p>
+<p class="oneline">Store each column together when queries read a few columns of many rows.</p>
+
+<h3>Two kinds of workload</h3>
+<p>A <em class="t">transactional</em> workload (OLTP, online transaction processing) runs many small queries that read or change a few whole rows, such as "update the balance of account 42". Each must answer in milliseconds. An <em class="t">analytical</em> workload (OLAP, online analytical processing) runs fewer, larger queries that read a few columns of most rows, such as "total revenue per region this year". These mostly read and can take seconds.</p>
+
+<h3>Three layouts</h3>
+<table class="tbl">
+<tr><th>Layout</th><th>How a table with columns A, B, C is written</th><th>Good for</th><th>Weak at</th></tr>
+<tr><td>Row-based</td><td>A0 B0 C0, A1 B1 C1, …, one row after another</td><td>OLTP. A whole row is in one place.</td><td>Analytics. Reading one column still reads every column. Neighbouring values have different types, so they compress badly.</td></tr>
+<tr><td>Column-based</td><td>A0 A1 A2 …, then B0 B1 B2 …, then C0 …</td><td>OLAP. Only the needed columns are read, and one column compresses well (3.2).</td><td>Inserts and updates touch one place per column. Rebuilding a full row means fetching from every column.</td></tr>
+<tr><td>Hybrid</td><td>Cut the rows into groups, then store each group column by column</td><td>Both, more or less. Used by Parquet and ORC.</td><td>A column group is shorter, so compression is a little worse.</td></tr>
+</table>
+<p>The hybrid layout is horizontal partitioning followed by vertical partitioning inside each piece, the hybrid split of 3.1. New data is appended as a new row group without rewriting the old ones.</p>
+
+<h3>The "problem of the day"</h3>
+<div class="card ex"><span class="tag">Example (L11, slide 22)</span>
+<p>A table of 200 million rows, about 50 columns, average row 500 bytes. Query: <code>SELECT SUM(revenue) FROM sales</code>.</p>
+<ol class="steps">
+<li>Size: 200,000,000 × 500 bytes = 100,000,000,000 bytes = 100 GB. This matches the slide.</li>
+<li>Row store. Every row must be read to reach its revenue field, so the query reads all 100 GB.</li>
+<li>Column store. Only the revenue column is read. If revenue is an 8-byte number, that is 200,000,000 × 8 = 1.6 GB.</li>
+<li>Ratio: 100 / 1.6 ≈ 62 times less data, before any compression.</li>
+<li>Compression shrinks the column further. If revenue values repeat or sit close together, FOR or DELTA can bring 8 bytes down to 2 or 3.</li>
+</ol>
+</div>
+
+<h3>How Parquet organises a file</h3>
+<figure class="slide"><img src="../../assets/slides/L11/p29.webp" alt="Slide: a Parquet file is row groups, each with one column chunk per column, each chunk made of pages with metadata and encoded values, and a footer" loading="lazy">
+<figcaption>L11, slide 29. A Parquet file is a list of row groups and a footer. Each row group holds one column chunk per column, and each chunk is a list of pages.</figcaption></figure>
+<ul>
+<li>A <em class="t">row group</em> is a horizontal slice of the table, by default about 128 MB.</li>
+<li>Inside a row group, each column's values are stored together as a <em class="t">column chunk</em>.</li>
+<li>Each chunk is split into <em class="t">pages</em> of about 1 MB. A page has a small header with statistics (minimum, maximum, count) and then the encoded values.</li>
+<li>The <em class="t">footer</em> at the end of the file stores the schema and the statistics of every column chunk in every row group. A reader opens the footer first.</li>
+</ul>
+
+<h3>Skipping row groups with min and max</h3>
+<figure class="slide"><img src="../../assets/slides/L11/p31.webp" alt="Slide: three row groups with chunk C statistics min 2 max 6 read, min 7 max 11 read, min 12 max 15 skip, for the filter C less than 10" loading="lazy">
+<figcaption>L11, slide 31. For the filter <math><mrow><mi>C</mi><mo>&lt;</mo><mn>10</mn></mrow></math>, the footer statistics of column C decide which row groups are read.</figcaption></figure>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Decide which Parquet row groups a filter <code>col &lt; v</code> must read</h4>
+<ol class="steps lines">
+<li>Read the footer and list (min, max) of the filter column for every row group.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The footer stores these statistics for each column chunk, so no data page has to be read to know them.</li>
+<li>Every value in the chunk lies between its min and its max.</li>
+</ol></details></li>
+<li>If max &lt; <math><mi>v</mi></math>, every row qualifies. Read the group, with no need to test each row.</li>
+<li>If min <math><mrow><mo>≥</mo><mi>v</mi></mrow></math>, no row qualifies. Skip the group entirely.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The smallest value is already at least <math><mi>v</mi></math>, so every value is at least <math><mi>v</mi></math>.</li>
+<li>So no value satisfies col &lt; <math><mi>v</mi></math>, and the group cannot contribute any row.</li>
+</ol></details></li>
+<li>Otherwise (min &lt; <math><mrow><mi>v</mi><mo>≤</mo></mrow></math> max), read the group and test each row.</li>
+<li>For the groups that are read, fetch only the chunks of the columns the query uses.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">Example (L11, slides 30 and 31)</span>
+<p>Query <code>SELECT a, b FROM sales WHERE c &lt; 10</code> over three row groups whose column c has (min, max) = (2, 6), (7, 11) and (12, 15).</p>
+<ol class="steps">
+<li>Group 1: max 6 &lt; 10, so every row qualifies. Read chunks a and b.</li>
+<li>Group 2: min 7 &lt; 10 ≤ max 11, so some rows may qualify. Read chunks c, a and b, and test c on each row.</li>
+<li>Group 3: min 12 ≥ 10, so no row qualifies. Skip it.</li>
+<li>Column d is never read. The reader touched 5 of the 12 column chunks.</li>
+</ol>
+</div>
+
+<h3>Parquet encodings</h3>
+<p><strong>Plain.</strong> Fixed-width values are written back to back. Variable-width values such as strings are <em class="t">length prefixed</em>. Each string is preceded by its length, as in 7 Bikaner 6 Jaipur 6 Jaipur 9 Jaisalmer.</p>
+<p><strong>Dictionary with RLE (RLE_DICTIONARY).</strong> Parquet writes a dictionary page first, then the data page of codes, run-length encoded and bit-packed. If the dictionary grows too big, it falls back to plain encoding.</p>
+<div class="card ex"><span class="tag">Example (L11, slides 34 to 37)</span>
+<p>City column: Bikaner, Jaipur, Jaipur, Jaisalmer, Jodhpur, Jodhpur, Jodhpur, Bikaner.</p>
+<ol class="steps">
+<li>Plain size, with 4-byte lengths. The strings are 7 + 6 + 6 + 9 + 7 + 7 + 7 + 7 = 56 bytes, and the eight lengths add 8 × 4 = 32 bytes. Total 88 bytes.</li>
+<li>Dictionary page: 0 = Bikaner, 1 = Jaipur, 2 = Jaisalmer, 3 = Jodhpur.</li>
+<li>Codes: 0 1 1 2 3 3 3 0. Four entries need 2 bits each.</li>
+<li>RLE on the codes: 0 once, 1 twice, 2 once, 3 three times, 0 once. The slide writes the runs as 0, (1,2), 2, (3,3), 0.</li>
+<li>Size: dictionary 7 + 6 + 9 + 7 = 29 bytes plus 4 × 4 = 16 bytes of lengths, so 45 bytes. Codes take 8 × 2 = 16 bits = 2 bytes. Total about 47 bytes, against 88.</li>
+</ol>
+</div>
+<p><strong>Delta binary packed.</strong> For integers, Parquet stores the first value, the smallest delta, and then each delta minus that smallest delta, packed into as few bits as the largest needs.</p>
+<div class="card ex"><span class="tag">Example (L11, slide 39)</span>
+<p>Numbers 107, 105, 103, 101, 102, 103, 104, 105.</p>
+<ol class="steps">
+<li>Deltas: 105 − 107 = −2, then −2, −2, then 102 − 101 = 1, then 1, 1, 1.</li>
+<li>The minimum delta is −2.</li>
+<li>Subtract it from each delta. −2 − (−2) = 0 and 1 − (−2) = 3. Relative deltas: 0 0 0 3 3 3 3. These are never negative, which is the point of subtracting the minimum.</li>
+<li>The largest relative delta is 3, and <math><mrow><mn>3</mn><mo>=</mo><msub><mn>11</mn><mn>2</mn></msub></mrow></math> needs 2 bits. So the bit width is 2.</li>
+<li>Stored: 107 (first value), −2 (minimum delta), 2 (bit width), then 00 00 00 11 11 11 11, which is 14 bits.</li>
+<li>Check by decoding. 107, then 107 + (0 − 2) = 105, 103, 101, then 101 + (3 − 2) = 102, 103, 104, 105. Correct.</li>
+</ol>
+</div>
+<p><strong>Delta length byte array.</strong> For strings, the lengths are delta encoded and the strings are concatenated with no separators. "Hello", "World", "Foobar", "ABCDEF" becomes the lengths 5, 5, 6, 6 (delta encoded) followed by HelloWorldFoobarABCDEF. The reader uses the lengths to cut the long string back into pieces.</p>
+<p>On top of the encodings, whole pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version. The last slides add practical questions about where to keep the files (how close to the data source, how well it scales, what it costs).</p>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>OLTP reads whole rows, so row stores suit it. OLAP reads a few columns of many rows, so column stores suit it.</li>
+<li>Parquet is hybrid. File → row groups (128 MB) → column chunks → pages (1 MB), with a footer of statistics.</li>
+<li>Min and max per chunk let a reader skip row groups that cannot match a filter.</li>
+<li>Encodings: plain, dictionary + RLE, delta binary packed, delta length byte array, then page compression.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A Parquet file has four row groups. Column price has (min, max) = (5, 40), (30, 90), (100, 150), (45, 60). Which row groups does <code>WHERE price &gt; 95</code> read? Which does <code>WHERE price BETWEEN 50 AND 70</code> read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A group can contain a match only if its range [min, max] overlaps the range the filter asks for.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#columnar">3.3</a>, box "Decide which Parquet row groups a filter must read", lines 2 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Filter price &gt; 95 asks for the range above 95.</li>
+<li>Group 1 has max 40, group 2 max 90 and group 4 max 60. All are at most 95, so all three are skipped.</li>
+<li>Group 3 has min 100 &gt; 95, so every row qualifies. Only group 3 is read.</li>
+<li>Filter 50 ≤ price ≤ 70.</li>
+<li>Group 1 has max 40 &lt; 50. Skip. Group 3 has min 100 &gt; 70. Skip.</li>
+<li>Group 2 (30 to 90) overlaps 50 to 70, so it is read and tested row by row.</li>
+<li>Group 4 (45 to 60) overlaps 50 to 60, so it is read and tested row by row.</li>
+<li>Check: the read groups are exactly those whose interval touches the asked interval. Two of four are read for the second query.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Encode 20, 23, 26, 29, 27, 25 with Parquet's delta binary packed scheme. Give the first value, the minimum delta, the bit width and the packed bits.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Deltas <math><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></math>, relative deltas <math><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>−</mo><mrow><mi>min</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>d</mi></mrow></math>, bit width = bits of the largest relative delta.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#columnar">3.3</a>, the delta binary packed example (107, 105, …).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Deltas: 23 − 20 = 3, 26 − 23 = 3, 29 − 26 = 3, 27 − 29 = −2, 25 − 27 = −2.</li>
+<li>Minimum delta: −2.</li>
+<li>Relative deltas: 3 − (−2) = 5, 5, 5, then −2 − (−2) = 0, 0.</li>
+<li>Largest is 5 = <math><msub><mn>101</mn><mn>2</mn></msub></math>, which needs 3 bits. Bit width 3.</li>
+<li>Packed: 101 101 101 000 000, 15 bits.</li>
+<li>Stored: 20, −2, 3, then the 15 bits.</li>
+<li>Check by decoding. 20, 20 + (5 − 2) = 23, 26, 29, 29 + (0 − 2) = 27, 25. Correct.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L12 · Implementing relational operators</span></div>
+
+<section>
+<h2 id="select-impl"><span class="num">3.4</span>Running a selection</h2>
+<p class="slides">Lecture L12, slides 2 to 4 · Class notes, pages 49 to 53</p>
+<p class="oneline">A selection can always be done by scanning every block, and an index or a sort order lets it read fewer blocks.</p>
+<p>The selection <math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> returns the rows of <math><mi>R</mi></math> that satisfy the condition <math><mi>c</mi></math> (<a href="../basics/#algebra">B.5</a>). The slides use <math><mi>K</mi></math> for a key attribute (every row has a different value) and <math><mi>A</mi></math> for a non-key attribute (many rows may share a value). The default method is a full <em class="t">scan</em>, which reads every block and checks every row. Everything else is a way to read fewer blocks.</p>
+
+<h3>Access paths for one condition</h3>
+<p>An <em class="t">access path</em> is a way of reaching the rows. For <math><mrow><mi>K</mi><mo>=</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> and <math><mrow><mi>A</mi><mo>=</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> the slides list these, and pages 1 and 2 worked out their costs. Here <math><msub><mi>n</mi><mi>r</mi></msub></math> is the number of data blocks, as in <a href="../storage/#file-costs">1.10</a>.</p>
+<table class="tbl">
+<tr><th>Access path</th><th><math><mrow><mi>K</mi><mo>=</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> (one row)</th><th><math><mrow><mi>A</mi><mo>=</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> (several rows)</th></tr>
+<tr><td>Scan a heap file</td><td><math><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>/</mi><mn>2</mn></mrow></math> on average (stop when found)</td><td><math><msub><mi>n</mi><mi>r</mi></msub></math> (cannot stop early)</td></tr>
+<tr><td>Hash on the attribute</td><td>about 1 (more with overflow)</td><td>the blocks of that bucket</td></tr>
+<tr><td>Binary search, file sorted on the attribute</td><td><math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math></td><td><math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> plus the blocks holding the matches</td></tr>
+<tr><td>Primary index (file sorted on <math><mi>K</mi></math>)</td><td>index levels + 1</td><td>not applicable</td></tr>
+<tr><td>Clustering index (file sorted on <math><mi>A</mi></math>)</td><td>not applicable</td><td>index search + blocks holding the matches</td></tr>
+<tr><td>Secondary index</td><td>index search + 1</td><td>index search + indirection blocks + one block per matching row</td></tr>
+</table>
+<p>The numbers for one concrete table (40,000 rows, 4000 blocks) are worked out in <a href="../indexing/#index-costs">2.5</a>. Scan costs 2000 for a key and 4000 for a non-key value, a primary index 8, a clustering index 23, a secondary index on the key 11, and a secondary index on a non-key 206.</p>
+<p>For a range such as <math><mrow><mi>K</mi><mo>&lt;</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math>, hashing is useless because it scatters neighbouring values. A sorted file, a primary or clustering index, or a B+-tree (<a href="../indexing/#bplustree">2.9</a>) finds the first matching place and then reads forward. The board notes draw this as two sweeps, one from the minimum for <math><mrow><mi>K</mi><mo>&lt;</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> and one from <math><mrow><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math> to the maximum for <math><mrow><mi>K</mi><mo>&gt;</mo><mi>v</mi><mi>a</mi><mi>l</mi></mrow></math>.</p>
+
+<h3>Several conditions joined by AND or OR</h3>
+<p>For <math><mrow><msub><mi>σ</mi><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>c</mi><mn>2</mn></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, with <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">∧</mo></math> meaning AND, the result is at most the smaller of the two single results, so the slides call it a <em class="t">restrictive</em> query. For <math><mrow><msub><mi>σ</mi><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>∨</mo><msub><mi>c</mi><mn>2</mn></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, with <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">∨</mo></math> meaning OR, the result can be as large as both put together, so the slides call it <em class="t">expansive</em>.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Choose a method for a selection with several conditions</h4>
+<ol class="steps lines">
+<li>For each condition, note whether it has a usable index (or sort order) and estimate how many rows it matches.</li>
+<li>AND. Use the most selective indexed condition to fetch candidate rows, then check the other conditions on those rows in memory.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A row in the answer must satisfy every condition, so it is among the rows of any single condition.</li>
+<li>Fetching through the condition with the fewest matches reads the fewest blocks.</li>
+<li>The remaining conditions are tested on rows already in memory, which costs no block accesses.</li>
+</ol></details></li>
+<li>AND with several indexes. Get the row pointers from each index, intersect the sets, and fetch only the rows in the intersection.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Index entries hold row pointers, so the sets can be intersected without touching the data blocks.</li>
+<li>Only rows that pass every indexed condition are fetched. This is the <math><mrow><msub><mi>I</mi><mrow><mi>A</mi><mo>&lt;</mo><mn>10</mn></mrow></msub><mo>∩</mo><msub><mi>I</mi><mrow><mi>B</mi><mo>&gt;</mo><mn>20</mn></mrow></msub></mrow></math> idea on the board (page 53).</li>
+</ol></details></li>
+<li>OR. If every condition has an index, take the union of the pointer sets and fetch those rows. If even one condition has no index, scan the whole relation.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A row qualifies if it satisfies any one condition.</li>
+<li>Rows matching the unindexed condition can be anywhere, and only a scan finds them all.</li>
+<li>Once a scan is needed, it can test all the conditions at once, so the indexes add nothing.</li>
+</ol></details></li>
+<li>Compare the estimated block accesses with a full scan (<math><msub><mi>n</mi><mi>r</mi></msub></math>) and pick the cheaper.</li>
+</ol>
+</div>
+<p>The board mixes the two. For <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>&lt;</mo><mn>10</mn><mo>∧</mo><mi>B</mi><mo>&gt;</mo><mn>20</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∨</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>C</mi><mo>&lt;</mo><mn>40</mn><mo>∧</mo><mi>D</mi><mo>&lt;</mo><mn>5</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> with an index on each attribute, the pointer set is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>I</mi><mrow><mi>A</mi><mo>&lt;</mo><mn>10</mn></mrow></msub><mo>∩</mo><msub><mi>I</mi><mrow><mi>B</mi><mo>&gt;</mo><mn>20</mn></mrow></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∪</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>I</mi><mrow><mi>C</mi><mo>&lt;</mo><mn>40</mn></mrow></msub><mo>∩</mo><msub><mi>I</mi><mrow><mi>D</mi><mo>&lt;</mo><mn>5</mn></mrow></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. The same rules apply to larger expressions with <math><mi>k</mi></math> conditions.</p>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>R has 20,000 rows in 2000 blocks (heap file). There are secondary indexes on A and on B, each 3 levels deep. <math><mrow><mi>A</mi><mo>=</mo><mn>5</mn></mrow></math> matches 400 rows and <math><mrow><mi>B</mi><mo>=</mo><mn>7</mn></mrow></math> matches 300 rows, and 30 rows match both. Estimate the block accesses for <math><mrow><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mn>5</mn><mo>∧</mo><mi>B</mi><mo>=</mo><mn>7</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> by (a) a scan, (b) the index on B alone, (c) intersecting both indexes. Assume each matching row is in a different block and ignore indirection blocks.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Scan <math><msub><mi>n</mi><mi>r</mi></msub></math>. Index path = index levels + one block per fetched row.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#select-impl">3.4</a>, box "Choose a method for a selection with several conditions", lines 2 and 3.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) A scan reads all 2000 blocks and tests both conditions on every row. Cost 2000.</li>
+<li>(b) The index on B finds 300 pointers after 3 index block reads. Fetching the rows costs 300 more. Cost 3 + 300 = 303. Rows with <math><mrow><mi>A</mi><mo>≠</mo><mn>5</mn></mrow></math> are thrown away in memory.</li>
+<li>Using A alone would cost 3 + 400 = 403, so B is the better single index because it matches fewer rows.</li>
+<li>(c) Search both indexes, 3 + 3 = 6 block reads. Intersect the two pointer sets in memory, leaving 30 pointers.</li>
+<li>Fetch the 30 rows, 30 block reads. Cost 6 + 30 = 36.</li>
+<li>Check: 36 &lt; 303 &lt; 2000, and the intersection fetches exactly the 30 answer rows, which is the least any method that reads data blocks one row at a time can do.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Same table. Now the query is <math><mrow><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mn>5</mn><mo>∨</mo><mi>C</mi><mo>=</mo><mn>9</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and C has no index. Which method do you use and what does it cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">OR with an unindexed condition needs a scan, cost <math><msub><mi>n</mi><mi>r</mi></msub></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#select-impl">3.4</a>, box "Choose a method for a selection with several conditions", line 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>A row with C = 9 qualifies even if A ≠ 5.</li>
+<li>Those rows can be in any block, and with no index on C the only way to find them is to read every block.</li>
+<li>The scan already reads every row, so it tests A = 5 at the same time. The index on A is not used.</li>
+<li>Cost: 2000 block accesses.</li>
+<li>Check: an OR can only be answered through indexes when every one of its conditions has one.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="project-impl"><span class="num">3.5</span>Running a projection</h2>
+<p class="slides">Lecture L12, slide 5</p>
+<p class="oneline">Keeping some columns is one scan, and removing duplicates needs a sort or a hash.</p>
+<p><math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> keeps the attributes in the list <math><mi>L</mi></math>. SQL's plain <code>SELECT a, b</code> keeps duplicates, and that is one scan of <math><mi>R</mi></math>, cost <math><msub><mi>n</mi><mi>r</mi></msub></math> block accesses, writing out the chosen columns of each row.</p>
+<p><code>SELECT DISTINCT a, b</code> must remove duplicate rows. Two rows are duplicates only if they are equal in every kept column, and they can be far apart in the file. The slides give three ways.</p>
+<ul>
+<li><strong>Scan with a big buffer.</strong> Keep every distinct row seen so far in memory and drop a new row if it is already there. This works only if all the distinct rows fit in memory.</li>
+<li><strong>Sort, then keep the first of each group.</strong> After sorting on all kept columns, duplicates sit next to each other, so one pass keeps a row only if it differs from the one before. With an external sort (<a href="../indexing/#sorting">2.6</a>) this costs about 2 block accesses per block for each sorting pass plus the final read.</li>
+<li><strong>Hash, then keep the first of each group.</strong> Equal rows hash to the same bucket, so duplicates only need to be looked for inside one bucket (<a href="../storage/#external-hashing">1.11</a>).</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee rows projected on (Dno, Salary): (5, 50), (3, 40), (5, 50), (3, 60), (5, 50).</p>
+<ol class="steps">
+<li>Without DISTINCT, all five rows come out.</li>
+<li>Sort them: (3, 40), (3, 60), (5, 50), (5, 50), (5, 50).</li>
+<li>Walk down the list and keep a row only if it differs from the previous one. Keep (3, 40), keep (3, 60), keep the first (5, 50), drop the next two.</li>
+<li>Result: (3, 40), (3, 60), (5, 50). Three rows.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span><p>If <math><mi>L</mi></math> contains the key, the projection cannot produce duplicates, because each row has a different key. Then DISTINCT costs nothing extra and the sort can be skipped. L01 made the same point with <code>SELECT DISTINCT Eno</code> (<a href="../storage/#sql">1.3</a>).</p></div>
+</section>
+
+<section>
+<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost</h2>
+<p class="slides">Lecture L12, slides 6 to 10 and 15. The cost formulas are standard textbook formulas added for this guide.</p>
+<p class="oneline">A join pairs every row of R with the rows of S that have the same join value, and the methods differ in how many blocks they read to find those pairs.</p>
+<p>The equi-join <math><mrow><mi>R</mi><msub><mo>⋈</mo><mrow><mi>R</mi><mi>.</mi><mi>A</mi><mo>=</mo><mi>S</mi><mi>.</mi><mi>A</mi></mrow></msub><mi>S</mi></mrow></math> outputs each row of <math><mi>R</mi></math> glued to each row of <math><mi>S</mi></math> with the same value of <math><mi>A</mi></math>. If <math><mi>R</mi></math> has <math><mi>m</mi></math> rows and <math><mi>S</mi></math> has <math><mi>n</mi></math> rows, the result has at most <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math> rows (when every row has the same <math><mi>A</mi></math>). In the nested loops below, <math><mi>R</mi></math> is the <em class="t">outer</em> relation, read once in the outer loop, and <math><mi>S</mi></math> is the <em class="t">inner</em> relation, read again for each step of the outer loop.</p>
+<h3>Notation for costs</h3>
+<p>These names match page 5 (<a href="../queries/#estimation">5.5</a>).</p>
+<ul>
+<li><math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is the number of blocks of <math><mi>R</mi></math>, and <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is its number of rows (tuples).</li>
+<li><math><mi>M</mi></math> is the number of buffer blocks (pages of main memory) the join may use.</li>
+<li>The cost is the number of block reads and writes. Writing the final result is left out, because it is the same for every method.</li>
+</ul>
+<p>The running example for this section is <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>1000</mn></mrow></math> with <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>10,000</mn></mrow></math> (10 rows per block), and <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>500</mn></mrow></math> with <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>5000</mn></mrow></math>.</p>
+
+<h3>Nested loop join, row by row</h3>
+<p>For each row <math><mi>r</mi></math> of <math><mi>R</mi></math>, scan all of <math><mi>S</mi></math> and output every <math><mi>s</mi></math> with <math><mrow><mi>r</mi><mi>.</mi><mi>A</mi><mo>=</mo><mi>s</mi><mi>.</mi><mi>A</mi></mrow></math>. The slide's key line is "for every row <math><mi>r</mi></math> of <math><mi>R</mi></math>, the complete relation <math><mi>S</mi></math> is scanned".</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is reading <math><mi>R</mi></math> once. <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is one full read of <math><mi>S</mi></math> for each of <math><mi>R</mi></math>'s rows.</p>
+<p><strong>Example.</strong> <math><mrow><mn>1000</mn><mo>+</mo><mn>10,000</mn><mo>×</mo><mn>500</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5,001,000</mn></mrow></math> block accesses. At 10 ms each (<a href="../basics/#units">B.2</a>) that is about 50,010 seconds, nearly 14 hours. With <math><mi>S</mi></math> as the outer relation it is <math><mrow><mn>500</mn><mo>+</mo><mn>5000</mn><mo>×</mo><mn>1000</mn><mo>=</mo><mn>5,000,500</mn></mrow></math>, hardly better.</p>
+</div>
+
+<h3>Nested loop join, block by block</h3>
+<p>Read a block of <math><mi>R</mi></math>, then scan <math><mi>S</mi></math> block by block, and compare every row of the <math><mi>R</mi></math> block with every row of the <math><mi>S</mi></math> block while both are in memory. Now <math><mi>S</mi></math> is scanned once per <em>block</em> of <math><mi>R</mi></math>, not once per row.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<p>This is with one buffer block for <math><mi>R</mi></math> and one for <math><mi>S</mi></math>.</p>
+<p>With <math><mi>M</mi></math> buffers, the standard improvement fills <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> buffers with blocks of <math><mi>R</mi></math>, keeps one for the current block of <math><mi>S</mi></math> and one for the output. Each pass over <math><mi>S</mi></math> then serves <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> blocks of <math><mi>R</mi></math>.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>⋅</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> is the number of chunks <math><mi>R</mi></math> is cut into, each chunk filling <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> buffers. <math><mi>S</mi></math> is read once per chunk. The ceiling <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> rounds up (<a href="../basics/#logs">B.1</a>), because a last partial chunk still needs a full pass over <math><mi>S</mi></math>.</p>
+<p><strong>Example with <math><mrow><mi>M</mi><mo>=</mo><mn>52</mn></mrow></math>.</strong> <math><mi>R</mi></math> outer. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> chunks, so the cost is <math><mrow><mn>1000</mn><mo>+</mo><mn>20</mn><mo>×</mo><mn>500</mn><mo>=</mo><mn>11,000</mn></mrow></math>. <math><mi>S</mi></math> outer. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>500</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> chunks, so <math><mrow><mn>500</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>1000</mn><mo>=</mo><mn>10,500</mn></mrow></math>.</p>
+<p>The smaller relation should be the outer one. If the smaller relation fits in <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math> buffers entirely, there is one chunk and the cost drops to <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</p>
+</div>
+
+<h3>Index nested loop join</h3>
+<p>If <math><mi>S</mi></math> has an index on <math><mi>A</mi></math>, then for each row <math><mi>r</mi></math> of <math><mi>R</mi></math> look up <math><mrow><mi>r</mi><mi>.</mi><mi>A</mi></mrow></math> in the index and fetch only the blocks of <math><mi>S</mi></math> that hold matching rows. The slide says "only those blocks of <math><mi>S</mi></math> that have rows that can join with <math><mi>r</mi></math> are retrieved".</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>c</mi><mo separator="true">,</mo></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mi>c</mi></math> is the cost of one index lookup plus fetching the matching rows of <math><mi>S</mi></math>. For a B+-tree with 3 levels and one matching row, <math><mrow><mi>c</mi><mo>=</mo><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math>. For a hash index, <math><mi>c</mi></math> is about 1.2 for the bucket plus 1 for the row.</p>
+<p><strong>Example.</strong> <math><mi>A</mi></math> is the key of <math><mi>S</mi></math>, so each row of <math><mi>R</mi></math> matches at most one row of <math><mi>S</mi></math>, and the B+-tree has 3 levels. Cost <math><mrow><mn>1000</mn><mo>+</mo><mn>10,000</mn><mo>×</mo><mn>4</mn><mo>=</mo><mn>41,000</mn></mrow></math>. This beats the row-wise loop by far but loses to the block loop with 52 buffers, because <math><mi>R</mi></math> has many rows. Index joins shine when the outer relation is small, for example after a selection has left only 50 rows.</p>
+</div>
+
+<h3>Sort-merge join</h3>
+<p>If <math><mi>R</mi></math> and <math><mi>S</mi></math> are both sorted on <math><mi>A</mi></math>, walk down both at once, like merging two sorted lists. Compare the current rows <math><mi>r</mi></math> and <math><mi>s</mi></math>. If <math><mrow><mi>r</mi><mi>.</mi><mi>A</mi><mo>&lt;</mo><mi>s</mi><mi>.</mi><mi>A</mi></mrow></math>, move forward in <math><mi>R</mi></math>. If <math><mrow><mi>r</mi><mi>.</mi><mi>A</mi><mo>&gt;</mo><mi>s</mi><mi>.</mi><mi>A</mi></mrow></math>, move forward in <math><mi>S</mi></math>. If they are equal, output the pair (and all pairs in the group of equal values).</p>
+<p>If both are already sorted on <math><mi>A</mi></math>,</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<p>If both first need a two-pass sort,</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mn>5</mn><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>R</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>When both are sorted, each is read once, so the cost is <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. The slide calls this "the most efficient join, if <math><mi>R</mi></math> and <math><mi>S</mi></math> are sorted".</p>
+<p>A two-pass external sort (<a href="../indexing/#sorting">2.6</a>) reads and writes every block twice (once to make sorted runs, once to merge them), so sorting <math><mi>R</mi></math> costs <math><mrow><mn>4</mn><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Sorting both and then reading both for the merge costs <math><mrow><mn>4</mn><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mn>4</mn><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</p>
+<p><strong>Example.</strong> Sorted: <math><mrow><mn>1000</mn><mo>+</mo><mn>500</mn><mo>=</mo><mn>1500</mn></mrow></math>. Unsorted: <math><mrow><mn>5</mn><mo>×</mo><mn>1500</mn><mo>=</mo><mn>7500</mn></mrow></math>.</p>
+</div>
+<div class="card ex"><span class="tag">Example of the merge</span>
+<p>R.A sorted: 2, 4, 4, 7. S.A sorted: 1, 4, 7, 7.</p>
+<ol class="steps">
+<li>Compare 2 and 1. <math><mrow><mn>2</mn><mo>&gt;</mo><mn>1</mn></mrow></math>, so move in S to 4.</li>
+<li>Compare 2 and 4. <math><mrow><mn>2</mn><mo>&lt;</mo><mn>4</mn></mrow></math>, so move in R to the first 4.</li>
+<li>Compare 4 and 4. Equal. Output both R rows with value 4 paired with S's 4, giving 2 pairs. Move past the 4s in both lists.</li>
+<li>Compare 7 and 7. Equal. Output R's 7 with both S 7s, giving 2 pairs.</li>
+<li>R is finished, so stop. Result 4 rows.</li>
+<li>Check: 4 appears twice in R and once in S (2 × 1 = 2 pairs). 7 appears once in R and twice in S (1 × 2 = 2 pairs). Total 4.</li>
+</ol>
+</div>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Compare join methods for given B(R), T(R), B(S), T(S) and M</h4>
+<ol class="steps lines">
+<li>Write the given numbers and state which relation is smaller (in blocks).</li>
+<li>Block nested loop: <math><mrow><msub><mi>B</mi><mi>o</mi></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>B</mi><mi>o</mi></msub><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow></math>, with the smaller relation outer. Here <math><msub><mi>B</mi><mi>o</mi></msub></math> and <math><msub><mi>B</mi><mi>i</mi></msub></math> are the blocks of the outer and inner relations.</li>
+<li>Index nested loop (only if the inner has an index on the join attribute): <math><mrow><msub><mi>B</mi><mi>o</mi></msub><mo>+</mo><msub><mi>T</mi><mi>o</mi></msub><mo>⋅</mo><mi>c</mi></mrow></math>, where <math><msub><mi>T</mi><mi>o</mi></msub></math> is the number of rows of the outer relation.</li>
+<li>Sort-merge: <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> if sorted, otherwise <math><mrow><mn>5</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Each two-pass sort reads and writes each block twice, which is 4 accesses per block.</li>
+<li>The merge reads each sorted relation once, 1 access per block.</li>
+<li>4 + 1 = 5 per block of each relation.</li>
+</ol></details></li>
+<li>Hash join (3.7): <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> if the smaller relation fits in memory, otherwise <math><mrow><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>Pick the smallest, and convert to time at 10 ms per access if asked.</li>
+</ol>
+</div>
+<table class="tbl">
+<tr><th>Method (running example)</th><th>Working</th><th>Block accesses</th></tr>
+<tr><td>Row nested loop, R outer</td><td>1000 + 10,000 × 500</td><td>5,001,000</td></tr>
+<tr><td>Block nested loop, 3 buffers, S outer</td><td>500 + 500 × 1000</td><td>500,500</td></tr>
+<tr><td>Block nested loop, M = 52, S outer</td><td>500 + 10 × 1000</td><td>10,500</td></tr>
+<tr><td>Index nested loop, R outer, 3-level B+-tree on S.A</td><td>1000 + 10,000 × 4</td><td>41,000</td></tr>
+<tr><td>Sort-merge, both unsorted</td><td>5 × (1000 + 500)</td><td>7,500</td></tr>
+<tr><td>Grace hash join (3.7)</td><td>3 × (1000 + 500)</td><td>4,500</td></tr>
+<tr><td>Sort-merge, both already sorted</td><td>1000 + 500</td><td>1,500</td></tr>
+</table>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>400</mn></mrow></math>, <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>8000</mn></mrow></math>, <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>2000</mn></mrow></math>, <math><mrow><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>40,000</mn></mrow></math>, <math><mrow><mi>M</mi><mo>=</mo><mn>42</mn></mrow></math>. Compute the cost of block nested loop join with each relation as the outer, and of sort-merge join when neither is sorted. Which is cheapest?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>B</mi><mi>o</mi></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>B</mi><mi>o</mi></msub><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow></math> (outer <math><mi>o</mi></math>, inner <math><mi>i</mi></math>) and <math><mrow><mn>5</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#joins">3.6</a>, box "Compare join methods", lines 2 and 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li><math><mrow><mi>M</mi><mo>−</mo><mn>2</mn><mo>=</mo><mn>40</mn></mrow></math> buffers hold blocks of the outer relation.</li>
+<li>R outer. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>400</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> chunks. Cost <math><mrow><mn>400</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>2000</mn><mo>=</mo><mn>20,400</mn></mrow></math>.</li>
+<li>S outer. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>2000</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>50</mn></mrow></math> chunks. Cost <math><mrow><mn>2000</mn><mo>+</mo><mn>50</mn><mo>×</mo><mn>400</mn><mo>=</mo><mn>22,000</mn></mrow></math>.</li>
+<li>Sort-merge. <math><mrow><mn>5</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>400</mn><mo>+</mo><mn>2000</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn><mo>×</mo><mn>2400</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>12,000</mn></mrow></math>.</li>
+<li>Cheapest is sort-merge at 12,000. Among the nested loops, R (the smaller) as outer wins.</li>
+<li>Check: the smaller-outer rule says R outer, and 20,400 &lt; 22,000 confirms it.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>After a selection, the outer relation has only 50 rows in 5 blocks. The inner relation S has 2000 blocks and a 3-level B+-tree on the join attribute, and each outer row matches 2 rows of S in different blocks. Compare index nested loop with block nested loop using <math><mrow><mi>M</mi><mo>=</mo><mn>7</mn></mrow></math>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Index: <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>c</mi></mrow></math>. Block: <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>⋅</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#joins">3.6</a>, "Index nested loop join" and "Nested loop join, block by block".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Index lookup cost per outer row: 3 index levels plus 2 data blocks, so <math><mrow><mi>c</mi><mo>=</mo><mn>5</mn></mrow></math>.</li>
+<li>Index nested loop: <math><mrow><mn>5</mn><mo>+</mo><mn>50</mn><mo>×</mo><mn>5</mn><mo>=</mo><mn>255</mn></mrow></math>.</li>
+<li>Block nested loop: <math><mrow><mi>M</mi><mo>−</mo><mn>2</mn><mo>=</mo><mn>5</mn></mrow></math>, and <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>5</mn><mi>/</mi><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1</mn></mrow></math> chunk. Cost <math><mrow><mn>5</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>2000</mn><mo>=</mo><mn>2005</mn></mrow></math>.</li>
+<li>Index nested loop wins, 255 against 2005.</li>
+<li>Check: with a small outer relation, a few hundred lookups beat one full scan of a large inner relation, which is when the index join is meant to be used.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="hash-join"><span class="num">3.7</span>Hash joins</h2>
+<p class="slides">Lecture L12, slides 11 to 13. The cost formulas are standard textbook formulas added for this guide.</p>
+<p class="oneline">Rows with the same join value hash to the same bucket, so only rows in matching buckets need to be compared.</p>
+<h3>One-pass hash join</h3>
+<p>Pick a hash function <math><mi>h</mi></math> on <math><mi>A</mi></math>. Read all of the smaller relation (say <math><mi>R</mi></math>) and put each row in an in-memory hash table by <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>r</mi><mi>.</mi><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. This is the <em class="t">build</em> phase. Then read <math><mi>S</mi></math> one row at a time, compute <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>s</mi><mi>.</mi><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and compare <math><mi>s</mi></math> only with the rows in that bucket. This is the <em class="t">probe</em> phase. Each relation is read once.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<p>This needs <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math>, roughly, so that the build side fits.</p>
+<p>The slide says this works "assuming <math><mi>R</mi></math> fits in main memory".</p>
+
+<h3>Partitioned (Grace) hash join for large relations</h3>
+<p>When neither relation fits, the slides first hash both to disk. This is the same divide-and-conquer as external hashing in <a href="../storage/#external-hashing">1.11</a>.</p>
+<ol>
+<li><strong>Partition <math><mi>R</mi></math>.</strong> Read <math><mi>R</mi></math>, hash each row by <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>r</mi><mi>.</mi><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> into one of <math><mi>k</mi></math> buckets, and write the buckets to disk.</li>
+<li><strong>Partition <math><mi>S</mi></math></strong> the same way, with the same <math><mi>h</mi></math>.</li>
+<li><strong>Join bucket by bucket.</strong> A row in bucket <math><mi>i</mi></math> of <math><mi>R</mi></math> can only match rows in bucket <math><mi>i</mi></math> of <math><mi>S</mi></math>, because equal values hash to the same bucket. Read each pair of buckets and join them in memory (with a second hash function, as in 1.11).</li>
+</ol>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>cost</mtext><mo>=</mo><mn>3</mn><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>R</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>S</mi><mo form="postfix" stretchy="false">)</mo><mo fence="false" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Partitioning reads each block once and writes it once, which is 2 accesses per block. The join phase reads each block once more. 2 + 1 = 3 per block of each relation.</p>
+<p><strong>Example.</strong> <math><mrow><mn>3</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1000</mn><mo>+</mo><mn>500</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>4500</mn></mrow></math>. With <math><mrow><mi>M</mi><mo>=</mo><mn>52</mn></mrow></math>, <math><mi>S</mi></math> splits into 51 buckets of about <math><mrow><mn>500</mn><mi>/</mi><mn>51</mn><mo>≈</mo><mn>10</mn></mrow></math> blocks, which fit in memory for the join phase.</p>
+<p>The method needs each bucket of the smaller relation to fit in memory. With <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> buckets of at most <math><mi>M</mi></math> blocks, that means about <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, the same bound as the L06 problem in 1.11.</p>
+</div>
+
+<h3>Hybrid hash join</h3>
+<p>The slide's idea is to start joining during partitioning. Give enough buffers to keep bucket 1 of the smaller relation in memory, as a hash table, while the other buckets go to disk. Then, while partitioning the larger relation, any row that hashes to bucket 1 is joined at once and never written. The remaining buckets are joined as in the Grace method.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Build on <math><mi>S</mi></math> (500 blocks), probe with <math><mi>R</mi></math> (1000 blocks). Split into 5 buckets, so each <math><mi>S</mi></math> bucket is about 100 blocks and each <math><mi>R</mi></math> bucket about 200. Keep <math><mi>S</mi></math> bucket 1 in memory (this needs a bit over 100 buffers).</p>
+<ol class="steps">
+<li>Plain Grace cost: <math><mrow><mn>3</mn><mo>×</mo><mn>1500</mn><mo>=</mo><mn>4500</mn></mrow></math>.</li>
+<li>Bucket 1 of <math><mi>S</mi></math> (100 blocks) is never written to disk or read back, which saves <math><mrow><mn>2</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>200</mn></mrow></math>.</li>
+<li>Rows of <math><mi>R</mi></math> that fall in bucket 1 (about 200 blocks' worth) are joined at once, which saves <math><mrow><mn>2</mn><mo>×</mo><mn>200</mn><mo>=</mo><mn>400</mn></mrow></math>.</li>
+<li>Hybrid cost: <math><mrow><mn>4500</mn><mo>−</mo><mn>200</mn><mo>−</mo><mn>400</mn><mo>=</mo><mn>3900</mn></mrow></math>.</li>
+<li>Check: one bucket of five is <math><mrow><mn>1</mn><mi>/</mi><mn>5</mn></mrow></math> of the data, and <math><mrow><mn>1</mn><mi>/</mi><mn>5</mn></mrow></math> of the 3000 accesses spent writing and rereading partitions is 600, the same saving.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Build a hash table on the smaller relation, probe it with the larger one.</li>
+<li>One pass if the build side fits in memory: <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>Grace: partition both with the same hash function, then join matching buckets: <math><mrow><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>Hybrid keeps one bucket in memory during partitioning and saves the write and re-read of that bucket.</li>
+<li>Hash joins only work for equality conditions. A condition like <math><mrow><mi>R</mi><mi>.</mi><mi>A</mi><mo>&lt;</mo><mi>S</mi><mi>.</mi><mi>B</mi></mrow></math> needs a nested loop or a sort.</li>
+</ul></div>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>3000</mn></mrow></math>, <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>600</mn></mrow></math>, <math><mrow><mi>M</mi><mo>=</mo><mn>101</mn></mrow></math>. Can a one-pass hash join be used? Compute the Grace hash join cost, and check that its buckets fit in memory.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">One pass needs <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>build</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>2</mn></mrow></math>. Grace cost <math><mrow><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, bucket size about <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>build</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#hash-join">3.7</a>, "One-pass hash join" and the Reading the formula box for the Grace join.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The build side is the smaller relation, S, with 600 blocks.</li>
+<li>600 &gt; 101 − 2 = 99, so S does not fit in memory and one pass is impossible.</li>
+<li>Grace cost: <math><mrow><mn>3</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>3000</mn><mo>+</mo><mn>600</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn><mo>×</mo><mn>3600</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10,800</mn></mrow></math>.</li>
+<li>Partitioning uses 1 input buffer and <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>100</mn></mrow></math> output buckets.</li>
+<li>Each S bucket holds about <math><mrow><mn>600</mn><mi>/</mi><mn>100</mn><mo>=</mo><mn>6</mn></mrow></math> blocks, which fits easily in 101 buffers for the join phase.</li>
+<li>Check: <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>600</mn><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>10,100</mn></mrow></math>, so no recursive partitioning is needed.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins</h2>
+<p class="slides">Lecture L12, slides 14 to 17</p>
+<p class="oneline">Aggregates can sometimes be read straight from an index or the catalog, and grouping is done by sorting or hashing.</p>
+<h3>Aggregates</h3>
+<ul>
+<li><strong>COUNT, MIN, MAX.</strong> With an index on the attribute, the answer comes from the index without touching the relation. MIN is the first entry of a B+-tree's leaf level, MAX the last. COUNT(*) is the number of entries in an index on the key. Otherwise the relation is scanned.</li>
+<li><strong>AVG and other aggregates.</strong> With a B+-tree on the attribute, scanning its leaves gives every value, and the leaves are much smaller than the relation. Otherwise the relation is scanned.</li>
+<li><strong>Statistics.</strong> If the catalog stores counts, minimums or maximums as metadata (<a href="../storage/#files">1.6</a>), some aggregates are answered from the catalog with no data access at all. Parquet's footer statistics (3.3) are the same idea.</li>
+</ul>
+<h3>GROUP BY and HAVING</h3>
+<p>Let Res be the rows to group. Either sort Res on the grouping attribute and make one pass, starting a new group whenever the value changes, or hash Res on the grouping attribute so each group lands in one bucket. If the input is already sorted on the grouping attribute (for example, read through a clustering index), no sort is needed and the output comes out in group order. HAVING is applied after grouping, to drop whole groups.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p><code>SELECT Dno, COUNT(*) FROM Employee GROUP BY Dno HAVING COUNT(*) &gt; 1</code> on Dno values 5, 3, 5, 1, 3, 5.</p>
+<ol class="steps">
+<li>Sort the Dno values: 1, 3, 3, 5, 5, 5.</li>
+<li>One pass. Value 1 appears once, value 3 twice, value 5 three times.</li>
+<li>Groups: (1, 1), (3, 2), (5, 3).</li>
+<li>HAVING COUNT(*) &gt; 1 drops (1, 1). Result: (3, 2), (5, 3).</li>
+</ol>
+</div>
+<h3>Outer joins</h3>
+<p>A <em class="t">left outer join</em> keeps every row of the left relation. A row with no partner is output once, padded with NULLs for the right relation's columns. A <em class="t">right outer join</em> does the same for the right relation, and a <em class="t">full outer join</em> does both. The join algorithms above work unchanged, except that they must remember which rows found a partner.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee(Name, Dno) = (Asha, 5), (Ravi, 7). Department(Dno, Dname) = (5, Sales), (6, HR).</p>
+<ol class="steps">
+<li>Inner join on Dno: only (Asha, 5, Sales).</li>
+<li>Left outer join: (Asha, 5, Sales) and (Ravi, 7, NULL), because Ravi's department 7 has no match.</li>
+<li>Right outer join: (Asha, 5, Sales) and (NULL, 6, HR), because HR has no employee.</li>
+<li>Full outer join: all three of these rows.</li>
+</ol>
+</div>
+<p>Joins on conditions other than equality use the same loops and simply test the condition on each pair. Joins of many relations are done two at a time, storing each intermediate result, and the order matters a great deal. Page 5 (<a href="../queries/#join-order">5.7</a>) chooses that order.</p>
+</section>
+
+<div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
+
+<section>
+<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data</h2>
+<p class="slides">Lecture L13, slides 1 to 12</p>
+<p class="oneline">When a relation is spread over several sites, each site works on its own fragment and the results are combined, and the cost to watch is the data sent between sites.</p>
+<p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres). This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
+<h3>How a relation is spread</h3>
+<p>Horizontal partitioning (3.1) is also called <em class="t">sharding</em>. <math><mi>R</mi></math> is cut into fragments <math><mrow><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>k</mi></msub></mrow></math>, each with all the columns, and <math><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mn>1</mn></msub><mo>∪</mo><mo>⋯</mo><mo>∪</mo><msub><mi>R</mi><mi>k</mi></msub></mrow></math>. The slides name three ways of deciding where a row goes.</p>
+<ul>
+<li><strong>Range or semantic partitioning.</strong> Each fragment holds the rows satisfying a condition, such as EmployeeHyd with Location = Hyderabad and EmployeeMum with Location = Mumbai.</li>
+<li><strong>Random partitioning.</strong> Each row goes to a random site.</li>
+<li><strong>Hash partitioning.</strong> A hash function of an attribute picks the site.</li>
+</ul>
+
+<h3>Selection on fragments</h3>
+<p>Selection distributes over union, so</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∪</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∪</mo><mo>⋯</mo><mo>∪</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mi>k</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<p>Each site runs the selection on its own fragment at the same time, and the results are combined by a union. With range partitioning, a site whose range cannot overlap <math><mi>c</mi></math> is skipped, exactly as in the Squad example of 3.1. With random partitioning, any site may hold a matching row, so every site must run the selection.</p>
+<div class="card watch"><span class="tag">A detail the slide leaves out</span><p>The slide says that hash partitioning gives no reduction either. That is true for range conditions and for conditions on other attributes. For an equality on the hashing attribute itself, such as <math><mrow><mi>A</mi><mo>=</mo><mn>42</mn></mrow></math> when rows were placed by <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, only the site <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>42</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> can hold matches, so one fragment is enough.</p></div>
+<p>Why spread a selection at all? If <math><mi>R</mi></math> is huge and <math><mi>c</mi></math> has no index, a scan is the only option. Splitting <math><mi>R</mi></math> over 10 sites and scanning the pieces in parallel takes about a tenth of the time. The cost of shipping the fragments out is paid back if later operations also use the same split.</p>
+
+<h3>Join of relations at two sites</h3>
+<p>Let <math><mi>R</mi></math> be at site 1 and <math><mi>S</mi></math> at site 2, and suppose we need <math><mrow><mi>R</mi><msub><mo>⋈</mo><mrow><mi>R</mi><mi>.</mi><mi>A</mi><mo>=</mo><mi>S</mi><mi>.</mi><mi>A</mi></mrow></msub><mi>S</mi></mrow></math>. The simple strategies ship whole relations.</p>
+<ol>
+<li>Ship <math><mi>R</mi></math> to site 2 and join there.</li>
+<li>Ship <math><mi>S</mi></math> to site 1 and join there.</li>
+<li>Ship both to a third site and join there.</li>
+</ol>
+<p>The <em class="t">semijoin</em> strategy ships less. Only the join column travels first.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Semijoin plan for <math><mi>R</mi></math> at site 1 and <math><mi>S</mi></math> at site 2, result needed at site 2</h4>
+<ol class="steps lines">
+<li>At site 2, compute <math><mrow><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, the distinct join values of <math><mi>S</mi></math>, and send it to site 1.</li>
+<li>At site 1, compute <math><mrow><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup><mo>=</mo><mi>R</mi><mo>⋉</mo><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, the rows of <math><mi>R</mi></math> whose <math><mi>A</mi></math> value appears in <math><mi>S</mi></math>.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A row of <math><mi>R</mi></math> whose <math><mi>A</mi></math> value is not in <math><mi>S</mi></math> can never join, so it does not need to travel.</li>
+<li><math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> keeps all of <math><mi>R</mi></math>'s columns, so nothing needed for the final join is lost.</li>
+</ol></details></li>
+<li>Send <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> to site 2.</li>
+<li>At site 2, compute <math><mrow><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup><mo>⋈</mo><mi>S</mi></mrow></math>. This equals <math><mrow><mi>R</mi><mo>⋈</mo><mi>S</mi></mrow></math>.</li>
+<li>Transfer cost = size of <math><mrow><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> + size of <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math>. Compare it with shipping <math><mi>R</mi></math> (or <math><mi>S</mi></math>) whole.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The semijoin pays for two transfers instead of one.</li>
+<li>It wins only when <math><mrow><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is small and few rows of <math><mi>R</mi></math> match, so that <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> is much smaller than <math><mi>R</mi></math>.</li>
+</ol></details></li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">Example (numbers written for this guide)</span>
+<p><math><mi>R</mi></math> at site 1 has 10,000 rows of 100 bytes. <math><mi>S</mi></math> at site 2 has 2000 rows of 50 bytes. The join attribute <math><mi>A</mi></math> takes 10 bytes, and <math><mi>S</mi></math> has 500 distinct <math><mi>A</mi></math> values. 20% of <math><mi>R</mi></math>'s rows have an <math><mi>A</mi></math> value that appears in <math><mi>S</mi></math>. The result is needed at site 2.</p>
+<ol class="steps">
+<li>Size of <math><mi>R</mi></math>: 10,000 × 100 = 1,000,000 bytes. Size of <math><mi>S</mi></math>: 2000 × 50 = 100,000 bytes.</li>
+<li>Plan 1, ship <math><mi>R</mi></math> to site 2: 1,000,000 bytes.</li>
+<li>Semijoin, step 1. <math><mrow><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> is 500 values × 10 bytes = 5000 bytes.</li>
+<li>Semijoin, step 2. <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> is 20% of <math><mi>R</mi></math>, 2000 rows × 100 bytes = 200,000 bytes.</li>
+<li>Semijoin total: 5000 + 200,000 = 205,000 bytes.</li>
+<li>Plan 2, ship <math><mi>S</mi></math> to site 1 and ship the result back. Each of the 2000 matching <math><mi>R</mi></math> rows meets on average 2000 / 500 = 4 rows of <math><mi>S</mi></math>, so the result has 8000 rows. Each result row has 100 + 50 − 10 = 140 bytes (the shared <math><mi>A</mi></math> is kept once), so the result is 1,120,000 bytes. Total 100,000 + 1,120,000 = 1,220,000 bytes.</li>
+<li>The semijoin sends 205,000 bytes, about a fifth of plan 1 and a sixth of plan 2.</li>
+<li>Check: if every row of <math><mi>R</mi></math> matched, <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> would be all of <math><mi>R</mi></math> and the semijoin would cost 1,005,000, slightly more than plan 1. The semijoin helps only when it filters.</li>
+</ol>
+</div>
+
+<h3>Co-partitioned parallel join</h3>
+<p>Apply the <em>same</em> hash or range function on <math><mi>A</mi></math> to both relations, giving <math><mrow><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>k</mi></msub></mrow></math> and <math><mrow><msub><mi>S</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>S</mi><mi>k</mi></msub></mrow></math>. A row of <math><msub><mi>R</mi><mi>i</mi></msub></math> can only match rows of <math><msub><mi>S</mi><mi>i</mi></msub></math>, since equal values land in the same piece. So</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>R</mi><mo>⋈</mo><mi>S</mi><mo>=</mo><mrow><munderover><mo movablelimits="false">⋃</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover></mrow><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo>⋈</mo><msub><mi>S</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mo separator="true">,</mo></mrow></math></div>
+<p>and the <math><mi>k</mi></math> small joins can run on <math><mi>k</mi></math> machines at once. Relations are sometimes partitioned on purpose just to do this. This is the Grace hash join of 3.7 with sites in place of disk buckets.</p>
+
+<h3>Projection on fragments</h3>
+<ul>
+<li>If <math><mi>R</mi></math> is horizontally fragmented, project each fragment and take the union, <math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msub><mo movablelimits="false">⋃</mo><mi>i</mi></msub><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>If <math><mi>R</mi></math> is vertically fragmented and all attributes in <math><mi>L</mi></math> are in one fragment, the projection is done at that site alone.</li>
+<li>If the attributes are spread over several vertical fragments, those fragments must first be joined on the key.</li>
+<li>For hybrid fragments, both are needed, joins inside each horizontal piece and a union over the pieces.</li>
+</ul>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li><math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msub><mo movablelimits="false">⋃</mo><mi>i</mi></msub><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Range partitioning can skip fragments, random partitioning cannot.</li>
+<li>Semijoin: send <math><mrow><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, send back <math><mrow><mi>R</mi><mo>⋉</mo><msub><mi>π</mi><mi>A</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, join. Worth it when few rows of <math><mi>R</mi></math> match.</li>
+<li>Co-partition both relations on the join attribute and join the pieces in parallel.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Orders (50,000 rows × 80 bytes) is at site 1 and Customers (4000 rows × 200 bytes) at site 2. They join on CustID (8 bytes). Only 400 customers appear in Orders, and they all appear in Customers. The result is needed at site 1. Compare shipping Customers whole with the semijoin <math><mrow><mtext>Customers</mtext><mo>⋉</mo><msub><mi>π</mi><mrow><mi>C</mi><mi>u</mi><mi>s</mi><mi>t</mi><mi>I</mi><mi>D</mi></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>Orders</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Semijoin transfer = size of <math><msub><mi>π</mi><mi>A</mi></msub></math> of the relation at the result site + size of the reduced other relation.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#distributed">3.9</a>, box "Semijoin plan", with the roles of the sites swapped because the result is needed at site 1.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Shipping Customers whole: 4000 × 200 = 800,000 bytes.</li>
+<li>Semijoin, step 1. Send <math><mrow><msub><mi>π</mi><mrow><mi>C</mi><mi>u</mi><mi>s</mi><mi>t</mi><mi>I</mi><mi>D</mi></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>Orders</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> to site 2: 400 values × 8 bytes = 3200 bytes.</li>
+<li>Semijoin, step 2. Site 2 keeps the customers whose ID is in that list. All 400 are present, so 400 × 200 = 80,000 bytes go back to site 1.</li>
+<li>Semijoin total: 3200 + 80,000 = 83,200 bytes.</li>
+<li>Site 1 joins Orders with the 400 customers. The semijoin sends about a tenth of the data.</li>
+<li>Check: only 400 of 4000 customers (10%) are needed, and the semijoin cost is close to 10% of 800,000 plus a small extra for the ID list.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L14 and L15 · Buffers and buffer replacement</span></div>
+
+<section>
+<h2 id="buffer"><span class="num">3.10</span>The buffer pool</h2>
+<p class="slides">Lecture L14, slides 1 to 22</p>
+<p class="oneline">The database keeps copies of disk pages in a fixed area of memory and decides itself which pages are there and when changes go back to disk.</p>
+<p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so queries rarely stall waiting for the disk).</p>
+
+<h3>Frames, the page table and the page directory</h3>
+<figure class="slide"><img src="../../assets/slides/L14/p05.webp" alt="Slide: a page table maps page1, page3 and page2 to frames of the buffer pool, with the disk file of page1 to page4 below" loading="lazy">
+<figcaption>L14, slide 5. The page table says which disk page is in which frame of the buffer pool.</figcaption></figure>
+<ul>
+<li>The <em class="t">buffer pool</em> is main memory organised as an array of fixed-size slots. Each slot is a <em class="t">frame</em>, and it holds an exact copy of one disk page.</li>
+<li>The <em class="t">page table</em> maps a page id to the frame holding it. It exists only in memory and is rebuilt empty after a restart.</li>
+<li>The <em class="t">page directory</em> (from <a href="../storage/#pages">1.7</a>) maps a page id to its location in the database files. It must be kept on disk, or the database could not find its pages after a restart. The two are easy to confuse, and that difference is a good short question.</li>
+</ul>
+<p>For each frame the buffer manager keeps some metadata.</p>
+<table class="tbl">
+<tr><th>Field</th><th>What it is</th></tr>
+<tr><td>Page number</td><td>Which disk page is in this frame</td></tr>
+<tr><td><em class="t">Dirty flag</em></td><td>Set when the page is changed in memory. A dirty page must be written back before its frame is reused.</td></tr>
+<tr><td><em class="t">Pin count</em> (reference counter)</td><td>How many running operations are using the page now. A page with pin count above 0 must not be evicted.</td></tr>
+<tr><td>Latch</td><td>A read/write latch protecting the frame from two threads changing it at once</td></tr>
+<tr><td>LSN</td><td>Log sequence number of the last change, used by recovery (later in the course)</td></tr>
+<tr><td>State</td><td>Clean, dirty, newly created, and so on</td></tr>
+</table>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>What the buffer manager does when an operation asks for page <math><mi>p</mi></math></h4>
+<ol class="steps lines">
+<li>Look up <math><mi>p</mi></math> in the page table. If it is there (a <em class="t">hit</em>), add 1 to its pin count and return its frame.</li>
+<li>Otherwise (a <em class="t">miss</em>), find a free frame. If none is free, choose a victim frame with pin count 0 using the replacement policy (3.11).</li>
+<li>If the victim is dirty, write it to disk first.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The frame holds the only up-to-date copy of a dirty page.</li>
+<li>Overwriting it without writing it out would lose the change.</li>
+</ol></details></li>
+<li>Read <math><mi>p</mi></math> from disk into the frame (the page directory gives its location), update the page table, set pin count 1 and dirty flag 0.</li>
+<li>When the operation is done with <math><mi>p</mi></math>, it unpins (subtracts 1). If it changed <math><mi>p</mi></math>, it sets the dirty flag.</li>
+</ol>
+</div>
+
+<h3>Locks and latches</h3>
+<table class="tbl">
+<tr><th></th><th>Lock</th><th>Latch</th></tr>
+<tr><td>Protects</td><td>The database's logical contents (rows, tables) from other transactions</td><td>The DBMS's internal data structures (page table, a frame) from other threads</td></tr>
+<tr><td>Held for</td><td>The whole transaction</td><td>One operation, a very short time</td></tr>
+<tr><td>Rollback</td><td>Must be able to undo changes</td><td>Never rolls anything back</td></tr>
+</table>
+<p>Locks are the subject of page 4 (<a href="../transactions/#locking">4.8</a>).</p>
+
+<h3>Ways to use the pool better</h3>
+<ul>
+<li><strong>Multiple buffer pools.</strong> One pool per database, per page type (data, index, log) or several instances with pages hashed among them. Fewer threads compete for the same latch, and each pool can use a policy suited to its pages.</li>
+<li><strong>Prefetching.</strong> For a sequential scan, read pages 1 and 2 while page 0 is being processed. For an index range scan, read ahead the leaf pages the range will need, which are not consecutive on disk. In the slide's example, <code>SELECT * FROM A WHERE val BETWEEN 100 AND 250</code> needs leaf pages 4 (100 to 199) and 5 (200 to 299).</li>
+<li><strong>Scan sharing.</strong> If query Q2 starts scanning a table while Q1 is halfway through scanning it, Q2 joins Q1's scan and uses the pages Q1 brings in. When Q1 finishes, Q2 goes back and reads the pages it missed at the start. DB2 and SQL Server do this.</li>
+<li><strong>Buffer pool bypass.</strong> A one-time sequential scan does not need its pages kept, so they go to the query's private memory instead of the shared pool. Some systems call this a light scan.</li>
+<li><strong>Background writing.</strong> A background process walks the page table and writes dirty pages to disk early, so that replacement later finds clean victims. Recovery rules decide when this is allowed.</li>
+<li><strong>Other memory pools.</strong> Separate memory for sorting and joining, query caches, maintenance, log buffers and the catalog (dictionary) cache, each with its own replacement policy.</li>
+</ul>
+<figure class="slide"><img src="../../assets/slides/L14/p16.webp" alt="Slide: scan sharing, Q1 and Q2 scanning the same disk pages, Q2 joins at page 2 and ends after wrapping round" loading="lazy">
+<figcaption>L14, slide 16. Q2 joins Q1's circular scan at page 2. Q1 ends at page 5, and Q2 carries on round to page 1.</figcaption></figure>
+
+<h3>Why the DBMS bypasses the operating system</h3>
+<p>Normal file reads go through the operating system's own <em class="t">page cache</em>. Most databases open their files with direct I/O (<code>O_DIRECT</code> on Linux) to skip it, for three reasons on the slide. A page cached by both the OS and the DBMS takes memory twice. The OS evicts by its own policy, which knows nothing about queries. The DBMS loses control over when a write reaches the disk, which recovery depends on. For the same reason the DBMS keeps its own queue of disk requests and orders them by things the OS cannot see, such as sequential against random I/O, critical against background work, table against index against log, and user service levels.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Frame = one slot of the pool holding one page. Page table (memory) maps page to frame. Page directory (disk) maps page to file location.</li>
+<li>Per frame: dirty flag, pin count, latch, LSN. Never evict a pinned page. Write a dirty page before reusing its frame.</li>
+<li>Locks protect data for a transaction's lifetime. Latches protect internal structures for one operation.</li>
+<li>Prefetching, scan sharing, bypass, background writing and direct I/O all reduce waiting on the disk.</li>
+</ul></div>
+<details class="q"><summary><span class="qt">Practice</span><span>A buffer pool has 3 frames holding pages 4 (pin 0, dirty), 9 (pin 2, clean) and 12 (pin 0, clean). A query requests page 20 and the policy prefers to evict page 9, then 4, then 12. What happens, and how many disk accesses does the request cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Only frames with pin count 0 can be victims. A dirty victim costs one write before the read.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#buffer">3.10</a>, box "What the buffer manager does when an operation asks for page p", lines 2 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Page 20 is not in the page table, so this is a miss and no frame is free.</li>
+<li>The policy's first choice, page 9, has pin count 2. Two operations are using it, so it cannot be evicted.</li>
+<li>The next choice, page 4, has pin count 0, so it is the victim.</li>
+<li>Page 4 is dirty, so it is written to disk first. That is 1 disk access.</li>
+<li>Page 20 is read into the freed frame. That is 1 more access. Its pin count becomes 1 and its dirty flag 0.</li>
+<li>Total 2 disk accesses.</li>
+<li>Check: had the policy picked page 12 (clean) instead, the cost would have been 1. Background writing exists to make clean victims more common.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies</h2>
+<p class="slides">Lecture L15, slides 1 to 11</p>
+<p class="oneline">When the pool is full, a replacement policy picks which unpinned page to throw out, and a good choice is a page that will not be needed soon.</p>
+<p>Evicting a clean page costs nothing (the disk already has it). Evicting a dirty page costs a write. Either way, if the evicted page is needed again soon, it must be read again. The policies differ in how they guess which page will not be needed.</p>
+<table class="tbl">
+<tr><th>Policy</th><th>Evicts</th><th>Keeps per page</th></tr>
+<tr><td>FIFO (first in, first out)</td><td>The page that entered the pool earliest, however often it was used</td><td>Arrival order</td></tr>
+<tr><td>LFU (least frequently used)</td><td>The page used the fewest times (a priority queue by count)</td><td>An access count</td></tr>
+<tr><td>LRU (least recently used)</td><td>The page whose last use is oldest</td><td>Time of last access</td></tr>
+<tr><td>MRU (most recently used)</td><td>The page used most recently</td><td>Time of last access</td></tr>
+<tr><td>Clock</td><td>An approximation of LRU using one bit (below)</td><td>A reference bit</td></tr>
+<tr><td>LRU-K</td><td>The page whose K-th most recent access is oldest</td><td>The last K access times</td></tr>
+<tr><td>2Q</td><td>Pages from a FIFO queue of once-used pages first, then the LRU end of a second queue</td><td>Which queue it is in</td></tr>
+</table>
+
+<h3>Tracing a policy by hand</h3>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Trace a replacement policy on a reference string</h4>
+<ol class="steps lines">
+<li>Draw one column per request and one row per frame. Start with empty frames.</li>
+<li>For each request, mark hit (page already in a frame) or miss.</li>
+<li>On a miss with a free frame, load the page there. On a miss with no free frame, apply the policy to choose the victim, and write which page was evicted.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Markers want to see each eviction decision, so the victim must be named every time.</li>
+<li>Ties (two pages with the same count under LFU, for example) need a stated rule. Here ties go to the page used least recently.</li>
+</ol></details></li>
+<li>Update whatever the policy keeps (time of last use, count, reference bit, queue).</li>
+<li>Count hits and misses at the end. Hit ratio = hits / requests.</li>
+</ol>
+</div>
+<p>All traces below use 3 frames and the reference string <strong>A B C A D A B E A B</strong> (10 requests). The brackets show the pool after each request.</p>
+<div class="card ex"><span class="tag">FIFO</span>
+<ol class="steps">
+<li>A, B, C miss and fill the pool: [A B C].</li>
+<li>A hit. FIFO ignores use, so A is still the oldest arrival.</li>
+<li>D miss. Evict the earliest arrival A: [B C D].</li>
+<li>A miss. Evict B: [C D A]. B miss. Evict C: [D A B]. E miss. Evict D: [A B E].</li>
+<li>A hit, B hit.</li>
+<li>Hits 3 of 10. A was evicted right after being used, which is FIFO's weakness.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">LRU</span>
+<ol class="steps">
+<li>A, B, C miss: [A B C]. A hit, so A becomes the most recently used. Order of last use, oldest first: B, C, A.</li>
+<li>D miss. Evict the oldest, B: [A C D]. Order: C, A, D.</li>
+<li>A hit. Order: C, D, A.</li>
+<li>B miss. Evict C: [A D B]. Order: D, A, B.</li>
+<li>E miss. Evict D: [A B E]. Order: A, B, E.</li>
+<li>A hit, B hit.</li>
+<li>Hits 4 of 10.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">MRU</span>
+<ol class="steps">
+<li>A, B, C miss: [A B C]. A hit, so A is now the most recently used.</li>
+<li>D miss. Evict A: [B C D]. A miss. Evict D (just loaded): [B C A].</li>
+<li>B hit. E miss. Evict B: [C A E].</li>
+<li>A hit. B miss. Evict A: [C E B].</li>
+<li>Hits 3 of 10. On this string, which reuses recent pages, MRU does badly.</li>
+</ol>
+</div>
+<div class="card ex"><span class="tag">LFU (ties to the least recently used)</span>
+<ol class="steps">
+<li>A, B, C miss. A hit, so counts are A 2, B 1, C 1.</li>
+<li>D miss. B and C tie at 1. B was used earlier, so evict B: [A C D].</li>
+<li>A hit (A 3). B miss. C and D tie at 1, C older, so evict C: [A D B].</li>
+<li>E miss. D and B tie at 1, D older, so evict D: [A B E].</li>
+<li>A hit, B hit. Hits 4 of 10, the same choices as LRU on this string.</li>
+</ol>
+<p>A page's count starts again from 1 when it is reloaded, which is a common simplification. Without it, a page used heavily long ago could never be evicted.</p>
+</div>
+
+<h3>Sequential flooding, and why MRU can win</h3>
+<p>LRU is what operating systems usually use, but the slides point out it fails on a repeated sequential scan. Each page is used once and not again until the scan comes round, so the timestamps say nothing useful. This is <em class="t">sequential flooding</em>.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>3 frames, a scan of a 4-page table run three times: 1 2 3 4 1 2 3 4 1 2 3 4.</p>
+<ol class="steps">
+<li>LRU. After 1, 2, 3 fill the pool, 4 evicts 1. Then 1 is needed and has just been evicted, so it evicts 2, which is needed next, and so on.</li>
+<li>Every request is a miss. LRU gets 0 hits out of 12.</li>
+<li>MRU. 1, 2, 3 miss. 4 evicts 3 (the most recent): [1 2 4].</li>
+<li>1 hit, 2 hit. 3 miss, evicts 2: [1 4 3]. 4 hit, 1 hit. 2 miss, evicts 1: [4 3 2]. 3 hit, 4 hit.</li>
+<li>MRU gets 6 hits out of 12.</li>
+<li>Check: in a cyclic scan the page just used is the one needed furthest in the future, so evicting it (MRU) is the right guess and evicting the oldest (LRU) is the worst.</li>
+</ol>
+</div>
+
+<h3>The clock policy</h3>
+<p>Keeping exact timestamps for LRU costs work on every access. <em class="t">Clock</em> approximates LRU with one <em class="t">reference bit</em> per frame. The frames are arranged in a circle and a <em class="t">hand</em> points at one of them, like the hand of a clock.</p>
+<ul>
+<li>When a page is accessed (or loaded), its bit is set to 1.</li>
+<li>To find a victim, look at the frame under the hand. If its bit is 1, set it to 0 and move the hand on. If its bit is 0, evict that page, put the new page there with bit 1, and move the hand to the next frame.</li>
+</ul>
+<p>A page with bit 1 gets a "second chance". It survives one sweep of the hand, and is evicted only if it is not used again before the hand returns.</p>
+<div class="card ex"><span class="tag">Clock trace</span>
+<p>Same string A B C A D A B E A B, 3 frames numbered 0, 1, 2. Each frame is written page:bit.</p>
+<ol class="steps">
+<li>A, B, C load into frames 0, 1, 2 with bit 1. The hand wraps back to frame 0. [A:1 B:1 C:1].</li>
+<li>A hit. Its bit is already 1. The hand does not move.</li>
+<li>D miss. Frame 0 (A) has bit 1, so clear it and move on. Frame 1 (B) bit 1, clear. Frame 2 (C) bit 1, clear. Back at frame 0, A now has bit 0, so evict A. [D:1 B:0 C:0], hand at frame 1.</li>
+<li>A miss. Frame 1 (B) has bit 0, so evict B. [D:1 A:1 C:0], hand at frame 2.</li>
+<li>B miss. Frame 2 (C) has bit 0, so evict C. [D:1 A:1 B:1], hand at frame 0.</li>
+<li>E miss. Frames 0, 1, 2 all have bit 1, so the hand clears all three and comes back to frame 0. Evict D. [E:1 A:0 B:0], hand at frame 1.</li>
+<li>A hit, so A's bit becomes 1. B hit, so B's bit becomes 1.</li>
+<li>Hits 3 of 10. When every bit is 1, clock clears them all and evicts the page under the hand, which behaves like FIFO. That is what happened at D.</li>
+</ol>
+</div>
+
+<h3>LRU-K and 2Q</h3>
+<p><em class="t">LRU-K</em> remembers the last K access times of each page and evicts the page whose K-th most recent access is oldest. With K = 2, a page used only once has no second access at all and counts as infinitely old, so it goes first. Scanned pages are used once, so they are evicted before pages that are used repeatedly. That is how LRU-K resists sequential flooding. It estimates when a page will be needed next from the gap between its accesses.</p>
+<p><em class="t">2Q</em> (two queues) splits pages by the same idea. Every new page enters a FIFO queue. If a page in the FIFO queue is accessed again, it moves to an LRU queue of pages that are used often. Victims come from the FIFO queue first, and from the LRU queue only when the FIFO queue is empty.</p>
+<div class="card ex"><span class="tag">2Q trace</span>
+<p>Same string A B C A D A B E A B, 3 frames in total across both queues.</p>
+<ol class="steps">
+<li>A, B, C miss and enter FIFO: FIFO [A B C], LRU [ ].</li>
+<li>A hit while in FIFO, so A moves to LRU: FIFO [B C], LRU [A].</li>
+<li>D miss. The pool is full, and FIFO is not empty, so evict the head of FIFO, B: FIFO [C D], LRU [A].</li>
+<li>A hit in LRU. It stays there as most recently used.</li>
+<li>B miss. Evict C from FIFO: FIFO [D B], LRU [A].</li>
+<li>E miss. Evict D from FIFO: FIFO [B E], LRU [A].</li>
+<li>A hit. B hit while in FIFO, so B moves to LRU: FIFO [E], LRU [A B].</li>
+<li>Hits 4 of 10. A, the page used most, was never at risk once it reached the LRU queue.</li>
+</ol>
+</div>
+<h3>Priority hints</h3>
+<p>The DBMS knows why it reads each page. A query plan knows that the root of a B+-tree will be needed again and again, and that a page of a one-time scan will not. It can pass this to the buffer pool as "will need" and "will not need" hints, and the policy uses them before its own guess.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>FIFO ignores use. LRU evicts the oldest use. MRU evicts the newest use. LFU evicts the lowest count.</li>
+<li>Repeated sequential scans make LRU miss on every request (sequential flooding). MRU does well there.</li>
+<li>Clock: one bit per frame, a sweeping hand, set to 0 and skip if the bit is 1, evict if it is 0.</li>
+<li>LRU-K and 2Q treat pages used once differently from pages used repeatedly, so scans cannot flush the pool.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>With 3 frames, trace LRU and clock on the reference string 1 2 3 2 4 1 2 5 2 3. Give the hits for each.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">LRU evicts the oldest last use. Clock clears bit-1 frames under the hand and evicts the first bit-0 frame.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#replacement">3.11</a>, box "Trace a replacement policy on a reference string", and the clock trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>LRU. 1, 2, 3 miss: [1 2 3]. 2 hit. Last-use order, oldest first: 1, 3, 2.</li>
+<li>4 miss, evict 1: [4 2 3]. Order 3, 2, 4. 1 miss, evict 3: [4 2 1]. Order 2, 4, 1.</li>
+<li>2 hit. Order 4, 1, 2. 5 miss, evict 4: [5 2 1]. Order 1, 2, 5.</li>
+<li>2 hit. Order 1, 5, 2. 3 miss, evict 1: [5 2 3].</li>
+<li>LRU hits: the three 2s after the first, so 3 of 10.</li>
+<li>Clock. 1, 2, 3 load with bit 1 into frames 0, 1, 2. Hand at frame 0. 2 hit, bit stays 1.</li>
+<li>4 miss. The hand clears 1, 2 and 3, comes back to frame 0 and evicts 1. [4:1 2:0 3:0], hand at frame 1.</li>
+<li>1 miss. Frame 1 holds 2 with bit 0, so evict 2. [4:1 1:1 3:0], hand at frame 2.</li>
+<li>2 miss. Frame 2 holds 3 with bit 0, so evict 3. [4:1 1:1 2:1], hand at frame 0.</li>
+<li>5 miss. All bits 1, so the hand clears all three and evicts 4 at frame 0. [5:1 1:0 2:0], hand at frame 1.</li>
+<li>2 hit, bit becomes 1. [5:1 1:0 2:1].</li>
+<li>3 miss. Frame 1 holds 1 with bit 0, so evict 1. [5:1 3:1 2:1], hand at frame 2.</li>
+<li>Clock hits: 2 (positions 4 and 9). LRU hits: 3.</li>
+<li>Check: clock evicted page 2 right before it was needed, because the hand had cleared its bit during the sweep for 4. Clock only approximates LRU, and this string shows the gap.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Explain in three or four sentences why LRU-2 handles the string 1 2 3 4 1 2 3 4 … (with 3 frames) no better than LRU at first, and why it helps when a frequently used page X is mixed into a long scan.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">LRU-2 evicts the page whose second most recent access is oldest, and a page with only one access counts as infinitely old.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#replacement">3.11</a>, "LRU-K and 2Q".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>In a pure cyclic scan every page has the same pattern, so after the first round all pages have two accesses spaced the same way. LRU-2 then picks the same victims as LRU, and the scan still floods the pool.</li>
+<li>Now mix in X, used every few requests, with scan pages used once each.</li>
+<li>X soon has two recent accesses, so its second most recent access is recent.</li>
+<li>Each scan page has only one access, so it counts as infinitely old and is evicted before X.</li>
+<li>So X stays in the pool, while under plain LRU a long scan would push X out between its uses.</li>
+<li>Check: this is the slide's claim that LRU-K "can resist scan issues". It protects pages used repeatedly from pages used once.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall</h2>
+<p class="oneline">Match the question to a section, write the formula with its symbols defined, then the numbers.</p>
+<table class="tbl">
+<tr><th>If the question says</th><th>Go to</th><th>Write first</th></tr>
+<tr><td>Fragments, complete, disjoint, reconstruct</td><td><a href="#partitioning">3.1</a></td><td><math><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><msub><mi>σ</mi><msub><mi>P</mi><mi>i</mi></msub></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> or <math><mrow><msub><mi>π</mi><mrow><mi>P</mi><mi>K</mi><mo separator="true">,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and the rebuild (union or join on the key)</td></tr>
+<tr><td>Encode this column, RLE, dictionary, delta</td><td><a href="#compression">3.2</a>, <a href="#columnar">3.3</a></td><td>The encoded values, then decode them back as a check</td></tr>
+<tr><td>Row store or column store, Parquet, skip</td><td><a href="#columnar">3.3</a></td><td>Bytes read by each layout, or the (min, max) test per row group</td></tr>
+<tr><td>Selection with AND or OR, which index</td><td><a href="#select-impl">3.4</a></td><td>The matches per condition and the cost of each path against <math><msub><mi>n</mi><mi>r</mi></msub></math></td></tr>
+<tr><td>DISTINCT</td><td><a href="#project-impl">3.5</a></td><td>Sort or hash, and whether the key is in the list</td></tr>
+<tr><td>Cost of a join, which join method, M buffers</td><td><a href="#joins">3.6</a>, <a href="#hash-join">3.7</a></td><td><math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mi>T</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mi>M</mi></mrow></math>, then each formula</td></tr>
+<tr><td>Two sites, transfer cost, semijoin</td><td><a href="#distributed">3.9</a></td><td>Sizes in bytes of every relation shipped in each plan</td></tr>
+<tr><td>Page table, dirty, pin, latch</td><td><a href="#buffer">3.10</a></td><td>The steps of a page request</td></tr>
+<tr><td>Hits and misses, LRU, clock</td><td><a href="#replacement">3.11</a></td><td>A table, one column per request, naming each victim</td></tr>
+</table>
+<h3>Quick checks on your answer</h3>
+<ul>
+<li>A join cost can never be below <math><mrow><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>B</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>S</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, because every block of both relations must be read at least once.</li>
+<li>In a nested loop, putting the smaller relation outside should give the smaller cost. If it does not, recheck the arithmetic.</li>
+<li>Hits + misses = number of requests. The first appearance of every distinct page is always a miss.</li>
+<li>A decoded compressed column must give back exactly the original values. Decode before moving on.</li>
+<li>A semijoin total is <math><mrow><mi>|</mi><msub><mi>π</mi><mi>A</mi></msub><mi>|</mi><mo>+</mo><mi>|</mi><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup><mi>|</mi></mrow></math>. If <math><msup><mi>R</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-med-pad">′</mo></msup></math> is all of <math><mi>R</mi></math>, the semijoin cannot beat shipping <math><mi>R</mi></math>.</li>
+<li>State every assumption the question leaves open, such as "the result is not written" or "ties go to the least recently used page".</li>
+</ul>
+<div class="card watch"><span class="tag">About the formulas</span><p>The L12 slides describe the join algorithms in words. The cost formulas in 3.6 and 3.7 are the standard textbook ones (they match the reasoning on the slides, such as "S is scanned once for every block of R"). If an exam gives its own cost model, use that instead and say so.</p></div>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a href="../indexing/"><small>Previous</small>Hashing and indexes</a><a class="nx" href="../transactions/"><small>Next</small>Transactions</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

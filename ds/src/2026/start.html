@@ -1,0 +1,187 @@
+<!--desc: Get ready for Data Systems at IIIT Hyderabad before the semester starts. What the course covers, what the 2026 material contains, the order to read the guide in, and a three-week plan, built from all 25 lectures of the Spring 2026 offering.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Start here</div>
+  <h1>Get ahead on Data Systems before the semester starts</h1>
+  <p class="lead">This guide covers last year's run of Data Systems, all 25 lecture decks of Spring 2026, the instructor's board notes and both graded tasks that were shared. Read this page first (about 10 minutes). It explains what the course is about, what the guide is built from and in what order to read the other pages.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Data Systems is about what happens inside a database system after you type a SQL query. In Spring 2026 it was taught by Kamal Karlapalem. The course starts from how a single row is laid out in bytes and works upward. Rows go into pages, pages into files, and files get indexes. On top of that sit the algorithms that run select, project and join, the buffer pool that decides which pages stay in memory, the protocols that let many transactions run at once without corrupting data, and the optimiser that picks a cheap plan for a query.</p>
+<p>Almost everything in the course is measured in one unit, the <em class="t">block access</em>. Reading one block (page) from disk is so much slower than anything done in memory that the cost of an algorithm is simply the number of blocks it reads and writes. Many questions in this guide ask you to count block accesses. If that idea is new, the <a href="basics/#units">Basics page</a> explains it before anything else uses it.</p>
+<div class="notice">
+<p><strong>What this guide is based on.</strong> The 2026 course folder shared by a student who took it. It has the 25 lecture decks, 55 pages of the instructor's handwritten board notes (up to 3 February), the Query Processing Assignment, one group's typed answer to Quiz 2, and the RookDB project instructions. Where the board notes work an example with numbers, this guide works it again and says where the board's arithmetic slipped.</p>
+<p><strong>What is missing.</strong> No exam papers were in the folder, so there are no real mid-sem or end-sem questions here. Questions labelled "Practice" were written for this guide in the style of the board examples, the Quiz 2 task and the assignment. The <a href="practice/">Practice papers</a> page puts them together as a mock mid-sem and a mock end-sem. Treat the exam advice on each page as an informed guess.</p>
+<p><strong>What may change.</strong> The 2027 course may reorder topics or drop some. The core of it (pages and files, indexes, joins, serializability, locking, query optimisation) is the standard database internals syllabus and will not change, so reading ahead now still pays off.</p>
+</div>
+<p>The guide has a basics page, five teaching pages, a page of practice papers and a formula sheet. Read the teaching pages in order, because each one uses the ones before it. Keep the practice papers for the end and do them timed.</p>
+<table class="tbl collapse-last">
+<thead><tr><th>Page</th><th>What it covers</th><th>Lectures</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td><a href="basics/">Basics</a><span class="sm">about 3 h</span></td><td>Logarithms and ceilings, bytes and blocks, the block-access cost model, binary numbers and mod, sets and bags, relational algebra symbols, counting</td><td>Background for all</td><td>about 3 h</td></tr>
+<tr><td><a href="storage/">1 · Storage</a><span class="sm">about 6 h</span></td><td>Relations, keys and integrity constraints, SQL, data types, pages and slotted pages, files, heap and sorted file costs, static external hashing</td><td>L01 to L06</td><td>about 6 h</td></tr>
+<tr><td><a href="indexing/">2 · Hashing and indexes</a><span class="sm">about 8 h</span></td><td>Extendible, dynamic and linear hashing, the four kinds of index and their block-access costs, external sorting, B-trees, B+-trees, bitmap indexes</td><td>L07 to L10, L16</td><td>about 8 h</td></tr>
+<tr><td><a href="execution/">3 · Operators and buffers</a><span class="sm">about 6 h</span></td><td>Partitioning, compression, row and column storage, Parquet, select and project, join algorithms and their costs, distributed joins, the buffer pool, page replacement</td><td>L11 to L15</td><td>about 6 h</td></tr>
+<tr><td><a href="transactions/">4 · Transactions</a><span class="sm">about 8 h</span></td><td>ACID, anomalies, schedules, conflict and view serializability, recoverability, two-phase locking, deadlock, timestamp ordering, OCC, MVCC, the Quiz 2 task solved</td><td>L17 to L22</td><td>about 8 h</td></tr>
+<tr><td><a href="queries/">5 · Query processing</a><span class="sm">about 6 h</span></td><td>Query trees, heuristic optimisation, transformation rules, size estimation, cost-based plans, join order by dynamic programming, the assignment solved</td><td>L23 to L25</td><td>about 6 h</td></tr>
+<tr><td><a href="practice/">Practice papers</a><span class="sm">about 5 h</span></td><td>A mock mid-sem and a mock end-sem with worked answers, written for this guide</td><td>All</td><td>about 5 h</td></tr>
+<tr><td><a href="sheet/">Formula sheet</a><span class="sm">keep open</span></td><td>Every formula in one table, with the section it comes from</td><td>All</td><td>keep open</td></tr>
+</tbody>
+</table>
+<p>That adds up to about 42 hours. If you have less time, do the basics and Pages 1 and 2 properly, then Page 4. Block-access counting and serializability are the two skills that come back in almost every later topic.</p>
+</section>
+
+<section>
+<h2 id="how-to-read">How to use each page</h2>
+<p>Every topic follows the same pattern.</p>
+<ol>
+<li>A plain explanation of the idea and why a database needs it, with the slides that matter shown next to the text. The line under each heading lists the lecture and slides it comes from.</li>
+<li>Each important formula, followed by a box headed "Reading the formula". It says what every symbol means and works a small example with real numbers.</li>
+<li>A box headed "Write this in the exam" for each method you would be asked to carry out (a cost calculation, a hashing trace, a serializability test). Its numbered lines are what you would write on paper. Under a line, the small "Why" link opens the reasoning one step at a time. Read the lines first to see the shape of the method, then open the explanations you need.</li>
+<li>A "Remember" box with the results to keep.</li>
+<li>Questions. Try each one on paper before opening the answer. Every worked answer has three rows. They give the formula or rule to use, where it comes from on the page, and the working with a check at the end.</li>
+</ol>
+<p>Questions are labelled by where they come from. "L06 slide" is a problem the instructor put on that lecture's slides. "Class notes" is an example the instructor worked on the board. "Quiz 2, 2026" and "Assignment, 2026" are the two graded tasks from the folder. "Practice" means the question was written for this guide.</p>
+</section>
+
+<section>
+<h2 id="outline">What the 2027 course outline says</h2>
+<p class="slides">From the institute's Spring 2027 course list: CS4.401 Data Systems, Kamal Karlapalem, 3-1-0, 4 credits.</p>
+<p>The official outline for the coming semester gives the weights and the units. It is the best guide to what will be marked.</p>
+<table class="tbl">
+<thead><tr><th>Component</th><th>Marks</th></tr></thead>
+<tbody>
+<tr><td>Five mini projects, assessed in the lab</td><td>30</td></tr>
+<tr><td>End-sem exam</td><td>30</td></tr>
+<tr><td>Mid-sem exam</td><td>20</td></tr>
+<tr><td>Assignments</td><td>10</td></tr>
+<tr><td>Quizzes</td><td>10</td></tr>
+</tbody>
+</table>
+<p>Exams are half the grade and the lab projects nearly a third. The outline also promises weekly tutorials with problem solving, which is where the board-style calculations in this guide will come up.</p>
+<table class="tbl">
+<thead><tr><th>Unit</th><th>Topics in the outline</th><th>Hours</th><th>In this guide</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Introduction, data storage, representing data elements</td><td>9</td><td><a href="storage/">Page 1</a></td></tr>
+<tr><td>2</td><td>Index structures, multidimensional indexes</td><td>7.5</td><td><a href="indexing/">Page 2</a></td></tr>
+<tr><td>3</td><td>Query execution, the query compiler</td><td>9</td><td><a href="execution/">Page 3</a>, <a href="queries/">Page 5</a></td></tr>
+<tr><td>4</td><td>Coping with system failures, concurrency control</td><td>7.5</td><td><a href="transactions/">Page 4</a>, with <a href="transactions/#recovery">recovery</a> added from the textbook</td></tr>
+<tr><td>5</td><td>Transaction management, NoSQL and big data systems</td><td>9</td><td><a href="transactions/">Page 4</a>, <a href="execution/#columnar">columnar storage</a>, <a href="execution/#distributed">distributed operators</a></td></tr>
+</tbody>
+</table>
+<div class="card watch"><span class="tag">Gaps between the outline and the 2026 slides</span>
+<ul>
+<li>Recovery from failures (logging, undo and redo, checkpoints) is a named unit, but no 2026 deck covers it. <a href="transactions/#recovery">Section 4.13</a> teaches it from the outline's first textbook so you are not caught out.</li>
+<li>Multidimensional indexes (grid files, kd-trees, R-trees) and NoSQL systems are named in the outline but were not in the 2026 decks. They are not covered here. If they are taught in 2027, the Garcia-Molina book's chapter on multidimensional indexes is the place to read.</li>
+</ul>
+</div>
+<p>The outline lists the prerequisites as operating systems basics, SQL, the relational data model, data structures, a programming language and algorithms. Its references are Garcia-Molina, Ullman and Widom's <em>Database System Implementation</em>, Elmasri and Navathe's <em>Fundamentals of Database Systems</em>, Ramakrishnan and Gehrke's <em>Database Management Systems</em>, Silberschatz, Korth and Sudarshan's <em>Database System Concepts</em>, and research papers.</p>
+</section>
+
+<section>
+<h2 id="course">What the course looked like in 2026</h2>
+<p>The slide decks are short (5 to 48 slides each) and many are bullet summaries. The explaining and the numerical examples happened on the board, which is why the board notes matter so much. The decks fall into five blocks.</p>
+<table class="tbl">
+<thead><tr><th>Block</th><th>Lectures</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td>Storage</td><td>L01 to L06</td><td>How are rows stored in bytes, pages and files, and how many block reads does it take to find one?</td></tr>
+<tr><td>Hashing and indexes</td><td>L07 to L10, L16</td><td>How can a row be found without reading the whole file, and how do the index structures grow?</td></tr>
+<tr><td>Operators and buffers</td><td>L11 to L15</td><td>How are select, project and join actually computed, on one machine and across many, and which pages stay in memory?</td></tr>
+<tr><td>Transactions</td><td>L17 to L22</td><td>How can many users read and write at the same time and still leave the database correct?</td></tr>
+<tr><td>Query processing</td><td>L23 to L25</td><td>How does the system turn a SQL query into the cheapest plan it can find?</td></tr>
+</tbody>
+</table>
+<p>The board notes stop on 3 February, after selection with indexes. By then the class had covered the storage block, indexes and B+-trees. L16 (bitmap indexes) sits among the buffer lectures in the folder, but it is about indexing, so this guide puts it with the other indexes.</p>
+</section>
+
+<section>
+<h2 id="graded-work">The graded work that was shared</h2>
+<h3>Quiz 2</h3>
+<p>The folder has one group's typed answer (three students) but not the question paper, so the task has to be read back from the answer. It asked for transactions on two data items, and then on three data items with five transactions, and for schedules of several kinds built from them. These were a conflict serializable schedule, a two-phase locking schedule, a timestamp ordering schedule, a schedule that is view serializable but not conflict serializable, and a non-recoverable schedule, followed by an analysis. That is exactly the material of <a href="transactions/">Page 4</a>, and the task is solved at <a href="transactions/#quiz2">the end of that page</a> with schedules written for this guide.</p>
+<h3>Query processing assignment</h3>
+<p>A handwritten assignment on a graph stored as a relation BP(VFrom, VTo, Cost). It asks for the SQL that finds the cheapest four-hop paths using only cheap edges, the heuristic query plan, the cost-based join order using T(BP), V(BP, VFrom) and V(BP, VTo), and the final plan with its cost in tuples processed. It is solved in full at <a href="queries/#qp-assignment">the end of Page 5</a>.</p>
+<h3>The RookDB project</h3>
+<p>RookDB is a small teaching database written in Rust. Each team was given one component to build into it (one group had the catalog manager, for example) and submitted it in phases. There was a preliminary assessment, a proposal, a solution design phase due on 18 February and an implementation report. The design phase was marked out of 100.</p>
+<table class="tbl">
+<thead><tr><th>Design phase part</th><th>Marks</th></tr></thead>
+<tbody>
+<tr><td>Database and architecture design changes, with the reasons they fit</td><td>30</td></tr>
+<tr><td>Backend data structures to create or modify (Rust structs and impl blocks)</td><td>15</td></tr>
+<tr><td>Backend functions to create or modify</td><td>30</td></tr>
+<tr><td>Frontend (CLI) changes</td><td>5</td></tr>
+<tr><td>End-to-end workflow of the component</td><td>10</td></tr>
+<tr><td>Codebase structure changes</td><td>5</td></tr>
+<tr><td>Test cases</td><td>5</td></tr>
+</tbody>
+</table>
+<p>The 2027 outline replaces this with five mini projects done in the lab, worth 30 marks, so the format will differ. RookDB may well be the base for them. The one fixed rule in 2026 was that pages must use a slotted page layout, the design explained in <a href="storage/#slotted">section 1.8</a>. The project touches the buffer manager, the catalog, page layout and heap files, so Pages 1 to 3 of this guide are the background it assumes.</p>
+<div class="card remember"><span class="tag">What to take from this</span>
+<ul>
+<li>The project is in Rust. If you have never written Rust, a weekend with the official book before the semester will save you a lot of stress in February.</li>
+<li>The design phase rewards reasons. Every change you propose should say why it suits large data, performance or scaling, because 5 of the 30 design marks are for that alone.</li>
+<li>Quiz 2 asked you to build schedules with given properties, not only to test them. Practise writing a schedule that has a property, then checking it.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2 id="prereqs">What you need before you start</h2>
+<p>L01 recaps relations, keys and SQL in one deck and moves on, so it helps to have met them before. Basic data structures (binary search, hash tables, search trees) are used from the second week. Check yourself on these. If any of them is shaky, the <a href="basics/">Basics</a> page or section <a href="storage/#relations">1.1</a> covers it.</p>
+<ul>
+<li>Write a SQL query with a join, a WHERE condition, GROUP BY and HAVING.</li>
+<li>Say what a primary key and a foreign key are, and why a key cannot be NULL.</li>
+<li>Compute \(\lceil \log_2 4000 \rceil\) without a calculator.</li>
+<li>Do a binary search by hand and say how many steps it takes on 100 items.</li>
+<li>Explain what a hash table does and what a collision is.</li>
+<li>Insert keys into a binary search tree and say what "balanced" means.</li>
+</ul>
+<p>Two textbooks were in the course folder, and they match the course closely. Elmasri and Navathe, <em>Fundamentals of Database Systems</em>, covers file organisation, hashing, indexes, B-trees and serializability with the same notation as the slides (bfr, block pointers, primary and clustering indexes). Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, uses the same size-estimation rules and notation (T(R), V(R, a)) as the query processing lectures, and its join-order chapter has the same dynamic programming example. A book on distributed databases was also in the folder, for L13.</p>
+</section>
+
+<section>
+<h2 id="plan">A three-week plan before the semester</h2>
+<p>The semester starts in early January, so there are about three weeks from now. Two to three hours a day fits the whole guide. If you have less time, stop after week 2.</p>
+<table class="tbl">
+<thead><tr><th>Week</th><th>Read</th><th>Also do</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="basics/">Basics</a>, <a href="storage/">Page 1</a>, then <a href="indexing/">Page 2</a> up to the index costs</td><td>Redo the class-notes index example (2.5) from a blank page with different numbers.</td></tr>
+<tr><td>2</td><td>The rest of <a href="indexing/">Page 2</a>, <a href="execution/">Page 3</a>, then the <a href="practice/">mock mid-sem</a> timed</td><td>Insert ten keys into an extendible hash and a linear hash by hand, then into a B+-tree.</td></tr>
+<tr><td>3</td><td><a href="transactions/">Page 4</a>, <a href="queries/">Page 5</a>, then the <a href="practice/">mock end-sem</a> timed</td><td>Install PostgreSQL, create the BP table from the assignment and run EXPLAIN on your query to see the plan it picks.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="lecture-map">Every lecture, and where it is covered</h2>
+<table class="tbl">
+<thead><tr><th>Lecture</th><th>Title</th><th>In this guide</th></tr></thead>
+<tbody>
+<tr><td>L01</td><td>Data systems</td><td><a href="storage/#relations">Relations</a>, <a href="storage/#spj">SPJ queries</a>, <a href="storage/#sql">SQL</a></td></tr>
+<tr><td>L02</td><td>Data formats</td><td><a href="storage/#datatypes">Data types</a>, <a href="storage/#large-values">large values</a></td></tr>
+<tr><td>L03</td><td>Files</td><td><a href="storage/#files">Files, segments and the catalog</a></td></tr>
+<tr><td>L04</td><td>Page formats</td><td><a href="storage/#pages">Pages and heap files</a>, <a href="storage/#slotted">slotted pages</a></td></tr>
+<tr><td>L05</td><td>Storing rows in files</td><td><a href="storage/#rows">Row formats</a></td></tr>
+<tr><td>L06</td><td>Files organisation</td><td><a href="storage/#file-costs">Heap and sorted file costs</a>, <a href="storage/#external-hashing">static external hashing</a>, <a href="storage/#hash-files">hash files</a></td></tr>
+<tr><td>L07</td><td>Dynamic, extendable and linear hashing</td><td><a href="indexing/#extendible">Extendible</a>, <a href="indexing/#dynamic">dynamic</a>, <a href="indexing/#linear">linear hashing</a></td></tr>
+<tr><td>L08</td><td>Indices</td><td><a href="indexing/#index-types">Index types</a>, <a href="indexing/#index-costs">index costs</a></td></tr>
+<tr><td>L09</td><td>Sorting</td><td><a href="indexing/#sorting">External sorting</a></td></tr>
+<tr><td>L10</td><td>Trees</td><td><a href="indexing/#multilevel">Multi-level indexes</a>, <a href="indexing/#btree">B-trees</a>, <a href="indexing/#bplustree">B+-trees</a></td></tr>
+<tr><td>L11</td><td>Retrieval (partitioning, compression, file formats)</td><td><a href="execution/#partitioning">Partitioning</a>, <a href="execution/#compression">compression</a>, <a href="execution/#columnar">columnar storage</a></td></tr>
+<tr><td>L12</td><td>Implementing relational operators</td><td><a href="execution/#select-impl">Select</a>, <a href="execution/#project-impl">project</a>, <a href="execution/#joins">joins</a>, <a href="execution/#hash-join">hash join</a>, <a href="execution/#aggregates">aggregates</a></td></tr>
+<tr><td>L13</td><td>Distributed execution of relational operators</td><td><a href="execution/#distributed">Distributed operators</a></td></tr>
+<tr><td>L14</td><td>Buffers and data systems</td><td><a href="execution/#buffer">The buffer pool</a></td></tr>
+<tr><td>L15</td><td>Buffer replacement policies</td><td><a href="execution/#replacement">Replacement policies</a></td></tr>
+<tr><td>L16</td><td>Bitmap indices</td><td><a href="indexing/#bitmap">Bitmap indexes</a></td></tr>
+<tr><td>L17</td><td>Locking</td><td><a href="transactions/#locking">Two-phase locking</a>, <a href="transactions/#deadlock">deadlock</a></td></tr>
+<tr><td>L18</td><td>Timestamp ordering</td><td><a href="transactions/#timestamp">Timestamp ordering</a></td></tr>
+<tr><td>L19</td><td>Transactions</td><td><a href="transactions/#transactions">Transactions</a></td></tr>
+<tr><td>L20</td><td>Transaction concept</td><td><a href="transactions/#anomalies">Anomalies</a>, <a href="transactions/#transactions">states</a></td></tr>
+<tr><td>L21</td><td>Serializability</td><td><a href="transactions/#acid">ACID</a>, <a href="transactions/#schedules">schedules</a>, <a href="transactions/#conflict-serializability">conflict</a> and <a href="transactions/#view-serializability">view serializability</a>, <a href="transactions/#recoverability">recoverability</a></td></tr>
+<tr><td>L22</td><td>OCC and MVCC</td><td><a href="transactions/#occ">OCC</a>, <a href="transactions/#mvcc">MVCC</a></td></tr>
+<tr><td>L23</td><td>Query processing</td><td><a href="queries/#steps">Steps</a>, <a href="queries/#heuristic">heuristic optimisation</a>, <a href="queries/#rules">rules</a></td></tr>
+<tr><td>L24</td><td>Query processing 2</td><td><a href="queries/#bags">Bags</a>, <a href="queries/#estimation">size estimation</a>, <a href="queries/#cost-based">cost-based plans</a></td></tr>
+<tr><td>L25</td><td>Query processing 3</td><td><a href="queries/#join-order">Join order</a>, <a href="queries/#physical">physical plans</a></td></tr>
+</tbody>
+</table>
+<p class="small">The decks are numbered in the order of the folder. L17 and L18 (locking and timestamps) come before L19 to L21 (what a transaction is and what serializability means), so Page 4 reads them in the logical order instead: transactions first, then serializability, then the protocols.</p>
+</section>

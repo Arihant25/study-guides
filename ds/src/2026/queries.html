@@ -1,0 +1,958 @@
+<!--desc: Query processing for Data Systems from zero, lectures L23 to L25 of the 2026 course: query trees, heuristic optimisation, transformation rules, bags, size estimation, histograms, cost-based plans, join order by dynamic programming, physical plans, and the 2026 query processing assignment solved.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 5</div>
+  <h1>Query processing</h1>
+  <p class="lead">Lectures L23 to L25, the last part of the course. A SQL query says what result is wanted. This page shows how the database turns it into a plan, estimates how big each intermediate result will be, and picks the cheapest order of joins. The 2026 query processing assignment is solved at the end. Budget about 9 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>This page follows the three query processing lectures in order. L23 rewrites a query tree by rules of thumb. L24 estimates the sizes of intermediate results. L25 uses those estimates to compare whole plans and choose a join order. Each section explains one idea, works the example from the slides with every number recomputed, and ends with questions.</p>
+<p>Questions are labelled by where they come from. "L24 slide" is an example the instructor worked on the slides. "Assignment, 2026" is the query processing assignment from the 2026 course, solved in <a href="#qp-assignment">5.9</a>. "Practice" means the question was written for this guide in the style of the slides. There are no past exam papers for this course, so nobody outside the 2026 class knows exactly how these topics are examined. Size estimates and join orders are numerical and were the whole of the assignment, so expect them.</p>
+<p>The derivation boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line. Read the lines first, then open the explanations you need.</p>
+<p>You need the relational algebra symbols from <a href="../basics/#algebra">B.5</a> (σ, π, ⋈, ×, δ, γ), sets and bags from <a href="../basics/#sets">B.4</a>, and the counting from <a href="../basics/#counting">B.6</a>. The join algorithms named in <a href="#physical">5.8</a> are explained in <a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>.</p>
+
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>5.1 to 5.3 Steps, query trees, heuristic optimisation, rules</td><td>L23</td><td>1.5 h</td></tr>
+<tr><td>5.4 Sets and bags</td><td>L24</td><td>0.5 h</td></tr>
+<tr><td>5.5 Estimating result sizes</td><td>L24</td><td>2 h</td></tr>
+<tr><td>5.6 Histograms and comparing plans</td><td>L24, L25</td><td>0.5 h</td></tr>
+<tr><td>5.7 Join order and dynamic programming</td><td>L25</td><td>2 h</td></tr>
+<tr><td>5.8 Physical plans and pipelining</td><td>L25</td><td>0.5 h</td></tr>
+<tr><td>5.9 The 2026 assignment solved</td><td>Assignment</td><td>1.5 h</td></tr>
+<tr><td>5.10 In the exam hall</td><td></td><td>0.5 h</td></tr>
+</table>
+<p>The times add up to 9 hours. If you are short of time, do 5.5 and 5.7 first. Almost every numerical question on this part of the course is a size estimate or a join order, and the assignment needs both.</p>
+<p class="small">Based on the Spring 2026 slides (L23 to L25) and the query processing assignment. Two slides have errors, and this page says where and shows why. The L25 join-order example lists V(U,d) = 100, but its numbers only work with 1000. Some estimates on the L24 slides came through with garbled symbols, and this page gives the standard versions from the textbook the course follows.</p>
+</section>
+
+<div class="part">Part 1<span>L23 · Query processing and heuristic optimisation</span></div>
+
+<section>
+<h2 id="steps"><span class="num">5.1</span>From SQL text to a result</h2>
+<p class="slides">Lecture L23, slides 2 and 3</p>
+<p class="oneline">The database reads the query, checks it, chooses a plan, turns the plan into code and runs it.</p>
+<p>A SQL query only says <em>what</em> rows you want. It does not say which index to use, which table to read first or how to join. Choosing that is the job of the database management system (DBMS). L23 lists the stages a query passes through.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p03.webp" alt="Slide: steps in query processing from SQL query through scanning and parsing, intermediate form, optimiser, execution plan, code generator and runtime processor to the result" loading="lazy">
+<figcaption>L23, slide 3. Each box is one stage. The list on the right is the set of SQL operators the plan has to implement.</figcaption></figure>
+<ol>
+<li><strong>Scanning.</strong> The <em class="t">scanner</em> splits the text into tokens such as keywords (SELECT, WHERE), names and constants.</li>
+<li><strong>Parsing.</strong> The <em class="t">parser</em> checks that the tokens follow the grammar of SQL. A missing FROM is caught here.</li>
+<li><strong>Validation.</strong> The DBMS looks up every table and column name in the <em class="t">system catalog</em> (the tables of metadata described in <a href="../storage/#files">1.6</a>). A misspelt column name is caught here.</li>
+<li><strong>Intermediate form.</strong> The query becomes a tree (or graph) of relational algebra operators, called a <em class="t">query tree</em>.</li>
+<li><strong>Optimisation.</strong> The <em class="t">query optimiser</em> rewrites the tree and picks algorithms, producing an <em class="t">execution plan</em>. This is what the rest of the page is about.</li>
+<li><strong>Code generation.</strong> The plan becomes code or a sequence of function calls.</li>
+<li><strong>Execution.</strong> The <em class="t">runtime database processor</em> runs the code and returns the result.</li>
+</ol>
+<p>The word "optimiser" overstates what happens. The number of possible plans grows very fast with the number of tables, so the optimiser looks for a plan that is much cheaper than the obvious one, not for the single best plan. L25 says this directly.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>The order is scan, parse, validate against the catalog, build a query tree, optimise, generate code, run.</li>
+<li>SQL says what. The optimiser decides how.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="heuristic"><span class="num">5.2</span>Query trees and heuristic optimisation</h2>
+<p class="slides">Lecture L23, slides 4 to 11 and 15</p>
+<p class="oneline">Rewrite the query tree so that rows and columns are thrown away as early as possible.</p>
+
+<h3>What a query tree is</h3>
+<p>A <em class="t">query tree</em> is a relational algebra expression drawn as a tree. The leaves are the stored tables. Every other node is an operator (σ select, π project, × product, ⋈ join and so on). A node can run once the results of its children are available. The result of the root is the answer to the query.</p>
+<p>A node can pass its output on in two ways. It can store the whole result and let the parent read it later, or it can hand each row to the parent as soon as it is produced. The second way is called <em class="t">pipelining</em> and is discussed in <a href="#physical">5.8</a>.</p>
+
+<h3>The example from the slides</h3>
+<p>The company database has three tables. EMPLOYEE(SSN, LNAME, BDATE, ...) holds employees, PROJECT(PNUMBER, PNAME, ...) holds projects, and WORKS_ON(ESSN, PNO, ...) records which employee (ESSN is an employee's SSN) works on which project (PNO is a project number). The query asks for the last names of employees born after 1957 who work on the project named Aquarius.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p><code>SELECT LNAME FROM EMPLOYEE, WORKS_ON, PROJECT<br>WHERE PNAME = 'Aquarius' AND PNUMBER = PNO AND ESSN = SSN AND BDATE &gt; 'DEC-31-1957';</code></p>
+</div>
+
+<h3>Step 0, the canonical tree</h3>
+<p>Every query starts as the same shape, called the <em class="t">canonical query tree</em>. Take the product of all tables in the FROM clause, apply the whole WHERE clause as one selection, then project the SELECT columns.</p>
+<p>Write E, W and P for EMPLOYEE, WORKS_ON and PROJECT, and \(c\) for the whole WHERE clause.</p>
+<div class="eq">\[\pi_{\text{LNAME}}\big(\sigma_{c}((E \times W) \times P)\big)\]</div>
+<p>Here \(c\) is PNAME = 'Aquarius' ∧ PNUMBER = PNO ∧ ESSN = SSN ∧ BDATE &gt; 1957, and the symbol ∧ means "and". This tree is correct but terrible to run. If EMPLOYEE has 1000 rows, WORKS_ON 2000 and PROJECT 100, the product has 1000 × 2000 × 100 = 200,000,000 rows, and almost all of them are thrown away by the selection.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p05.webp" alt="Slide: canonical query tree, project LNAME over one selection with all four conditions over the product of EMPLOYEE, WORKS_ON and PROJECT" loading="lazy">
+<figcaption>L23, slide 5. "All queries start like this". The slides draw π with a bar on top, which comes from the font.</figcaption></figure>
+
+<h3>Step 1, push the selections down</h3>
+<p>Split the big selection into four separate ones (the rule \(\sigma_{c_1 \wedge c_2}(R) = \sigma_{c_1}(\sigma_{c_2}(R))\) in <a href="#rules">5.3</a>). Then move each one down the tree as far as it can go.</p>
+<ul>
+<li>BDATE &gt; 1957 mentions only EMPLOYEE, so it goes directly above EMPLOYEE.</li>
+<li>PNAME = 'Aquarius' mentions only PROJECT, so it goes directly above PROJECT.</li>
+<li>ESSN = SSN compares a column of WORKS_ON with a column of EMPLOYEE. It can go down only as far as the product of those two tables.</li>
+<li>PNUMBER = PNO needs PROJECT and WORKS_ON, so it stays above the top product.</li>
+</ul>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p06.webp" alt="Slide: selections pushed down, BDATE above EMPLOYEE, PNAME above PROJECT, ESSN=SSN above the lower product, PNUMBER=PNO above the top product" loading="lazy">
+<figcaption>L23, slide 6. Each selection now sits just above the smallest part of the tree that contains all its columns.</figcaption></figure>
+
+<h3>Step 2, turn product plus selection into a join</h3>
+<p>A product followed by a selection that compares a column of each side is exactly a join, \(\sigma_c(R \times S) = R \join_c S\). Joins have fast algorithms (<a href="../execution/#joins">3.6</a>) that never build the product, so the two products become joins.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p07.webp" alt="Slide: the two products replaced by joins on ESSN=SSN and PNUMBER=PNO" loading="lazy">
+<figcaption>L23, slide 7.</figcaption></figure>
+
+<h3>Step 3, change the join order</h3>
+<p>Only one project is called Aquarius, so \(\sigma_{\text{PNAME='Aquarius'}}(\text{PROJECT})\) is a single row. Joining that one row with WORKS_ON first gives only the rows for the people on that project, which is a small result. Joining EMPLOYEE with WORKS_ON first would give a row for every assignment of every employee born after 1957, which is much larger. Joins can be reordered because they are commutative and associative (<a href="#rules">5.3</a>), so the tree is rearranged to do the most restrictive join first.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p08.webp" alt="Slide: join order changed so that the selected PROJECT row is joined with WORKS_ON first, then with EMPLOYEE" loading="lazy">
+<figcaption>L23, slide 8. PROJECT now joins WORKS_ON first, and EMPLOYEE joins last.</figcaption></figure>
+
+<h3>Step 4, push the projections down</h3>
+<p>Each operator only needs a few columns. Projecting early makes every row narrower, so more rows fit in a block and fewer blocks are read and written. Work out, for each edge of the tree, which columns are still needed above it.</p>
+<ul>
+<li>From PROJECT, only PNUMBER is needed (for the join with WORKS_ON).</li>
+<li>From WORKS_ON, only ESSN and PNO are needed.</li>
+<li>After the first join, only ESSN is needed (for the join with EMPLOYEE).</li>
+<li>From EMPLOYEE, only SSN (for the join) and LNAME (for the answer) are needed.</li>
+</ul>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p09.webp" alt="Slide: projections pushed down, PNO above the PROJECT selection, ESSN and PNO above WORKS_ON, ESSN after the first join, SSN and NAME above the EMPLOYEE selection" loading="lazy">
+<figcaption>L23, slide 9. The slide writes π<sub>PNO</sub> above PROJECT, meaning its project number column PNUMBER, and π<sub>SSN, NAME</sub> above EMPLOYEE, where the column needed is LNAME.</figcaption></figure>
+
+<h3>Step 5, group operations that one algorithm can do</h3>
+<p>The last step marks subtrees that a single algorithm can run in one pass. A selection and projection on each input followed by a join is one such group, called an SPJ (select, project, join) operation. Slide 10 splits the final tree into two: Tree 1 computes the ESSNs of people on Aquarius as a temporary result, and Tree 2 joins that with the selected employees.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L23/p10.webp" alt="Slide: final execution, Tree 1 joins selected PROJECT with WORKS_ON into a temp result, Tree 2 joins the temp result with selected EMPLOYEE and projects LNAME" loading="lazy">
+<figcaption>L23, slide 10. Each shaded tree is one SPJ call. Slide 11 writes them as function calls with the input tables, the columns kept, the selection and the join columns as arguments.</figcaption></figure>
+
+<h3>The algorithm</h3>
+<p>Slide 15 lists the six steps that the example followed. They are rules of thumb (heuristics), so they usually help but are not guaranteed to give the cheapest plan. Section 5.7 compares plans by cost instead.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Heuristic optimisation of a query</h4>
+<ol class="steps lines">
+<li>Draw the canonical tree \(\pi_{L}(\sigma_{c}(R_1 \times \dots \times R_n))\), with \(L\) the SELECT list and \(c\) the WHERE clause.</li>
+<li>Split the selection into one σ per condition.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A condition joined by "and" can be applied one part at a time, \(\sigma_{c_1 \wedge c_2}(R) = \sigma_{c_1}(\sigma_{c_2}(R))\).</li>
+<li>Separate conditions can then move to different places in the tree. One big condition cannot move below a product, because it mentions columns of every table.</li>
+</ol></details></li>
+<li>Move each σ down as far as its columns allow. A condition on one table goes just above that table. A condition comparing two tables stops just above the product that first contains both.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The rule \(\sigma_c(R \times S) = \sigma_c(R) \times S\) holds when \(c\) mentions only columns of \(R\).</li>
+<li>Selecting before the product means the product, and everything above it, sees fewer rows.</li>
+<li>A condition such as ESSN = SSN needs a column from each table, so it cannot be applied until both tables are in the same row.</li>
+</ol></details></li>
+<li>Reorder the leaves so the most restrictive selections and joins run first.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Joins are commutative and associative, so any order gives the same answer.</li>
+<li>The cost of a plan is driven by the sizes of the intermediate results, so the small ones should be made first. Avoid orders that leave two tables with no join condition next to each other, because they would need a product.</li>
+</ol></details></li>
+<li>Replace each × that has a σ comparing its two sides by a ⋈ with that condition.</li>
+<li>Move projections down. On each edge keep only the columns used higher up (in a condition, a join or the final SELECT).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A column not used above an edge can be dropped there without changing the answer.</li>
+<li>Narrower rows mean more rows per block, so fewer block accesses for every operator above.</li>
+</ol></details></li>
+<li>Mark the subtrees that one algorithm can run (for example a select-project-join), and say which results are stored and which are pipelined.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Pushing a projection below a selection or join that still needs a column. If π<sub>LNAME</sub> were moved directly above EMPLOYEE, the join on SSN and the selection on BDATE would have nothing to work with. Always keep the columns used by every operator higher up the same edge.</p></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Start from \(\pi(\sigma(\times))\) and push selections down first.</li>
+<li>A product with a selection comparing both sides becomes a join.</li>
+<li>Do the most selective joins first, then push projections down.</li>
+<li>These are heuristics. They usually help, but only a cost estimate can compare two plans.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="rules"><span class="num">5.3</span>Transformation rules</h2>
+<p class="slides">Lecture L23, slides 12 to 14</p>
+<p class="oneline">Rules that change the shape of an expression without changing its result.</p>
+<p>Each rule says two expressions always give the same rows. The symbol ≡ means "always gives the same result as". The optimiser may replace either side by the other. The useful thing to know about each rule is when it is allowed, because most of them have a condition on the columns.</p>
+<table class="tbl">
+<thead><tr><th>Rule</th><th>Statement</th><th>Allowed when</th></tr></thead>
+<tbody>
+<tr><td>Cascade of σ</td><td>\(\sigma_{c_1 \wedge c_2 \wedge \dots \wedge c_n}(R) \)<wbr>\({}\equiv \sigma_{c_1}(\sigma_{c_2}(\dots\sigma_{c_n}(R)))\)</td><td>Always</td></tr>
+<tr><td>σ commutes</td><td>\(\sigma_{c_1}(\sigma_{c_2}(R)) \)<wbr>\({}\equiv \sigma_{c_2}(\sigma_{c_1}(R))\)</td><td>Always</td></tr>
+<tr><td>Cascade of π</td><td>\(\pi_{L_1}(\pi_{L_2}(\dots\pi_{L_n}(R))) \)<wbr>\({}\equiv \pi_{L_1}(R)\)</td><td>\(L_1 \subseteq L_2 \subseteq \dots \subseteq L_n\), so each inner list keeps what the outer one needs</td></tr>
+<tr><td>π and σ swap</td><td>\(\pi_{L}(\sigma_c(R)) \)<wbr>\({}\equiv \sigma_c(\pi_{L}(R))\)</td><td>\(c\) uses only columns in \(L\)</td></tr>
+<tr><td>⋈ and × commute</td><td>\(R \join_c S \equiv S \join_c R\), \(R \times S \equiv S \times R\)</td><td>Always (column order in the row changes, which does not matter)</td></tr>
+<tr><td>⋈ and × associate</td><td>\((R \join S) \join T \)<wbr>\({}\equiv R \join (S \join T)\)</td><td>The join conditions still refer to tables that are present on each side</td></tr>
+<tr><td>σ over ⋈ (one side)</td><td>\(\sigma_c(R \join S) \)<wbr>\({}\equiv \sigma_c(R) \join S\)</td><td>\(c\) uses only columns of \(R\)</td></tr>
+<tr><td>σ over ⋈ (both sides)</td><td>\(\sigma_{c_1 \wedge c_2}(R \join S) \)<wbr>\({}\equiv \sigma_{c_1}(R) \join \sigma_{c_2}(S)\)</td><td>\(c_1\) uses only \(R\), \(c_2\) only \(S\)</td></tr>
+<tr><td>π over ⋈</td><td>\(\pi_L(R \join_c S) \)<wbr>\({}\equiv \pi_{L_R}(R) \join_c \pi_{L_S}(S)\)</td><td>\(L_R\) and \(L_S\) are the parts of \(L\) from each table, plus the join columns of \(c\). If the join columns are not in \(L\), project once more on top.</td></tr>
+<tr><td>Set operations</td><td>\(R \cup S \equiv S \cup R\), \((R \cup S) \cup T \)<wbr>\({}\equiv R \cup (S \cup T)\), same for ∩</td><td>Always (not for −)</td></tr>
+<tr><td>σ over a set operation</td><td>\(\sigma_c(R \,\theta\, S) \)<wbr>\({}\equiv \sigma_c(R) \,\theta\, \sigma_c(S)\)</td><td>θ (theta) is ∪, ∩ or −</td></tr>
+<tr><td>σ over − and ∩, shorter</td><td>\(\sigma_c(R - S) \)<wbr>\({}\equiv \sigma_c(R) - S\), \(\sigma_c(R \cap S) \)<wbr>\({}\equiv \sigma_c(R) \cap S\)</td><td>Always</td></tr>
+<tr><td>π over ∪</td><td>\(\pi_L(R \cup S) \)<wbr>\({}\equiv \pi_L(R) \cup \pi_L(S)\)</td><td>Always (not for ∩ or −)</td></tr>
+<tr><td>σ over × gives ⋈</td><td>\(\sigma_c(R \times S) \equiv R \join_c S\)</td><td>\(c\) compares columns of \(R\) with columns of \(S\)</td></tr>
+<tr><td>Trivial</td><td>\(R \cup \varnothing = R\)</td><td>\(\varnothing\) is the empty relation</td></tr>
+</tbody>
+</table>
+<div class="card goal"><span class="tag">Reading the rules</span>
+<p><strong>Why σ can skip S in \(\sigma_c(R - S) = \sigma_c(R) - S\).</strong> A row of \(R - S\) is a row of \(R\) that is not in \(S\). Removing rows of \(S\) that fail \(c\) changes nothing, because those rows could only remove rows that also fail \(c\), and those are filtered anyway. So filtering \(S\) is optional.</p>
+<p><strong>Why π does not pass through −.</strong> Take \(R = \{(1, a)\}\) and \(S = \{(1, b)\}\) with columns (x, y). Then \(R - S = \{(1,a)\}\) and \(\pi_x(R - S) = \{1\}\). But \(\pi_x(R) - \pi_x(S) = \{1\} - \{1\} = \varnothing\). Projecting first makes different rows look equal.</p>
+<p><strong>Why π over ⋈ must keep the join columns.</strong> In the Aquarius tree, π<sub>LNAME</sub> on top of EMPLOYEE ⋈<sub>SSN=ESSN</sub> ... cannot become π<sub>LNAME</sub>(EMPLOYEE) ⋈ ..., because the join needs SSN. So the edge keeps π<sub>SSN, LNAME</sub>, and a final π<sub>LNAME</sub> stays on top. This is what slide 9 did.</p>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>σ moves down through ⋈ and × to the side whose columns it uses, and through ∪, ∩ and − on both sides.</li>
+<li>π moves down through ⋈ only if the join columns are kept, and through ∪ but not through ∩ or −.</li>
+<li>⋈, ×, ∪ and ∩ can be reordered freely. − cannot.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>STUDENT(Roll, Name, Dept), ENROLL(Roll, Cno, Grade) and COURSE(Cno, Title, Credits). Optimise <code>SELECT Name FROM STUDENT S, ENROLL E, COURSE C WHERE S.Roll = E.Roll AND E.Cno = C.Cno AND S.Dept = 'CSE' AND C.Credits = 4 AND E.Grade = 'A'</code> with the heuristic algorithm. Draw (or write) the final tree.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Canonical tree \(\pi(\sigma(\times))\), then the six heuristic steps.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#heuristic">5.2</a>, box "Heuristic optimisation of a query", lines 1 to 7, and the rules in <a href="#rules">5.3</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Canonical tree. \(\pi_{\text{Name}}(\sigma_{\text{all five conditions}}((S \times E) \times C))\).</li>
+<li>Split the selection into five: S.Roll = E.Roll, E.Cno = C.Cno, Dept = 'CSE', Credits = 4, Grade = 'A'.</li>
+<li>Push down the single-table conditions. \(\sigma_{\text{Dept='CSE'}}\) goes above STUDENT, \(\sigma_{\text{Credits=4}}\) above COURSE, \(\sigma_{\text{Grade='A'}}\) above ENROLL.</li>
+<li>The two-table conditions go to the lowest product holding both tables. S.Roll = E.Roll goes above \(S \times E\). E.Cno = C.Cno stays above the top product.</li>
+<li>Reorder. Both orders (S with E first, or E with C first) have a join condition at each step, so neither needs a product. Pick the one whose first join is smaller. Without numbers, a reasonable guess is that A grades in 4-credit courses are fewer than A grades by CSE students, so join E with C first. Either order is accepted if you say why.</li>
+<li>Replace the products by joins, \(\sigma_{\text{Grade='A'}}(E) \join_{\text{Cno}} \sigma_{\text{Credits=4}}(C)\), then join with \(\sigma_{\text{Dept='CSE'}}(S)\) on Roll.</li>
+<li>Push projections. From C keep Cno. From E keep Roll and Cno. After the first join keep Roll. From S keep Roll and Name. On top, \(\pi_{\text{Name}}\).</li>
+<li>Final tree, written in three pieces. \[E' = \pi_{\text{Roll,Cno}}(\sigma_{\text{Grade='A'}}(E))\] \[C' = \pi_{\text{Cno}}(\sigma_{\text{Credits=4}}(C))\] \[S' = \pi_{\text{Roll,Name}}(\sigma_{\text{Dept='CSE'}}(S))\] \[\pi_{\text{Name}}\big(\pi_{\text{Roll}}(E' \join_{\text{Cno}} C') \join_{\text{Roll}} S'\big)\]</li>
+<li>Check. Every condition from the WHERE clause appears exactly once, every edge keeps the columns used above it, and there is no product left.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>True or false, with a reason. (a) \(\pi_A(R \cap S) = \pi_A(R) \cap \pi_A(S)\). (b) \(\sigma_c(R \cup S) = \sigma_c(R) \cup \sigma_c(S)\). (c) \((R \join S) \join T = R \join (S \join T)\) when \(R\) and \(T\) share no columns.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">The rule table in 5.3.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#rules">5.3</a>, rows "π over ∪", "σ over a set operation" and "⋈ and × associate".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) False. Take columns (A, B), \(R = \{(1, x)\}\), \(S = \{(1, y)\}\). Then \(R \cap S = \varnothing\), so the left side is empty. The right side is \(\{1\} \cap \{1\} = \{1\}\).</li>
+<li>(b) True. A row is in \(R \cup S\) and satisfies \(c\) exactly when it is in \(R\) and satisfies \(c\), or in \(S\) and satisfies \(c\).</li>
+<li>(c) True. Natural join is associative in general. When \(R\) and \(T\) share no columns, the join conditions are R–S and S–T, and both groupings apply both conditions. What would be bad is an order like \((R \join T) \join S\), which has no condition between \(R\) and \(T\) and so builds a product, but it still gives the same answer.</li>
+<li>Check (a) with the rule table. It says π passes through ∪ but not through ∩, which matches the counterexample.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L24 · Bags and estimating sizes</span></div>
+
+<section>
+<h2 id="bags"><span class="num">5.4</span>Sets and bags</h2>
+<p class="slides">Lecture L24, slides 2 to 5</p>
+<p class="oneline">SQL works with bags, which may hold the same row more than once, and some set laws fail for bags.</p>
+<p>A <em class="t">set</em> holds each row at most once. A <em class="t">bag</em> (also called a multiset) can hold the same row several times. SQL produces bags unless you write DISTINCT (<a href="../storage/#sql">1.3</a>), because removing duplicates costs a sort or a hash. So the optimiser must use rules that are true for bags.</p>
+<p>Say a row \(t\) appears \(n\) times in \(R\) and \(m\) times in \(S\). The bag operations (marked with a subscript B) are defined by how many times \(t\) appears in the result.</p>
+<table class="tbl">
+<thead><tr><th>Operation</th><th>Copies of \(t\) in the result</th><th>Example with \(n = 3\), \(m = 1\)</th></tr></thead>
+<tbody>
+<tr><td>\(R \cup_B S\)</td><td>\(n + m\)</td><td>4</td></tr>
+<tr><td>\(R \cap_B S\)</td><td>\(\min(n, m)\)</td><td>1</td></tr>
+<tr><td>\(R -_B S\)</td><td>\(\max(0, n - m)\)</td><td>2</td></tr>
+<tr><td>\(\pi\) on a bag</td><td>one output row per input row (duplicates kept)</td><td></td></tr>
+<tr><td>\(\sigma\) on a bag</td><td>every copy that passes the condition</td><td></td></tr>
+<tr><td>\(R \join S\) on bags</td><td>one output row per matching pair of copies</td><td>3 copies joining 1 copy give 3 rows</td></tr>
+</tbody>
+</table>
+<p class="small">The slide calls the difference "the intersection" in its last line. It is the difference.</p>
+
+<h3>Laws that hold for sets but fail for bags</h3>
+<p>To show a law fails, it is enough to find one small example. Count copies of one row \(t\) with \(r\), \(s\), \(u\) copies in \(R\), \(S\), \(T\).</p>
+<div class="card ex"><span class="tag">Example</span>
+<ol class="steps">
+<li>\((R \cup S) - T = (R - T) \cup (S - T)\). For bags, the left side has \(\max(0, r + s - u)\) copies and the right side has \(\max(0, r - u) + \max(0, s - u)\).</li>
+<li>Put \(r = s = u = 1\). The left side has \(\max(0, 1) = 1\) copy. The right side has \(0 + 0 = 0\). So the law fails for bags. For sets it holds.</li>
+<li>\(R \cup (S \cap T) = (R \cup S) \cap (R \cup T)\). The left side has \(r + \min(s, u)\) copies. The right side has \(\min(r + s, r + u) = r + \min(s, u)\). These are always equal, so this law <em>holds</em> for bags. The slide states it as an equation.</li>
+<li>\(R \cap (S \cup T) = (R \cap S) \cup (R \cap T)\). The left side has \(\min(r, s + u)\) and the right side \(\min(r, s) + \min(r, u)\). With \(r = s = u = 1\) that is 1 against 2. So it fails for bags, which is why the slide writes ≠.</li>
+</ol>
+</div>
+
+<h3>Laws for duplicate elimination</h3>
+<p>The operator δ (delta) removes duplicates, turning a bag into a set. It costs a sort or a hash, so the optimiser likes to move it to where the data are small, or drop it when it is not needed.</p>
+<ul>
+<li>\(\delta(R) = R\) if \(R\) has no duplicates. That is true when \(R\) has a key, is the output of a GROUP BY, or is the output of a set operation.</li>
+<li>\(\delta(R \times S) = \delta(R) \times \delta(S)\) and \(\delta(R \join S) = \delta(R) \join \delta(S)\). A pair of rows repeats only if one of its parts repeats.</li>
+<li>\(\delta(\sigma_c(R)) = \sigma_c(\delta(R))\). Filtering and de-duplicating can happen in either order.</li>
+<li>\(\delta(R \cap_B S) \)<wbr>\({}= \delta(R) \cap_B S \)<wbr>\({}= R \cap_B \delta(S) \)<wbr>\({}= \delta(R) \cap_B \delta(S)\). Since the intersection takes the minimum count, one de-duplicated side caps every count at 1.</li>
+</ul>
+<p>δ does <em>not</em> pass through π. \(\pi_A(\delta(R))\) can still have duplicates, because two different rows may agree on A.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Bag union adds counts, intersection takes the minimum, difference subtracts and stops at 0.</li>
+<li>Test a law on bags by counting copies of one row, with 1 copy in each table.</li>
+<li>δ passes through ×, ⋈, σ and ∩ but not through π.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(R = \{a, a, a, b\}\) and \(S = \{a, b, b, c\}\). Find \(R \cup_B S\), \(R \cap_B S\), \(R -_B S\) and \(S -_B R\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Counts \(n + m\), \(\min(n, m)\), \(\max(0, n - m)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#bags">5.4</a>, table of bag operations.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Counts in R: a 3, b 1, c 0. Counts in S: a 1, b 2, c 1.</li>
+<li>Union. a 3 + 1 = 4, b 1 + 2 = 3, c 0 + 1 = 1. So \(\{a,a,a,a,b,b,b,c\}\), 8 rows.</li>
+<li>Intersection. a min(3, 1) = 1, b min(1, 2) = 1, c 0. So \(\{a, b\}\).</li>
+<li>\(R - S\). a max(0, 2) = 2, b max(0, −1) = 0, c 0. So \(\{a, a\}\).</li>
+<li>\(S - R\). a 0, b 1, c 1. So \(\{b, c\}\).</li>
+<li>Check. The union has 4 + 4 = 8 rows, the sum of the two sizes, as bag union must.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="estimation"><span class="num">5.5</span>Estimating the size of a result</h2>
+<p class="slides">Lecture L24, slides 6 to 16</p>
+<p class="oneline">Guess how many rows each operator will produce, from a few numbers stored for each table.</p>
+<p>To compare two plans the optimiser needs the size of every intermediate result, before running anything. It keeps a few numbers per table in the catalog and estimates from them.</p>
+<ul>
+<li>\(T(R)\) is the number of rows (tuples) of \(R\).</li>
+<li>\(B(R)\) is the number of blocks needed to hold \(R\).</li>
+<li>\(V(R, a)\) is the number of distinct values of column \(a\) in \(R\). For example, if \(R\) has 1000 students from 20 departments, \(V(R, \text{Dept}) = 20\).</li>
+<li>\(V(R, [a_1, \dots, a_n])\) is the number of distinct combinations of those columns.</li>
+</ul>
+<p>The slides ask three things of an estimate. It should be close to the truth, cheap to compute, and logically consistent. Consistent means that two plans computing the same result get the same estimate for it. Otherwise the optimiser would prefer one plan only because its arithmetic came out smaller.</p>
+
+<h3>Projection</h3>
+<p>A projection on a bag keeps every row, so \(T(\pi_L(R)) = T(R)\). What changes is the width of each row, and therefore how many blocks are needed.</p>
+<div class="eq boxed">\[B = \left\lceil \frac{T}{\text{bfr}} \right\rceil\] \[\text{bfr} = \left\lfloor \frac{\text{usable bytes}}{\text{row length}} \right\rfloor\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>bfr is the blocking factor, the number of whole rows that fit in one block (<a href="../storage/#file-costs">1.10</a>). The floor \(\lfloor\,\rfloor\) rounds down, because a row that does not fit wholly is not stored in that block. The ceiling \(\lceil\,\rceil\) rounds up, because a part-full last block still counts as a block (<a href="../basics/#logs">B.1</a>). The usable bytes are the block size minus the block header.</p>
+<p><strong>Example (L24 slide 7).</strong> \(R(a, b, c)\) has integers \(a, b\) of 4 bytes, a string \(c\) of 100 bytes, and a 12-byte header on every row. Blocks are 1024 bytes with a 24-byte header, and \(T(R) = 10{,}000\).</p>
+<ol class="steps">
+<li>Row length of \(R\) is \(4 + 4 + 100 + 12 = 120\) bytes. Usable space is \(1024 - 24 = 1000\) bytes.</li>
+<li>bfr \(= \lfloor 1000/120 \rfloor = \lfloor 8.33 \rfloor = 8\). So \(B(R) = 10{,}000/8 = 1250\).</li>
+<li>\(S = \pi_{a+b,\,c}(R)\) replaces \(a\) and \(b\) by one 4-byte sum. Row length \(4 + 100 + 12 = 116\), bfr \(= \lfloor 1000/116 \rfloor = 8\), so \(B(S) = 1250\). Dropping 4 bytes from a 120-byte row did not free a whole row's space.</li>
+<li>\(U = \pi_{a,b}(R)\). Row length \(4 + 4 + 12 = 20\), bfr \(= 1000/20 = 50\), so \(B(U) = 10{,}000/50 = 200\). Dropping the long string cuts the blocks by a factor of 6.25.</li>
+</ol>
+</div>
+
+<h3>Selection</h3>
+<p>The <em class="t">selectivity factor</em> sf of a condition is the fraction of rows expected to pass it. Then \(T(\sigma_c(R)) = T(R) \cdot \text{sf}\). The course uses these values, where \(c\) is a constant.</p>
+<table class="tbl">
+<thead><tr><th>Condition</th><th>sf</th><th>Estimate of \(T(S)\)</th></tr></thead>
+<tbody>
+<tr><td>\(a = c\)</td><td>\(1/V(R, a)\)</td><td>\(T(R)/V(R, a)\)</td></tr>
+<tr><td>\(a \lt  c\) (or \(\gt \), \(\le\), \(\ge\))</td><td>\(1/3\)</td><td>\(T(R)/3\)</td></tr>
+<tr><td>\(a \ne c\)</td><td>about 1</td><td>\(T(R)\), or more exactly \(T(R)\,(V(R,a) - 1)/V(R,a)\)</td></tr>
+<tr><td>\(c_1 \wedge c_2 \wedge \dots \wedge c_n\)</td><td>\(\text{sf}_1 \text{sf}_2 \cdots \text{sf}_n\)</td><td>\(T(R)\,\text{sf}_1 \text{sf}_2 \cdots \text{sf}_n\)</td></tr>
+<tr><td>\(c_1 \vee c_2\)</td><td>\(1 - (1 - \text{sf}_1)(1 - \text{sf}_2)\)</td><td>\(T(R)\,\big(1 - (1 - \text{sf}_1)(1 - \text{sf}_2)\big)\)</td></tr>
+</tbody>
+</table>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><strong>Equality.</strong> If the \(V(R, a)\) values are equally common, each value is held by \(T(R)/V(R, a)\) rows. This "equally common" assumption is called the <em class="t">uniformity assumption</em>, and histograms (<a href="#cost-based">5.6</a>) are used when it is badly wrong.</p>
+<p><strong>Inequality.</strong> 1/3 is a convention, not a derivation. A range query usually asks for a smaller part of the table than half, so a third is used.</p>
+<p><strong>And.</strong> Multiplying assumes the conditions are independent, so knowing a row passes one tells you nothing about the other.</p>
+<p><strong>Or.</strong> ∨ means "or". \(1 - \text{sf}_1\) is the fraction failing \(c_1\). A row fails "\(c_1\) or \(c_2\)" only if it fails both, which is \((1 - \text{sf}_1)(1 - \text{sf}_2)\) of the rows. One minus that is the fraction passing.</p>
+<p><strong>Example.</strong> \(T(R) = 10{,}000\), \(V(R, a) = 50\).</p>
+<ol class="steps">
+<li>\(a = 10\). \(10{,}000/50 = 200\) rows.</li>
+<li>\(b \lt  20\). \(10{,}000/3 \approx 3333\) rows.</li>
+<li>\(a = 10 \wedge b \lt  20\). \(10{,}000 \times \frac{1}{50} \times \frac13 \approx 66.7\), so about 67 rows.</li>
+<li>\(a = 10 \vee b \lt  20\). Failing fractions \(\frac{49}{50}\) and \(\frac23\), product \(\frac{98}{150} \approx 0.653\). Passing \(1 - 0.653 = 0.347\), so about 3467 rows.</li>
+<li>Check. The "or" estimate 3467 is at least each part (200 and 3333) and at most their sum (3533), as it must be.</li>
+</ol>
+</div>
+
+<h3>Equijoin: three easy cases first</h3>
+<p>Write \(R(X, Y) \join S(Y, Z)\), meaning \(R\) and \(S\) share the columns \(Y\), and \(X\), \(Z\) are their other columns. The <em class="t">join selectivity factor</em> jsf is the fraction of all \(T(R)\,T(S)\) pairs that match, so \(T(R \join S) = T(R)\,T(S)\cdot\text{jsf}\). Slide 9 gives three cases where the answer is exact.</p>
+<ol>
+<li>If \(R\) and \(S\) have no \(Y\) value in common, no pair matches, so \(T = 0\) and jsf \(= 0\).</li>
+<li>If \(Y\) is the key of one table and a foreign key in the other, every row of the foreign-key table matches exactly one row of the key table. So the join has as many rows as the <em>foreign-key</em> table. With \(Y\) the key of \(R\) and a foreign key of \(S\), that is \(T(S)\). <span class="small">The slide writes T(R) here. The formula below gives \(T(R)T(S)/T(R) = T(S)\), so T(S) is right for the case as stated.</span></li>
+<li>If every row of both tables has the same single \(Y\) value, every pair matches, so \(T = T(R)\,T(S)\), a product, and jsf \(= 1\).</li>
+</ol>
+
+<h3>Equijoin: the general estimate</h3>
+<p>For the general case the course makes two assumptions.</p>
+<ul>
+<li><strong>Containment of value sets.</strong> If \(V(R, Y) \le V(S, Y)\), then every \(Y\) value of \(R\) is also a \(Y\) value of \(S\). Think of each table as taking its values from the front of one shared list \(y_1, y_2, \dots\). The table with fewer distinct values takes a shorter piece of the same list.</li>
+<li><strong>Preservation of value sets.</strong> A column \(A\) that is not a join column keeps all its values in the result, so \(V(R \join S, A) = V(R, A)\). This is what lets an estimate feed the next join.</li>
+</ul>
+<div class="eq boxed">\[T(R \join_Y S) = \frac{T(R)\, T(S)}{\max\big(V(R, Y),\, V(S, Y)\big)}\]</div>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Derive the equijoin size estimate</h4>
+<ol class="steps lines">
+<li>There are \(T(R)\,T(S)\) pairs of rows. The join keeps the pairs whose \(Y\) values are equal, so I need the probability that a random pair matches.</li>
+<li>Suppose \(V(R, Y) \le V(S, Y)\). By containment, every \(Y\) value of \(R\) also appears in \(S\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Containment says the table with fewer distinct values uses a subset of the other's values.</li>
+<li>So whichever row \(r\) of \(R\) we take, its value \(r.Y\) is one of the \(V(S, Y)\) values in \(S\).</li>
+</ol></details></li>
+<li>A row \(s\) of \(S\) has each of its \(V(S, Y)\) values with equal chance, so \(P(s.Y = r.Y) = 1/V(S, Y)\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>This is the uniformity assumption again. Each value is held by the same number of rows of \(S\).</li>
+<li>Exactly one of those \(V(S, Y)\) values equals \(r.Y\), so the chance is one over the count.</li>
+</ol></details></li>
+<li>If instead \(V(R, Y) \ge V(S, Y)\), the same argument with the roles swapped gives \(1/V(R, Y)\). In both cases jsf \(= 1/\max(V(R, Y), V(S, Y))\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>We always divide by the count of the table whose values contain the other's, which is the larger count.</li>
+<li>So the larger of the two \(V\)s is the one in the denominator, and that is what max picks.</li>
+</ol></details></li>
+<li>Multiply the number of pairs by the chance a pair matches. \(T(R \join S) \)<wbr>\({}= T(R)\,T(S)/\max(V(R,Y), V(S,Y))\).</li>
+<li>Check with case 2. If \(Y\) is the key of \(R\), then \(V(R, Y) = T(R)\), which is the larger count, and the formula gives \(T(S)\), as it should.</li>
+</ol>
+</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>The top, \(T(R)\,T(S)\), is the size of the product \(R \times S\). The bottom says how many of those pairs survive. A column with many distinct values is selective, so the bigger \(V\) is, the smaller the join. For the next join you need \(V\) values of this result. A join column keeps the smaller of the two counts, \(\min(V(R,Y), V(S,Y))\), because only values present on both sides survive. Any other column keeps its count (preservation).</p>
+<p><strong>Example.</strong> \(T(R) = 1000\), \(T(S) = 2000\), \(V(R, b) = 20\), \(V(S, b) = 50\). Then \(T(R \join_b S) \)<wbr>\({}= \frac{1000 \times 2000}{\max(20, 50)} \)<wbr>\({}= \frac{2{,}000{,}000}{50} \)<wbr>\({}= 40{,}000\). Each of the 20 \(b\) values of \(R\) appears in 50 rows of \(R\) and in 40 rows of \(S\), giving \(20 \times 50 \times 40 = 40{,}000\) matching pairs. The two counts agree.</p>
+</div>
+
+<h3>Joining on more than one column</h3>
+<p>If the tables are joined on several columns, treat each column as independent and multiply one factor per column.</p>
+<div class="eq">\[\text{jsf} = f_b \cdot f_c\] \[f_b = \frac{1}{\max(V(R,b), V(S,b))}\] \[f_c = \frac{1}{\max(V(R,c), V(S,c))}\]</div>
+<p>This is the same independence assumption as "and" in a selection. When the join columns have different names (as in \(R \join_{b=d \wedge c=e} S\)), pair them up and use the \(V\)s of the paired columns.</p>
+
+<h3>Joining many tables</h3>
+<p>For \(R_1 \join R_2 \join \dots \join R_n\), the slide's rule is as follows.</p>
+<ol>
+<li>Multiply the row counts of all the tables.</li>
+<li>For each column that appears in \(k \ge 2\) tables, list its \(k\) values of \(V\) and divide by all of them except the smallest.</li>
+</ol>
+<p>With two tables, "all but the smallest" is just the larger one, which is the max rule. With three tables sharing column \(A\), the chance that three random rows agree is \(1/(v_2 v_3)\) when \(v_1 \le v_2 \le v_3\). The row with the fewest values picks a value, and each of the others must hit it.</p>
+<p>A useful property of this rule is that the answer does not depend on the order of the joins. That is the consistency the slides ask for, and the example below checks it.</p>
+
+<h3>Other operators</h3>
+<p>Slide 16 gives rough estimates for the rest.</p>
+<table class="tbl">
+<thead><tr><th>Operator</th><th>Estimate</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Bag union \(R \cup_B S\)</td><td>\(T(R) + T(S)\)</td><td>Counts add exactly</td></tr>
+<tr><td>Set union \(R \cup S\)</td><td>\(\max(T(R), T(S)) + \frac12\min(T(R), T(S))\)</td><td>The truth lies between the larger size (all of the smaller one is shared) and the sum (nothing shared). Take the middle.</td></tr>
+<tr><td>Intersection \(R \cap S\)</td><td>\(\frac12\min(T(R), T(S))\)</td><td>Between 0 and the smaller size. Take the middle.</td></tr>
+<tr><td>Difference \(R - S\)</td><td>\(T(R) - \frac12 T(S)\)</td><td>Between \(T(R) - T(S)\) and \(T(R)\). Take the middle.</td></tr>
+<tr><td>Duplicate elimination \(\delta(R)\)</td><td>\(\min\big(\frac12 T(R),\, \prod_{i} V(R, a_i)\big)\)</td><td>There can be no more distinct rows than combinations of values, and the guess without that limit is half</td></tr>
+<tr><td>Grouping \(\gamma_{a_1,\dots,a_k}(R)\)</td><td>\(\min\big(\frac12 T(R),\, \prod_{i} V(R, a_i)\big)\)</td><td>One output row per group, and a group is one combination of the grouping columns</td></tr>
+<tr><td>Join with an inequality, \(R \join_{R.b \gt  S.b} S\)</td><td>\(T(R)\,T(S)/3\)</td><td>Product, then a selection with sf 1/3. The slide says this is "almost a Cartesian product".</td></tr>
+</tbody>
+</table>
+<p>The symbol \(\prod_i\) means "multiply over \(i\)", the product version of Σ. γ (gamma) is the grouping operator. The difference row assumes the half-overlap guess and does not apply when \(T(S) \gt  2T(R)\), where the estimate would go negative. Use 0 there.</p>
+<p class="small">The slide labels the intersection line "Union, can be 0 at min". The formula on it is the intersection estimate.</p>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Estimate the size of a chain of joins</h4>
+<ol class="steps lines">
+<li>Write a table of \(T\) and \(V\) for each relation and mark which columns are shared.</li>
+<li>For the first join, \(T = T(R)T(S)/\max(V(R,Y), V(S,Y))\), one max per shared column.</li>
+<li>Write the \(V\)s of the result. A join column gets \(\min\) of its two \(V\)s. Every other column keeps its \(V\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A value of the join column survives only if it is present in both inputs. By containment the smaller set lies inside the larger, so the smaller count survives.</li>
+<li>Columns that were not compared lose no values, by preservation.</li>
+</ol></details></li>
+<li>Use the result and its \(V\)s as one input of the next join, and repeat line 2.</li>
+<li>Check by the all-at-once rule. Multiply all \(T\)s and, for each shared column, divide by all its \(V\)s except the smallest. Both ways must agree.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\sigma_{a=c}\). \(T/V(R,a)\). Inequality \(T/3\). And multiplies sf, or uses \(1 - (1-\text{sf}_1)(1-\text{sf}_2)\).</li>
+<li>Equijoin. \(T(R)T(S)/\max(V(R,Y), V(S,Y))\), one max per join column.</li>
+<li>Many tables. Multiply the \(T\)s, and for each shared column divide by all its \(V\)s but the smallest.</li>
+<li>After a join, a join column has the smaller \(V\), and other columns keep theirs.</li>
+<li>\(\delta\) and \(\gamma\). \(\min(T/2, \prod V)\).</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">L24 slide</span><span>\(R(a, b)\), \(S(b, c)\), \(U(c, d)\) with \(T(R) = 1000\), \(T(S) = 2000\), \(T(U) = 5000\), \(V(R, b) = 20\), \(V(S, b) = 50\), \(V(S, c) = 100\), \(V(U, c) = 500\). Estimate \(T(R \join S \join U)\) as \((R \join S) \join U\) and as \(R \join (S \join U)\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(T(R \join_Y S) \)<wbr>\({}= T(R)T(S)/\max(V(R,Y), V(S,Y))\), and the \(V\) of a non-join column is preserved.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#estimation">5.5</a>, box "Estimate the size of a chain of joins", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(T(R \join S) \)<wbr>\({}= \frac{1000 \times 2000}{\max(20, 50)} \)<wbr>\({}= \frac{2{,}000{,}000}{50} \)<wbr>\({}= 40{,}000\).</li>
+<li>Column \(c\) of \(R \join S\) comes only from \(S\), so \(V(R \join S, c) = V(S, c) = 100\) by preservation.</li>
+<li>\(T((R \join S) \join U) \)<wbr>\({}= \frac{40{,}000 \times 5000}{\max(100, 500)} \)<wbr>\({}= \frac{200{,}000{,}000}{500} \)<wbr>\({}= 400{,}000\).</li>
+<li>Other order. \(T(S \join U) \)<wbr>\({}= \frac{2000 \times 5000}{\max(100, 500)} \)<wbr>\({}= \frac{10{,}000{,}000}{500} \)<wbr>\({}= 20{,}000\).</li>
+<li>\(V(S \join U, b) = V(S, b) = 50\), again by preservation.</li>
+<li>\(T(R \join (S \join U)) \)<wbr>\({}= \frac{1000 \times 20{,}000}{\max(20, 50)} \)<wbr>\({}= \frac{20{,}000{,}000}{50} \)<wbr>\({}= 400{,}000\).</li>
+<li>Check by the all-at-once rule. \(\frac{1000 \times 2000 \times 5000}{50 \times 500} \)<wbr>\({}= \frac{10^{10}}{25{,}000} \)<wbr>\({}= 400{,}000\). All three agree, which is the consistency the slides ask for.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">L24 slide</span><span>\(R(a, b, c)\) and \(S(d, e, f)\) with \(T(R) = 1000\), \(T(S) = 2000\), \(V(R, b) = 20\), \(V(R, c) = 100\), \(V(S, d) = 50\), \(V(S, e) = 50\). Estimate \(T(R \join_{b = d \wedge c = e} S)\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">One factor \(1/\max(V, V)\) per pair of join columns.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#estimation">5.5</a>, "Joining on more than one column".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Pair \(b\) with \(d\). Factor \(1/\max(20, 50) = 1/50\).</li>
+<li>Pair \(c\) with \(e\). Factor \(1/\max(100, 50) = 1/100\).</li>
+<li>\(T \)<wbr>\({}= \frac{1000 \times 2000}{50 \times 100} \)<wbr>\({}= \frac{2{,}000{,}000}{5000} \)<wbr>\({}= 400\).</li>
+<li>Check. Joining on \(b = d\) alone would give \(2{,}000{,}000/50 = 40{,}000\). The second condition keeps 1 in 100 of those, and \(40{,}000/100 = 400\).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">L24 slide</span><span>\(R(a, b, c)\), \(S(b, c, d)\), \(U(b, e)\) with \(T(R) = 1000\), \(T(S) = 2000\), \(T(U) = 5000\), \(V(R, b) = 20\), \(V(S, b) = 50\), \(V(U, b) = 200\), \(V(R, c) = 200\), \(V(S, c) = 100\). Estimate \(T(R \join S \join U)\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Multiply the \(T\)s. For each shared column, divide by all its \(V\)s except the smallest.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#estimation">5.5</a>, "Joining many tables".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Product of the row counts. \(1000 \times 2000 \times 5000 = 10^{10}\).</li>
+<li>Column \(b\) is in all three tables, with \(V\)s 20, 50 and 200. Divide by all but the smallest, \(50 \times 200 = 10{,}000\).</li>
+<li>Column \(c\) is in \(R\) and \(S\), with \(V\)s 200 and 100. Divide by all but the smallest, which is 200.</li>
+<li>\(T \)<wbr>\({}= \frac{10^{10}}{10{,}000 \times 200} \)<wbr>\({}= \frac{10^{10}}{2{,}000{,}000} \)<wbr>\({}= 5000\).</li>
+<li>Check pairwise. \(R \join S\) on \(b\) and \(c\) gives \(\frac{2{,}000{,}000}{50 \times 200} = 200\), with \(V(b) = \min(20, 50) = 20\). Joining with \(U\) on \(b\) gives \(\frac{200 \times 5000}{\max(20, 200)} = \frac{1{,}000{,}000}{200} = 5000\). Same answer.</li>
+</ol></div></div>
+<p class="small">The slide's text says "top 2, V(R,b), V(U,b)" but highlights V(S,b) = 50 and V(U,b) = 200, which are the two largest. The divisor 50 × 200 is right.</p>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>EMP(eno, name, dno, salary) has 10,000 rows, with \(V(\text{dno}) = 50\) and \(V(\text{salary}) = 2000\). DEPT(dno, dname, city) has 50 rows (dno is its key) and \(V(\text{city}) = 10\). Estimate (a) \(T(\sigma_{\text{salary} \gt  80000}(\text{EMP}))\), (b) \(T(\text{EMP} \join \text{DEPT})\), (c) \(T(\sigma_{\text{city='Hyderabad'}}(\text{EMP} \join \text{DEPT}))\), (d) \(T(\gamma_{\text{dno}}(\text{EMP}))\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(T/3\) for an inequality, \(T(R)T(S)/\max(V,V)\) for a join, \(T/V\) for equality, \(\min(T/2, \prod V)\) for grouping.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#estimation">5.5</a>, the selection table, the equijoin formula and the table of other operators.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) An inequality keeps a third. \(10{,}000/3 \approx 3333\) rows.</li>
+<li>(b) \(V(\text{DEPT}, \text{dno}) = 50\) because dno is the key of 50 rows. \(\frac{10{,}000 \times 50}{\max(50, 50)} = 10{,}000\). This is the key and foreign key case, so the join has as many rows as EMP, the foreign-key side.</li>
+<li>(c) city comes from DEPT and is preserved, so \(V = 10\) in the join. \(10{,}000/10 = 1000\) rows.</li>
+<li>(d) \(\min(10{,}000/2,\ V(\text{dno})) \)<wbr>\({}= \min(5000, 50) = 50\) groups.</li>
+<li>Check (c) another way. 1 in 10 departments is in Hyderabad, and departments are assumed to be equally large, so a tenth of 10,000 employees is 1000.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 3<span>L24 and L25 · Choosing a plan by cost</span></div>
+
+<section>
+<h2 id="cost-based"><span class="num">5.6</span>Histograms and comparing two plans</h2>
+<p class="slides">Lecture L24, slides 17 to 19 · Lecture L25, slides 2 and 11</p>
+<p class="oneline">Cost a plan by adding up the sizes of the results it has to build, and use histograms when values are not equally common.</p>
+
+<h3>What a plan costs</h3>
+<p>The true cost of a plan is the number of disk block reads and writes it causes. That depends on many things the slides list. Which equivalent logical expression is used, how big each intermediate result is, which algorithm implements each operator (one-pass or two-pass, <a href="../execution/#joins">3.6</a>), the order of the joins, and whether results are stored or passed straight on (<a href="#physical">5.8</a>).</p>
+<p>For comparing logical plans the course uses a simpler measure, stated on L25 slide 11.</p>
+<div class="card goal"><span class="tag">Reading the rule</span>
+<p><strong>Cost of a plan = the sum of the sizes (in rows) of its intermediate results.</strong></p>
+<ul>
+<li>Reading the base tables costs 0, because every plan must read them.</li>
+<li>The final result costs 0, because every plan must produce the same final result.</li>
+<li>Everything in between is what a good plan makes small.</li>
+</ul>
+<p>So in a tree, add the estimated size of every node that is neither a leaf nor the root.</p>
+</div>
+
+<h3>The example from L24</h3>
+<p>\(R(a, b)\) has \(T(R) = 5000\), \(V(R, a) = 50\), \(V(R, b) = 100\). \(S(b, c)\) has \(T(S) = 2000\), \(V(S, b) = 200\), \(V(S, c) = 100\). The query is \(\delta(\sigma_{a=10}(R \join S))\), the distinct rows of the join where \(a = 10\).</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L24/p19.webp" alt="Slide: logical plan delta over sigma a=10 over R join S, left plan pushes delta into both inputs, right plan joins selected R with S then applies delta, costs 1150 and 1100" loading="lazy">
+<figcaption>L24, slide 19. Green numbers are sizes that are not counted, red numbers are the intermediate results that are.</figcaption></figure>
+<div class="card ex"><span class="tag">Example</span>
+<p><strong>Both plans start the same way.</strong> The selection is pushed down onto \(R\). \(T(\sigma_{a=10}(R)) = 5000/50 = 100\).</p>
+<p><strong>Left plan.</strong> Push δ below the join into both inputs (allowed, since \(\delta(R \join S) = \delta(R) \join \delta(S)\) from <a href="#bags">5.4</a>).</p>
+<ol class="steps">
+<li>\(\delta(\sigma_{a=10}(R))\). Estimate \(\min(100/2, \ldots) = 50\). The product of \(V\)s is not smaller, since \(V(b) = 100\) and \(V(a) = 1\) after the selection.</li>
+<li>\(\delta(S)\). \(\min(2000/2,\ V(S,b)\,V(S,c)) \)<wbr>\({}= \min(1000, 20{,}000) = 1000\).</li>
+<li>Join. \(\frac{50 \times 1000}{\max(V, 200)} \)<wbr>\({}= \frac{50{,}000}{200} = 250\). The left input has at most 50 \(b\) values, so the max is 200. This is the final result and is not counted.</li>
+<li>Cost \(= 100 + 50 + 1000 = 1150\).</li>
+</ol>
+<p><strong>Right plan.</strong> Keep δ on top.</p>
+<ol class="steps">
+<li>Join. \(\frac{100 \times 2000}{\max(100, 200)} \)<wbr>\({}= \frac{200{,}000}{200} = 1000\). The selected \(R\) has up to 100 \(b\) values (it has 100 rows and \(V(R, b) = 100\)).</li>
+<li>δ on top. \(\min(1000/2, \ldots) = 500\). Final, not counted.</li>
+<li>Cost \(= 100 + 1000 = 1100\).</li>
+</ol>
+<p>The right plan is cheaper. Pushing δ down looked like a good heuristic but it forced a separate δ over all of \(S\), a 1000-row intermediate result. This is the point of the example. Heuristics usually help, and only a cost comparison is reliable.</p>
+<p>The two plans also disagree about the final size (250 against 500), which shows how rough the δ estimate is. The cost rule ignores the final size, so the comparison is unaffected.</p>
+</div>
+
+<h3>Histograms</h3>
+<p>The estimates of 5.5 assume every value is equally common. Real data are often skewed. A few cities hold most customers, or a few words make up most of a text. A <em class="t">histogram</em> stores how the rows are spread over the values, and the optimiser uses it in place of \(T/V\).</p>
+<ul>
+<li><strong>Equal width.</strong> Split the range of values into buckets of the same width and store the number of rows in each.</li>
+<li><strong>Equal height</strong> (also called equi-depth). Choose the bucket boundaries so that every bucket has the same number of rows. Narrow buckets appear where values are crowded.</li>
+<li><strong>Most frequent values.</strong> Store the few most common values with their exact counts, and treat the rest as uniform. This suits distributions like Zipf's law, where the \(k\)-th most common value appears about \(1/k\) as often as the most common one.</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>\(T(R) = 1000\), and \(a\) takes the 100 values 1 to 100. An equal-width histogram has buckets 1–25 with 600 rows, 26–50 with 200, 51–75 with 150 and 76–100 with 50.</p>
+<ol class="steps">
+<li>\(a = 10\) by the uniform rule. \(1000/100 = 10\) rows.</li>
+<li>\(a = 10\) by the histogram. Value 10 is in the first bucket, 600 rows over 25 values, so \(600/25 = 24\) rows.</li>
+<li>\(a \gt  75\) by the 1/3 rule. About 333 rows.</li>
+<li>\(a \gt  75\) by the histogram. Exactly the last bucket, 50 rows.</li>
+<li>Check. The buckets add to \(600 + 200 + 150 + 50 = 1000\), all the rows.</li>
+</ol>
+<p>Both rule-based estimates are off by a factor of 2 to 7 here. When a join is costed from such numbers the error multiplies, which is why systems keep histograms.</p>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Course cost of a plan is the sum of intermediate result sizes. Base tables and the final result cost 0.</li>
+<li>In the L24 example the plan that pushes δ down costs 1150 and the one that does not costs 1100.</li>
+<li>Histograms (equal width, equal height, most frequent values) replace the uniformity assumption.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(R(a, b)\) with \(T(R) = 6000\), \(V(R, a) = 30\), \(V(R, b) = 60\), and \(S(b, c)\) with \(T(S) = 3000\), \(V(S, b) = 100\). Compare the costs of \(\sigma_{a=5}(R \join S)\) and \(\sigma_{a=5}(R) \join S\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Cost = sum of intermediate sizes, \(T(\sigma_{a=c}) = T/V\), \(T(R \join S) = T(R)T(S)/\max(V,V)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#cost-based">5.6</a>, "Reading the rule", with the estimates of <a href="#estimation">5.5</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Plan 1 builds \(R \join S\) first. \(\frac{6000 \times 3000}{\max(60, 100)} \)<wbr>\({}= \frac{18{,}000{,}000}{100} \)<wbr>\({}= 180{,}000\) rows. That is its only intermediate result, so cost 180,000.</li>
+<li>Plan 2 builds \(\sigma_{a=5}(R)\) first. \(6000/30 = 200\) rows. Cost 200.</li>
+<li>Both final results should be the same. Plan 1 gives \(180{,}000/30 = 6000\) (\(a\) is preserved through the join). Plan 2 gives \(\frac{200 \times 3000}{\max(60, 100)} = 6000\), taking \(V(b) \le 60\) for the selected rows.</li>
+<li>Plan 2 is 900 times cheaper. Pushing a selection below a join is almost always worth it.</li>
+<li>Check. The final sizes agree (6000 both ways), as consistent estimates must.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>ORDERS has 10,000 rows and its column city has 20 values. An equal-height histogram with 4 buckets on city has these boundaries: bucket 1 is {Mumbai}, bucket 2 is {Delhi, Hyderabad}, bucket 3 holds 5 cities and bucket 4 holds the remaining 12. Estimate \(T(\sigma_{\text{city='Mumbai'}})\), \(T(\sigma_{\text{city='Hyderabad'}})\) and \(T(\sigma_{\text{city='Nagpur'}})\), where Nagpur is in bucket 4, and compare with the uniform estimate.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Equal height means every bucket holds \(T/4\) rows. Inside a bucket, values are taken as equally common. Uniform estimate \(T/V\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#cost-based">5.6</a>, "Histograms", and the equality row of the selection table in <a href="#estimation">5.5</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Each bucket holds \(10{,}000/4 = 2500\) rows.</li>
+<li>Mumbai fills bucket 1 alone, so about 2500 rows.</li>
+<li>Hyderabad shares bucket 2 with Delhi, so \(2500/2 = 1250\) rows.</li>
+<li>Nagpur is one of 12 cities in bucket 4, so \(2500/12 \approx 208\) rows.</li>
+<li>Uniform estimate for any city. \(10{,}000/20 = 500\) rows. It is 5 times too small for Mumbai and more than twice too big for Nagpur.</li>
+<li>Check. The bucket sizes in cities are \(1 + 2 + 5 + 12 = 20\), all the values, and the buckets hold \(4 \times 2500 = 10{,}000\) rows.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="join-order"><span class="num">5.7</span>Join order and dynamic programming</h2>
+<p class="slides">Lecture L25, slides 3 to 13</p>
+<p class="oneline">Try join orders smartly by building the best plan for every subset of tables from the best plans of smaller subsets.</p>
+
+<h3>Logical plans and physical plans</h3>
+<p>A <em class="t">logical plan</em> is a tree of relational algebra operators. A <em class="t">physical plan</em> also says how each operator runs (which join algorithm, which index, whether to sort). One logical plan has many physical plans, and there are many equivalent logical plans, so the number of candidates is huge. The aim is to find one that is much cheaper than the starting plan, quickly. Spending more time searching than the query would take is pointless.</p>
+<p>There are two ways to enumerate plans.</p>
+<ul>
+<li><strong>Top down.</strong> Start at the root. For each way of running the root operator, consider every way of computing its inputs, cost each combination and keep the best.</li>
+<li><strong>Bottom up.</strong> For every subexpression, starting from the smallest, work out all the ways of computing it and their costs. Build larger subexpressions by combining the options for their parts with each implementation of the operator on top. The course uses this one.</li>
+</ul>
+<p>Slide 5 also lists some rules of thumb used along the way. Use an index on \(A\) for \(\sigma_{A=c}(R)\) if there is one, and otherwise scan. Use an index join if a join column has an index. Prefer a sort-merge join if an input is already sorted on the join column. When taking a union of many relations, do the smallest ones first.</p>
+
+<h3>Left and right arguments</h3>
+<p>In \(R \join S\) the slides call \(R\) the left argument and \(S\) the right. For one-pass joins the roles differ.</p>
+<ul>
+<li>\(R\) is the <em class="t">build relation</em>. It is read first and stored in memory, or it is the outer loop.</li>
+<li>\(S\) is the <em class="t">probe relation</em>. For every row of \(R\) we look up (probe) the matching rows of \(S\). In a nested-loop join \(S\) is the inner relation, in an index join \(S\) has the index used for probing, and in a hash join \(S\) is hashed on the join column.</li>
+</ul>
+<p>So the order of the two arguments matters for cost even though the result is the same. The smaller relation is normally the build side.</p>
+
+<h3>Join trees</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L25/p09.webp" alt="Slide: left-deep tree ((R join S) join T) join U, bushy tree (R join S) join (T join U), right-deep tree U join (T join (S join R)), with the formula for the number of trees" loading="lazy">
+<figcaption>L25, slide 9. Left deep, bushy and right deep trees for four relations.</figcaption></figure>
+<ul>
+<li>A <em class="t">left-deep tree</em> has a base table as the right child of every join. The result so far is always joined with one new table. One-pass algorithms like this shape, because only one new table is probed at each step.</li>
+<li>A <em class="t">right-deep tree</em> is the mirror image.</li>
+<li>A <em class="t">bushy tree</em> is any other shape, where both children of a join can be joins themselves.</li>
+</ul>
+<div class="eq boxed">\[T(1) = 1, \qquad T(n) = \sum_{i=1}^{n-1} T(i)\,T(n - i)\] \[\text{number of join trees} = n!\,T(n)\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(T(n)\) here is the number of tree <em>shapes</em> with \(n\) leaves, not a row count. A tree with \(n\) leaves has a left subtree with \(i\) leaves and a right subtree with \(n - i\), for some \(i\) from 1 to \(n - 1\). The two subtrees can have any shapes independently, which gives \(T(i)\,T(n-i)\) for each \(i\), and Σ adds over all the splits. Then the \(n\) tables can be placed on the leaves in \(n!\) orders (<a href="../basics/#counting">B.6</a>). The slide writes the sum up to \(n\), but the split \(i = n\) would leave an empty subtree, so the sum stops at \(n - 1\).</p>
+<p><strong>Example.</strong> \(T(2) = T(1)T(1) = 1\). \(T(3) = T(1)T(2) + T(2)T(1) = 2\). \(T(4) \)<wbr>\({}= T(1)T(3) + T(2)T(2) + T(3)T(1) \)<wbr>\({}= 2 + 1 + 2 = 5\). With 4 tables there are \(4! \times 5 = 24 \times 5 = 120\) join trees. Only one shape is left deep, so 24 of them are left-deep trees. These numbers grow very fast. With 10 tables, \(T(10) = 4862\) and \(10! = 3{,}628{,}800\), so there are about 17.6 billion trees.</p>
+</div>
+
+<h3>Dynamic programming</h3>
+<p>Trying every tree is hopeless beyond a handful of tables. <em class="t">Dynamic programming</em> avoids it with one observation. The best way to join a set of tables, as part of a bigger plan, uses the best way to join each of its parts. So we fill a table with one entry for every subset of the relations, smallest subsets first.</p>
+<p>Each entry stores the estimated size of the join of that subset, the least cost of computing it, and the expression that achieves that cost. With \(n\) relations there are \(\binom{n}{k}\) subsets of size \(k\), so \(2^n - 1\) entries in all, far fewer than \(n!\,T(n)\).</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Find the best join order by dynamic programming</h4>
+<ol class="steps lines">
+<li>Step 1. For each single relation, size \(= T(R)\) and cost \(= 0\).</li>
+<li>Step 2. For each pair, size from the join estimate of 5.5 (a product if they share no column). Cost \(= 0\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>A pair joins two base tables. Base tables cost 0.</li>
+<li>The pair's own result counts only when it is used as an input to a bigger join, so it is added at the next level.</li>
+</ol></details></li>
+<li>Step \(k\). For each subset of size \(k\), its size comes from the many-table rule. For its cost, try every split into two smaller subsets \(A\) and \(B\), with cost \(= \text{cost}(A) + \text{cost}(B)\)<wbr>\({}+ \text{size}(A) + \text{size}(B)\), counting a size only if that part has two or more relations. Keep the cheapest split.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The parts \(A\) and \(B\) become intermediate results when this subset is joined, so their sizes are now counted.</li>
+<li>Their own costs (the intermediate results inside them) are already in the table from earlier steps.</li>
+<li>For left-deep trees only, \(B\) is always a single relation, so the size of \(B\) adds 0.</li>
+</ol></details></li>
+<li>Write the best expression for each subset in the table.</li>
+<li>At the last step (all \(n\) relations), list every split with its cost, and choose the smallest. The final size is the same for all of them and is not added.</li>
+<li>Check. The size of the full join is the same whichever split you compute it from.</li>
+</ol>
+</div>
+
+<h3>The example from L25</h3>
+<p>Four relations \(R(a, b)\), \(S(b, c)\), \(T(c, d)\), \(U(d, a)\), each with 1000 rows. They form a ring, with each one sharing a column with the next. The distinct-value counts are \(V(R, a) = 100\), \(V(R, b) = 200\), \(V(S, b) = 100\), \(V(S, c) = 500\), \(V(T, c) = 20\), \(V(T, d) = 50\), \(V(U, a) = 50\) and \(V(U, d) = 1000\).</p>
+<div class="notice"><p><strong>A typo on the slide.</strong> L25 slide 12 lists \(V(U, d) = 100\). With 100, the size of \(T \join U\) would be \(10^6/\max(50, 100) = 10{,}000\), but the slide's table says 1000, and every later number on the slide uses 1000. Its numbers need \(V(U, d) = 1000\), which is also the value in the textbook this example comes from (Garcia-Molina, Ullman and Widom). This page uses 1000.</p></div>
+<figure class="slide"><img src="{{ASSETS}}slides/L25/p12.webp" alt="Slide: dynamic programming tables for R, S, T, U, step 1 singletons, step 2 pairs, step 3 triples and the final groupings with costs" loading="lazy">
+<figcaption>L25, slide 12. The whole table on one slide. The working below rebuilds it one step at a time.</figcaption></figure>
+
+<h4>Step 1, single relations</h4>
+<table class="tbl">
+<tr><th></th><th>{R}</th><th>{S}</th><th>{T}</th><th>{U}</th></tr>
+<tr><td>Size</td><td>1000</td><td>1000</td><td>1000</td><td>1000</td></tr>
+<tr><td>Cost</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</table>
+
+<h4>Step 2, pairs</h4>
+<p>Each pair is \(10^6\) pairs of rows divided by the larger \(V\) of each shared column. Pairs with no shared column (R with T, and S with U) are products.</p>
+<table class="tbl">
+<tr><th>Pair</th><th>Shared</th><th>Size</th></tr>
+<tr><td>{R, S}</td><td>b: 200, 100</td><td>\(10^6/200 = 5000\)</td></tr>
+<tr><td>{R, T}</td><td>none</td><td>\(10^6\)</td></tr>
+<tr><td>{R, U}</td><td>a: 100, 50</td><td>\(10^6/100 = 10{,}000\)</td></tr>
+<tr><td>{S, T}</td><td>c: 500, 20</td><td>\(10^6/500 = 2000\)</td></tr>
+<tr><td>{S, U}</td><td>none</td><td>\(10^6\)</td></tr>
+<tr><td>{T, U}</td><td>d: 50, 1000</td><td>\(10^6/1000 = 1000\)</td></tr>
+</table>
+<p>All pair costs are 0.</p>
+
+<h4>Step 3, triples</h4>
+<p>Size by the many-table rule. \(10^9\) row triples, divided for each shared column by all its \(V\)s except the smallest. Cost by trying each pair inside the triple as the left part, with the third relation on the right, so the cost is the size of that pair.</p>
+<table class="tbl">
+<tr><th>Triple</th><th>Size</th><th>Splits (cost)</th><th>Best</th></tr>
+<tr><td>{R, S, T}</td><td>b: 200, c: 500, \(10^9/100{,}000 = 10{,}000\)</td><td>RS+T 5000, RT+S \(10^6\), ST+R 2000</td><td>\((S \join T) \join R\), 2000</td></tr>
+<tr><td>{R, S, U}</td><td>b: 200, a: 100, \(10^9/20{,}000 = 50{,}000\)</td><td>RS+U 5000, RU+S 10,000, SU+R \(10^6\)</td><td>\((R \join S) \join U\), 5000</td></tr>
+<tr><td>{R, T, U}</td><td>a: 100, d: 1000, \(10^9/100{,}000 = 10{,}000\)</td><td>RT+U \(10^6\), RU+T 10,000, TU+R 1000</td><td>\((T \join U) \join R\), 1000</td></tr>
+<tr><td>{S, T, U}</td><td>c: 500, d: 1000, \(10^9/500{,}000 = 2000\)</td><td>ST+U 2000, SU+T \(10^6\), TU+S 1000</td><td>\((T \join U) \join S\), 1000</td></tr>
+</table>
+
+<h4>Step 4, all four</h4>
+<p>Every split of {R, S, T, U} into two parts. A triple plus one relation costs the triple's cost plus its size. Two pairs cost both sizes.</p>
+<table class="tbl">
+<tr><th>Grouping</th><th>Cost</th></tr>
+<tr><td>\(((S \join T) \join R) \join U\)</td><td>\(2000 + 10{,}000 = 12{,}000\)</td></tr>
+<tr><td>\(((R \join S) \join U) \join T\)</td><td>\(5000 + 50{,}000 = 55{,}000\)</td></tr>
+<tr><td>\(((T \join U) \join R) \join S\)</td><td>\(1000 + 10{,}000 = 11{,}000\)</td></tr>
+<tr><td>\(((T \join U) \join S) \join R\)</td><td>\(1000 + 2000 = 3000\)</td></tr>
+<tr><td>\((T \join U) \join (R \join S)\)</td><td>\(1000 + 5000 = 6000\)</td></tr>
+<tr><td>\((R \join T) \join (S \join U)\)</td><td>\(10^6 + 10^6 = 2{,}000{,}000\)</td></tr>
+<tr><td>\((S \join T) \join (R \join U)\)</td><td>\(2000 + 10{,}000 = 12{,}000\)</td></tr>
+</table>
+<p>The best plan is \(((T \join U) \join S) \join R\) with cost 3000. The final result has \(10^{12}/(100 \times 200 \times 500 \times 1000) \)<wbr>\({}= 10^{12}/10^{10} \)<wbr>\({}= 100\) rows whichever plan is used. Notice that the worst plan, which starts with two products, is more than 600 times as costly as the best.</p>
+
+<h3>Cutting the search shorter</h3>
+<ul>
+<li><strong>Branch and bound.</strong> Keep the cost \(C\) of the best complete plan found so far. Any partial plan that already costs more than \(C\) is dropped without being extended. A cheaper complete plan replaces the current one. The search can stop whenever further improvement is not worth the time.</li>
+<li><strong>Plain dynamic programming</strong> keeps only the cheapest plan for each subset.</li>
+<li><strong>Selinger style</strong> (named after Pat Selinger, who built the System R optimiser at IBM) also keeps more expensive plans whose output has an <em class="t">interesting order</em>. That means it is sorted on a column that a later operator can use, such as a later join column, a GROUP BY column or an ORDER BY column. A slightly dearer subplan whose output is sorted may make a later sort-merge join or grouping free, and so win overall.</li>
+</ul>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Counting the size of the final result, or of the base tables, in the cost. Both are the same in every plan, and the slides leave them out. Another slip is adding the size of a single relation when it is joined in. A single relation is a base table, so it adds 0.</p></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Shapes \(T(n) = \sum_{i=1}^{n-1} T(i)T(n-i)\), trees \(n!\,T(n)\). For 4 relations, 5 shapes and 120 trees.</li>
+<li>DP keeps, for every subset, its size, least cost and best expression, smallest subsets first.</li>
+<li>Cost of joining parts \(A\) and \(B\) = their costs plus their sizes, where single relations have size cost 0.</li>
+<li>In the L25 example the best order is \(((T \join U) \join S) \join R\) at 3000, using \(V(U, d) = 1000\).</li>
+<li>Selinger also keeps plans with interesting (useful) sort orders.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Three relations \(A(x, y)\), \(B(y, z)\), \(C(z, w)\) with \(T(A) = 2000\), \(T(B) = 500\), \(T(C) = 4000\), \(V(A, y) = 100\), \(V(B, y) = 50\), \(V(B, z) = 250\), \(V(C, z) = 400\). Find the best join order with the course's cost.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Pair sizes \(T T / \max(V, V)\), cost of the triple = size of the pair joined first.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#join-order">5.7</a>, box "Find the best join order by dynamic programming", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Step 1. Sizes 2000, 500, 4000, costs 0.</li>
+<li>{A, B} share y. \(\frac{2000 \times 500}{\max(100, 50)} \)<wbr>\({}= \frac{1{,}000{,}000}{100} = 10{,}000\).</li>
+<li>{B, C} share z. \(\frac{500 \times 4000}{\max(250, 400)} \)<wbr>\({}= \frac{2{,}000{,}000}{400} = 5000\).</li>
+<li>{A, C} share nothing. \(2000 \times 4000 = 8{,}000{,}000\).</li>
+<li>The triple. \((A \join B) \join C\) costs 10,000. \((B \join C) \join A\) costs 5000. \((A \times C) \join B\) costs 8,000,000.</li>
+<li>Best order \((B \join C) \join A\), cost 5000.</li>
+<li>Check the final size both ways. \(\frac{10{,}000 \times 4000}{\max(250, 400)} = 100{,}000\), using \(V(z) = 250\) carried from B. \(\frac{5000 \times 2000}{\max(50, 100)} = 100{,}000\), using \(V(y) = 50\) carried from B. They agree.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>How many join trees are there for 5 relations, and how many of them are left deep?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(T(n) = \sum_{i=1}^{n-1} T(i)\,T(n-i)\), trees \(= n!\,T(n)\), left-deep trees \(= n!\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#join-order">5.7</a>, Reading the formula for the number of join trees.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(T(1) = 1\), \(T(2) = 1\), \(T(3) = 2\), \(T(4) = 5\), from the example.</li>
+<li>\(T(5) \)<wbr>\({}= T(1)T(4) + T(2)T(3)\)<wbr>\({}+ T(3)T(2) + T(4)T(1)\)<wbr>\({}= 5 + 2 + 2 + 5 = 14\).</li>
+<li>Trees \(= 5! \times 14 = 120 \times 14 = 1680\).</li>
+<li>Left-deep trees have one shape, so there are \(5! = 120\) of them.</li>
+<li>Check. 1, 1, 2, 5, 14 are the Catalan numbers, the standard count of binary tree shapes.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="physical"><span class="num">5.8</span>Physical plans and pipelining</h2>
+<p class="slides">Lecture L25, slides 14 to 17</p>
+<p class="oneline">A physical plan names the algorithm for each operator and says which results are stored.</p>
+<p>Turning a logical plan into a physical one means choosing, for each node, how it will run.</p>
+<ul>
+<li>An algorithm for each operator, for example a hash join or a sort-merge join.</li>
+<li>An access method for each table, a full scan or an index.</li>
+<li>For each intermediate result, whether it is <em class="t">materialised</em> or <em class="t">pipelined</em>.</li>
+</ul>
+<p>Each node of a physical plan maps to a function call in the code the DBMS runs.</p>
+<h3>The physical operators</h3>
+<table class="tbl">
+<thead><tr><th>Operator</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>TableScan(R)</td><td>Reads every block of R</td></tr>
+<tr><td>SortScan(R, L)</td><td>Reads R and returns it sorted on the column list L</td></tr>
+<tr><td>IndexScan(R, C)</td><td>Uses an index to return the rows of R meeting condition C</td></tr>
+<tr><td>IndexScan(R, A)</td><td>Reads all of R through an index on column A, so the rows come out in A order</td></tr>
+<tr><td>NestedLoopJoin(R, S, L)</td><td>For each row (or block) of R, scans S (<a href="../execution/#joins">3.6</a>)</td></tr>
+<tr><td>HashJoin(R, S, L, H)</td><td>Hashes both inputs on the join columns with hash function H (<a href="../execution/#hash-join">3.7</a>)</td></tr>
+<tr><td>IndexJoin(R, S, L, I)</td><td>For each row of R, looks up matches in S through index I</td></tr>
+<tr><td>SortMergeJoin(R, S, L)</td><td>Sorts both inputs on the join columns and merges them</td></tr>
+</tbody>
+</table>
+<p>The leaves of a physical plan are scans, and their output feeds projections, joins, sorts or grouping above.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L25/p17.webp" alt="Slide: two physical plans for (R join S) join U, one with two two-pass hash joins using 101 buffers, the other with a nested loop join then a sort merge join" loading="lazy">
+<figcaption>L25, slide 17. Two physical plans for the same logical plan. The double bar on an edge marks a result that is materialised. "101 buffers" is the memory each operator is given.</figcaption></figure>
+
+<h3>Pipelining and materialisation</h3>
+<ul>
+<li><strong>Materialisation.</strong> Each operator runs to completion and writes its whole result. The next operator reads it back. This costs a write and a read of every intermediate block, but it is simple and the result can be reused.</li>
+<li><strong>Pipelining.</strong> Several operators run interleaved. Each row produced by one operator is passed straight to the next, so the intermediate result is never stored. This saves the disk traffic but needs memory for all the operators running at once.</li>
+</ul>
+<p>The choice depends on the sizes of the intermediate results and on what the next operator needs. A selection above a scan is always pipelined, since it looks at one row at a time. The build side of a hash join must be complete before probing starts, and a sort must see all its input before producing the first row, so those break the pipeline.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Physical plan = logical plan plus an algorithm and access path at every node, plus materialise or pipeline on every edge.</li>
+<li>Pipelining avoids writing intermediate results. Sorting and building a hash table stop a pipeline.</li>
+<li>The build relation is the one held in memory, the probe relation is looked up for each build row.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>In the plan \(\pi_L(\sigma_c(R) \join S)\), run with a hash join that builds on \(\sigma_c(R)\), which edges can be pipelined and which must be materialised (or at least fully read) before the next operator can produce output?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A pipeline breaks wherever an operator needs all of an input before it can output a row.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#physical">5.8</a>, "Pipelining and materialisation", and the build and probe roles in <a href="#join-order">5.7</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Scan of \(R\) into σ. Pipelined. σ looks at one row at a time.</li>
+<li>σ into the hash join (build side). The rows flow straight into the in-memory hash table, but the join cannot output anything until the whole build side has been read. So the build side is a pipeline breaker, even though it is not written to disk.</li>
+<li>Scan of \(S\) into the join (probe side). Pipelined. Each \(S\) row is probed as it arrives and its matches are output at once.</li>
+<li>Join into π. Pipelined. π handles one row at a time.</li>
+<li>Check. The only operator that must see a whole input first is the hash join's build, which matches the rule that building a hash table stops a pipeline.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>The 2026 assignment and the exam</span></div>
+
+<section>
+<h2 id="qp-assignment"><span class="num">5.9</span>The query processing assignment, solved</h2>
+<p class="slides">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
+<p class="oneline">Four-hop cheapest paths in a graph stored as a table, planned first by heuristics and then by cost.</p>
+<p>This was the one assignment on L23 to L25. It uses everything on this page, so it is the best model of what a long question on query processing looks like. Here is the task in short.</p>
+<div class="card ex"><span class="tag">The task</span>
+<p>A graph has \(n = 101\) nodes \(v_1, \dots, v_{101}\), and every edge from \(v_i\) to \(v_j\) has a positive cost \(d_{ij}\). The table BP(VFrom, VTo, Cost) stores one row \((v_i, v_j, d_{ij})\) per edge. 10% of the costs are less than a constant \(c\). For each node \(i\), the cheap edges leaving it (10% of its edges) go to randomly chosen nodes \(j \ne i\).</p>
+<p>Find, for every pair of nodes, the least total cost of a path with exactly four edges where every edge costs less than \(c\). Nodes may repeat on a path. There are no indexes, no hashing and the table is not sorted. Give (1) the SQL query with a justification, (2) the optimal heuristic query plan, (3) the cost-based optimal join order using \(T(\text{BP})\), \(V(\text{BP}, \text{VFrom})\), \(V(\text{BP}, \text{VTo})\) and selectivities, and (4) the final plan and its cost in tuples processed.</p>
+</div>
+<div class="notice"><p><strong>How the statement is read here.</strong> The assignment calls the graph "a complete bipartite graph with 101 nodes", but also says the cheap edges from node \(i\) go to nodes \(j\) with \(1 \le j \ne i \le n\). 101 nodes cannot split into two equal sides, and the second sentence describes an edge from every node to every other node. So this page takes a directed edge for every ordered pair \(i \ne j\). If your reading differs, the method is the same and only the numbers change, so state your reading at the top of the answer.</p></div>
+
+<h3>The statistics first</h3>
+<ol class="steps">
+<li>Edges. Each of the 101 nodes has an edge to each of the other 100. \(T(\text{BP}) = 101 \times 100 = 10{,}100\).</li>
+<li>Distinct values. Every node is a start and an end, so \(V(\text{BP}, \text{VFrom}) = V(\text{BP}, \text{VTo}) = 101\).</li>
+<li>Selectivity of Cost &lt; \(c\). The task says 10%, so use sf \(= 1/10\) here, not the default 1/3 of <a href="#estimation">5.5</a>. Given information always beats a default.</li>
+<li>Call the cheap edges \(E = \sigma_{\text{Cost} \lt  c}(\text{BP})\). \(T(E) = 10{,}100/10 = 1010\). Each node has exactly 10 cheap edges leaving it.</li>
+<li>\(V(E, \text{VFrom}) = 101\) because every node keeps 10 cheap out-edges. \(V(E, \text{VTo})\) is taken as 101, since 1010 random targets over 101 nodes miss almost none of them.</li>
+</ol>
+
+<div class="pyq" id="pyq-qp-1">
+<details class="q"><summary><span class="qt pyq">Assignment, 2026</span><span>Part 1. Give the SQL query for the least-cost four-hop paths between all pairs of nodes, with every hop cheaper than \(c\), and justify that it is right.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A self-join of BP four times, a chain of join conditions, a cost condition on every copy, and GROUP BY with MIN.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb">SQL from <a href="../storage/#sql">1.3</a>. Self-joins and grouping in relational algebra from <a href="../basics/#algebra">B.5</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>A four-edge path uses four rows of BP. Give the table four names, e1 to e4, one per hop.
+<p><code>SELECT e1.VFrom AS Src, e4.VTo AS Dst,<br>&nbsp;&nbsp;MIN(e1.Cost + e2.Cost + e3.Cost + e4.Cost) AS Total<br>FROM BP e1, BP e2, BP e3, BP e4<br>WHERE e1.VTo = e2.VFrom AND e2.VTo = e3.VFrom AND e3.VTo = e4.VFrom<br>&nbsp;&nbsp;AND e1.Cost &lt; c AND e2.Cost &lt; c AND e3.Cost &lt; c AND e4.Cost &lt; c<br>GROUP BY e1.VFrom, e4.VTo;</code></p></li>
+<li>The three equalities make the hops connect. Hop 2 starts where hop 1 ends, and so on, so each row of the join is a walk \(v_{\text{e1.VFrom}} \to \dots \to v_{\text{e4.VTo}}\) of exactly four edges.</li>
+<li>The four cost conditions make every hop cheaper than \(c\), as required. Putting the condition on each copy separately is essential. A condition on the total would allow one expensive hop.</li>
+<li>Nothing forbids e1.VFrom = e3.VFrom or any other repeat, so walks that revisit nodes are included, as the task allows.</li>
+<li>GROUP BY the start and end node makes one group per pair of nodes, and MIN of the summed cost picks the cheapest four-hop walk in each group. Pairs with no such walk do not appear, which is correct because they have no answer.</li>
+<li>If the path itself is wanted as well, join this result back to the four-way join on Src, Dst and Total, and select e1.VTo, e2.VTo and e3.VTo as the middle nodes.</li>
+<li>Check on a tiny graph. Nodes 1, 2, 3 with cheap edges 1→2, 2→3, 3→1 and 2→1. Walks of four edges from 1 are 1→2→3→1→2 and 1→2→1→2→3 and 1→2→1→2→1. The query groups them under (1, 2), (1, 3) and (1, 1), and takes the minimum in each group, which is exactly the definition.</li>
+</ol></div></div>
+<div class="sol"><div class="sl">Marks</div><div class="sb">The assignment asked for the query and a justification. The rubric was not shared. The justification steps 2 to 5 above are the points a marker would look for, one per clause of the query.</div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-qp-2">
+<details class="q"><summary><span class="qt pyq">Assignment, 2026</span><span>Part 2. Generate the optimal heuristic query plan.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Canonical tree \(\gamma(\sigma(\times))\), then the heuristic steps.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#heuristic">5.2</a>, box "Heuristic optimisation of a query", lines 1 to 7. The rules used are in <a href="#rules">5.3</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Canonical tree. Write \(B_1, \dots, B_4\) for the four copies of BP. \[\gamma_{G}\big(\sigma_{C}(B_1 \times B_2 \times B_3 \times B_4)\big)\] Here γ is the grouping operator. Its subscript \(G\) stands for "group on \(B_1\).VFrom and \(B_4\).VTo and take the MIN of the four costs added". \(C\) stands for the 7 conditions, 3 equalities and 4 cost tests.</li>
+<li>Split the selection into 7 separate selections.</li>
+<li>Push each cost test onto its own copy, \(E_i = \sigma_{\text{Cost} \lt  c}(B_i)\). These are single-table conditions.</li>
+<li>Push each equality down to the lowest product holding both of its tables. \(B_1.\text{VTo} = B_2.\text{VFrom}\) goes above \(B_1 \times B_2\), and so on.</li>
+<li>Order the leaves along the chain, \(E_1, E_2, E_3, E_4\), so that every product has a join condition. An order such as \(E_1 \times E_3\) first would build a 1,020,100-row product with no condition.</li>
+<li>Turn each product plus its equality into a join. \[((E_1 \join_{E_1.\text{VTo}=E_2.\text{VFrom}} E_2) \join E_3) \join E_4\]</li>
+<li>Push projections down. Each \(E_i\) needs only VFrom, VTo and Cost, which is all of BP, so nothing is dropped at the leaves. After a join, the middle node is no longer needed and the two costs can be added, so keep \(\pi_{E_1.\text{VFrom},\ E_2.\text{VTo},\ E_1.\text{Cost} + E_2.\text{Cost}}\). This keeps every intermediate row at three columns.</li>
+<li>Final heuristic plan. \[\gamma_{G}\big(((E_1 \join E_2) \join E_3) \join E_4\big)\] where \(E_i = \sigma_{\text{Cost}\lt c}(\text{BP})\), with the joins on VTo = VFrom and the cost-summing projection after each join. It is left deep, which is what the heuristics produce when they follow the chain.</li>
+<li>Check. All 7 conditions appear once, no product remains, and every operator still has the columns it uses.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-qp-3">
+<details class="q"><summary><span class="qt pyq">Assignment, 2026</span><span>Part 3. Find the cost-based optimal join order, using \(T(\text{BP})\), \(V(\text{BP}, \text{VFrom})\), \(V(\text{BP}, \text{VTo})\) and the selectivities.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(T(R \join S) \)<wbr>\({}= T(R)T(S)/\max(V(R,Y), V(S,Y))\), and dynamic programming with cost = sum of intermediate sizes.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#estimation">5.5</a> for the sizes, <a href="#join-order">5.7</a>, box "Find the best join order by dynamic programming", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The inputs are \(E_1\) to \(E_4\), each with 1010 rows and \(V = 101\) on both node columns (from the statistics above). The four selections appear in every plan, so treat the \(E_i\) as the base inputs with cost 0. They would add \(4 \times 1010 = 4040\) to every plan equally.</li>
+<li>Step 2, adjacent pairs {1,2}, {2,3}, {3,4}. \(\frac{1010 \times 1010}{\max(101, 101)} \)<wbr>\({}= \frac{1{,}020{,}100}{101} \)<wbr>\({}= 10{,}100\) each.</li>
+<li>Step 2, non-adjacent pairs {1,3}, {1,4}, {2,4}. No shared column, so a product, \(1010 \times 1010 = 1{,}020{,}100\) each.</li>
+<li>Step 3, chain triples {1,2,3} and {2,3,4}. Size \(\frac{10{,}100 \times 1010}{101} = 101{,}000\). Best split is an adjacent pair plus the end relation, cost 10,100.</li>
+<li>Step 3, broken triples {1,2,4} and {1,3,4}. Size \(10{,}100 \times 1010 = 10{,}201{,}000\) (a join times a product). Best cost 10,100 (join the adjacent pair first, then the product).</li>
+<li>Step 4, every split of {1,2,3,4}, with cost = costs of the parts + sizes of the parts that have two or more relations.
+<table class="tbl">
+<tr><th>Split</th><th>Cost</th></tr>
+<tr><td>{1,2,3} + {4}</td><td>\(10{,}100 + 101{,}000 = 111{,}100\)</td></tr>
+<tr><td>{2,3,4} + {1}</td><td>\(10{,}100 + 101{,}000 = 111{,}100\)</td></tr>
+<tr><td>{1,2,4} + {3}</td><td>\(10{,}100 + 10{,}201{,}000 = 10{,}211{,}100\)</td></tr>
+<tr><td>{1,3,4} + {2}</td><td>\(10{,}100 + 10{,}201{,}000 = 10{,}211{,}100\)</td></tr>
+<tr><td>{1,2} + {3,4}</td><td>\(10{,}100 + 10{,}100 = 20{,}200\)</td></tr>
+<tr><td>{1,4} + {2,3}</td><td>\(1{,}020{,}100 + 10{,}100 = 1{,}030{,}200\)</td></tr>
+<tr><td>{1,3} + {2,4}</td><td>\(1{,}020{,}100 + 1{,}020{,}100 = 2{,}040{,}200\)</td></tr>
+</table></li>
+<li>The best order is the bushy plan \((E_1 \join E_2) \join (E_3 \join E_4)\), cost 20,200. The heuristic left-deep plan of Part 2 costs 111,100, about 5.5 times as much.</li>
+<li>Why bushy wins. In a left-deep plan the 101,000-row three-hop result is an intermediate result. In the bushy plan the largest intermediate results are the two 10,100-row two-hop results, and the big four-hop result is the final one, which every plan pays for.</li>
+<li>Final size. \(\frac{10{,}100 \times 10{,}100}{101} = 1{,}010{,}000\) four-hop walks.</li>
+<li>Check by the all-at-once rule. \(\frac{1010^4}{101^3} \)<wbr>\({}= \frac{(10 \times 101)^4}{101^3} \)<wbr>\({}= 10^4 \times 101 \)<wbr>\({}= 1{,}010{,}000\). Also, each node has 10 cheap out-edges, so it starts \(10^4\) four-hop walks, and \(101 \times 10^4 = 1{,}010{,}000\). All three agree.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-qp-4">
+<details class="q"><summary><span class="qt pyq">Assignment, 2026</span><span>Part 4. Give the final plan that will be executed and the cost to execute it, in the number of tuples processed.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">The bushy order from Part 3, with physical operators, and the sizes from 5.5. Grouping estimate \(\min(T/2, \prod V)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#physical">5.8</a> for physical operators and pipelining, <a href="../execution/#hash-join">3.7</a> for hash joins, <a href="#estimation">5.5</a> for the γ estimate.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Notice that \(E_1 \join E_2\) and \(E_3 \join E_4\) are the same relation, the cheap two-hop walks. Call it \(P\). Compute it once and use it twice. That halves the join work of Part 3.</li>
+<li>Operator 1. TableScan(BP) with the selection Cost &lt; \(c\) applied as rows stream past. Reads 10,100 tuples, outputs \(E\) with 1010 tuples. There are no indexes, so a scan is the only access path.</li>
+<li>Operator 2. HashJoin(\(E\), \(E\)) on \(E.\text{VTo} = E'.\text{VFrom}\), one pass, since 1010 rows fit in memory. Build on one copy, probe with the other. Reads \(1010 + 1010 = 2020\) tuples. Output \(P(\text{Src}, \text{Mid}, \text{Cost2})\) with Cost2 the sum of the two costs, 10,100 tuples. Materialise \(P\), because it is read twice.</li>
+<li>Operator 3. HashJoin(\(P\), \(P\)) on the first copy's Mid equal to the second copy's Src, so that the two two-hop walks meet at the middle node. Reads \(10{,}100 + 10{,}100 = 20{,}200\) tuples. Outputs 1,010,000 four-hop walks, pipelined straight into operator 4, so they are never stored.</li>
+<li>Operator 4. Hash grouping on (Src, Dst) with MIN of the total cost. Reads 1,010,000 tuples. Outputs \(\min(1{,}010{,}000/2,\ 101 \times 101) \)<wbr>\({}= 10{,}201\) groups. Every ordered pair of nodes, including a node with itself, is reached by some four-hop walk with high probability, so this is also close to the truth.</li>
+<li>Cost by the course rule (intermediate results only). \(T(E) + T(P) \)<wbr>\({}= 1010 + 10{,}100 \)<wbr>\({}= 11{,}110\) tuples. Without sharing \(P\) it would be \(4 \times 1010 + 2 \times 10{,}100 = 24{,}240\), which is the 20,200 of Part 3 plus the 4040 for the selections.</li>
+<li>Cost as tuples processed (read by each operator). \(10{,}100 + 2020 + 20{,}200\)<wbr>\({}+ 1{,}010{,}000 \)<wbr>\({}= 1{,}042{,}320\) tuples.
+<table class="tbl">
+<tr><th>Operator</th><th>Tuples in</th><th>Tuples out</th></tr>
+<tr><td>1 Scan and select</td><td>10,100</td><td>1010</td></tr>
+<tr><td>2 Hash join \(E \join E\)</td><td>2020</td><td>10,100 (stored)</td></tr>
+<tr><td>3 Hash join \(P \join P\)</td><td>20,200</td><td>1,010,000 (pipelined)</td></tr>
+<tr><td>4 Group and MIN</td><td>1,010,000</td><td>10,201</td></tr>
+<tr><td>Total</td><td>1,042,320</td><td></td></tr>
+</table></li>
+<li>Check. 1,010,000 of the 1,042,320 tuples are the four-hop walks fed into the grouping. Any plan that joins all four copies must produce all of them, so no join order can do much better than about a million tuples.</li>
+</ol></div></div>
+<div class="card goal"><span class="tag">Going further (not asked)</span>
+<p>The million walks can be avoided by grouping early. The cheapest four-hop walk from \(s\) to \(t\) is the cheapest, over all middle nodes \(m\), of (cheapest two-hop walk \(s \to m\)) plus (cheapest two-hop walk \(m \to t\)). So replace \(P\) by \(P'\), which groups \(P\) on (Src, Mid) and keeps the MIN of Cost2. By the γ estimate, \(T(P') \)<wbr>\({}= \min(10{,}100/2,\ 101 \times 101) \)<wbr>\({}= 5050\). Then \(P' \join P'\) has \(\frac{5050 \times 5050}{101} \)<wbr>\({}= 252{,}500\) rows, a quarter of a million instead of a million. This moves a grouping below a join, which is not one of the rules on the slides, so say why it is valid if you use it.</p>
+</div>
+</div></details>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Given selectivities (here 10%) replace the default 1/3.</li>
+<li>A chain of joins should never contain a product. Order the leaves along the chain.</li>
+<li>A bushy plan can beat every left-deep plan, as here (20,200 against 111,100).</li>
+<li>If two subtrees compute the same thing, compute it once and reuse it.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">5.10</span>In the exam hall</h2>
+<p class="oneline">Match the question to a section, write the setup first, and check every number against a simple bound.</p>
+<h3>Which section answers which question</h3>
+<table class="tbl">
+<thead><tr><th>The question says</th><th>Go to</th></tr></thead>
+<tbody>
+<tr><td>"Draw the query tree", "optimise this query", "push selections down"</td><td><a href="#heuristic">5.2</a>, the seven-line box</td></tr>
+<tr><td>"Is this equivalence valid?"</td><td><a href="#rules">5.3</a>, the rule table, or a two-row counterexample</td></tr>
+<tr><td>"Bag", "multiset", "duplicates"</td><td><a href="#bags">5.4</a>, count copies of one row</td></tr>
+<tr><td>"Estimate the number of tuples" or "T(...)"</td><td><a href="#estimation">5.5</a></td></tr>
+<tr><td>"Which plan is cheaper?"</td><td><a href="#cost-based">5.6</a>, add the intermediate sizes</td></tr>
+<tr><td>"Best join order", "dynamic programming", "left deep or bushy"</td><td><a href="#join-order">5.7</a></td></tr>
+<tr><td>"Physical plan", "pipelined", "materialised"</td><td><a href="#physical">5.8</a></td></tr>
+<tr><td>A graph or path stored as a table</td><td><a href="#qp-assignment">5.9</a></td></tr>
+</tbody>
+</table>
+<h3>What to write first</h3>
+<ol>
+<li>A small table of every \(T\) and \(V\) given, with the shared columns marked. Half the marks in an estimation question come from using the right \(V\).</li>
+<li>Any assumption you make (for example 1/3 for an inequality, or how you read an ambiguous statement). A stated assumption with consistent working is defensible. A silent one is just a wrong number.</li>
+<li>The cost rule you are using, "sum of intermediate result sizes, base tables and final result not counted", unless the question defines another.</li>
+</ol>
+<h3>Quick checks on an answer</h3>
+<ul>
+<li>A selection is never bigger than its input. A join is never bigger than the product \(T(R)T(S)\).</li>
+<li>A key and foreign key join has exactly as many rows as the foreign-key side.</li>
+<li>δ and γ give at most \(T/2\) and at most the product of the \(V\)s.</li>
+<li>The size of a multi-way join must be the same for every order. Compute it two ways.</li>
+<li>In a DP table, there is one entry per non-empty subset, \(2^n - 1\) in all, and pairs always cost 0.</li>
+<li>A plan whose cost includes a product of two unrelated tables is almost never the best. If your best plan has one, look again.</li>
+</ul>
+</section>

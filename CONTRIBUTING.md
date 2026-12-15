@@ -9,7 +9,7 @@ Thanks for helping. Most contributions are small fixes, and those are the most u
 ## Fixing something yourself
 
 1. Fork the repo and create a branch.
-2. Edit the HTML in the course folder. Guides are plain HTML, so there is nothing to build, except for DPCN, QMD and SMAI (see below).
+2. Edit the HTML in the course folder. Guides are plain HTML, so there is nothing to build, except for DPCN, QMD, SMAI and DS (see below).
 3. Serve the repo root with `python -m http.server` and check the page in a browser, including at phone width.
 4. Open a pull request that says what changed and why.
 
@@ -31,6 +31,17 @@ The page `qmd/index.html` is generated. Edit the parts in `qmd/src/`, then run:
 
 ```sh
 cd qmd
+npm install
+node build.mjs
+node check.mjs   # layout check at phone and desktop widths
+```
+
+### DS
+
+The pages in `ds/2026/` are generated. Edit `ds/src/2026/`, then run:
+
+```sh
+cd ds
 npm install
 node build.mjs
 node check.mjs   # layout check at phone and desktop widths

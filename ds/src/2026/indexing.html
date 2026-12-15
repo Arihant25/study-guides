@@ -1,0 +1,846 @@
+<!--desc: Hashing and indexes for Data Systems from zero, lectures L07 to L10 and L16 of the 2026 course: extendible, dynamic and linear hashing traced step by step, primary, clustering and secondary indexes with the class-notes block-access example, external sorting, B-trees and B+-trees with their order and height, and bitmap indexes.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 2</div>
+  <h1>Hashing and indexes</h1>
+  <p class="lead">Lectures L07 to L10 and L16 of the 2026 course, with the worked block-access calculations from the handwritten class notes. This page is about one question. How few disk blocks can we read to find the rows we want? Budget about 9 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Page 1 showed that a heap file needs about half the file to find one row, and a sorted file needs a binary search. This page adds the structures that do better. Hashing jumps straight to a bucket. An index is a small sorted file of (value, pointer) pairs that is searched instead of the data. A B+-tree is an index arranged as a short, wide tree.</p>
+<p>Most of what the course can ask from this material is computation. How many block accesses does a lookup take with each kind of index? What is the order of a B+-tree node, and how many levels does the tree need? Where does each key go when it is inserted into an extendible or linear hash file? Those are the parts this page works through in full.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>2.1 to 2.3 Extendible, dynamic and linear hashing</td><td>L07</td><td>2 h</td></tr>
+<tr><td>2.4 Kinds of index</td><td>L08</td><td>45 min</td></tr>
+<tr><td>2.5 Block accesses with each index (the class-notes example)</td><td>Class notes, pages 13 to 30</td><td>2 h</td></tr>
+<tr><td>2.6 External sorting</td><td>L09</td><td>45 min</td></tr>
+<tr><td>2.7 to 2.9 Multi-level indexes, B-trees and B+-trees</td><td>L10, class notes pages 31 to 40</td><td>2 h</td></tr>
+<tr><td>2.10 Bitmap indexes</td><td>L16</td><td>30 min</td></tr>
+<tr><td>2.11 In the exam hall</td><td></td><td>15 min</td></tr>
+</table>
+<p>The times add up to about 9 hours. If you are short of time, do 2.5 and 2.9 first. They are the calculations the instructor worked on the board, so they are the most likely to come back in an exam.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L07 (hashing), L08 (indexes), L09 (sorting), L10 (trees) and L16 (bitmaps), and the handwritten notes the instructor wrote in class up to 3 February 2026. There are no past exam papers for this course in the material, so the exam format is not known. Questions marked "L07 slide" or "Class notes" are worked examples from the course. Questions marked "Practice" were written for this guide in the same style, and their numbers were checked by hand.</p>
+<p><strong>Where the sources slip.</strong> The board notes make three small arithmetic slips (a blocking factor of 50 instead of 51, a B-tree order of 33 instead of 34, and 51 leaf entries instead of 50). The final answers do not change, and each slip is pointed out where it happens. The linear hashing pictures on L07 slide 11 also drift from the rule on the slide before it. Section 2.3 follows the rule.</p></div>
+<p>You need <a href="../basics/#logs">logarithms and ceilings</a>, <a href="../basics/#units">bytes and blocks</a> and <a href="../basics/#binary">binary numbers and mod</a> from the basics page, and the <a href="../storage/#file-costs">blocking factor and file costs</a> from Page 1.</p>
+</section>
+
+<div class="part">Part 1<span>L07 · Dynamic, extendable and linear hashing</span></div>
+
+<section>
+<h2 id="extendible"><span class="num">2.1</span>Extendible hashing</h2>
+<p class="slides">Lecture L07, slides 2, 3 and 6</p>
+<p class="oneline">Address buckets by the first few bits of the key, and double a small directory when a bucket runs out of room.</p>
+<p>Page 1 ended with a <a href="../storage/#hash-files">static hash file</a>. It has a fixed number of buckets \(M\), and a row with key \(K\) goes to bucket \(h(K)\). When the table grows, buckets overflow and chains of overflow blocks build up. When it shrinks, most buckets sit empty. Changing \(M\) means rehashing every row. The slides put it plainly. The address space is fixed.</p>
+<p>Extendible hashing fixes this. It writes each key as a binary number and uses only the first \(d\) bits to pick a bucket. When a bucket fills up, it starts using one more bit, which splits that bucket into two. Only that one bucket's rows move.</p>
+
+<h3>The parts</h3>
+<ul>
+<li>The <em class="t">directory</em> is a small array of \(2^d\) bucket pointers. Entry number \(b\), written as a \(d\)-bit binary string, points to the bucket for keys whose first \(d\) bits are \(b\).</li>
+<li>The <em class="t">global depth</em> \(d\) is how many bits the directory uses. A directory of global depth 3 has \(2^3 = 8\) entries, 000 to 111.</li>
+<li>Each bucket has a <em class="t">local depth</em> \(d'\), the number of bits its own rows actually agree on. Always \(d' \le d\). If \(d' \lt d\), then \(2^{d-d'}\) directory entries share that bucket.</li>
+<li>A bucket holds a fixed number of rows, for example one disk block's worth.</li>
+</ul>
+<p>The name comes from the directory, which extends (doubles) as the file grows. The slides spell it "extendable" in one place and "extendible" in another. Both mean the same thing.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L07/p06.webp" alt="Slide: keys 8 to 15 in binary and four stages A to D of an extendible hash directory growing from 2 to 8 entries" loading="lazy">
+<figcaption>L07, slide 6. Keys 8, 9, 10, 15, 14, 13, 12, 11 inserted in that order, two rows per bucket. The small numbers 1 to 5 mark the steps. The directory doubles three times in all, and the slide leaves out the empty bucket shared by the entries that start with 0.</figcaption></figure>
+
+<h3>The two insert rules</h3>
+<p>To insert key \(K\), read its first \(d\) bits, follow that directory entry and put the row in the bucket. If the bucket is full, there are two cases.</p>
+<ol>
+<li><strong>Local depth less than global depth</strong> (\(d' \lt d\)). Several directory entries point at this bucket, so it can be split without touching the directory size. Make a second bucket, give both local depth \(d'+1\), and move each row to the one that matches its first \(d'+1\) bits. Repoint half of the directory entries to the new bucket.</li>
+<li><strong>Local depth equal to global depth</strong> (\(d' = d\)). Only one entry points here, so there is no spare entry for a new bucket. First double the directory (\(d\) becomes \(d+1\)). Each old entry \(b\) becomes two entries, \(b0\) and \(b1\), both pointing where \(b\) pointed. Now \(d' \lt d\), so apply rule 1.</li>
+</ol>
+<p>After a split, try the insert again. If every row still lands on the same side, the bucket is still too full and the process repeats. That is what happens with the keys on the slide, because 8, 9 and 10 all start with the bits 10.</p>
+<div class="card goal"><span class="tag">Reading the rules</span>
+<p>A directory entry is cheap (one pointer), and a bucket is expensive (a disk block). Doubling the directory only copies pointers. No rows move during a doubling. Rows move only when one bucket splits, and only the rows of that bucket.</p>
+<p>A lookup costs one directory read (often already in memory, because the directory is small) and one bucket read. There are no overflow chains to walk as long as no more than a bucket's worth of rows share the same bits.</p>
+</div>
+
+<h3>The slide example, step by step</h3>
+<p>Keys arrive in the order 8, 9, 10, 15, 14, 13, 12, 11. Each bucket holds 2 rows. The keys as 4-bit binary are</p>
+<table class="tbl">
+<tr><th>Key</th><td>8</td><td>9</td><td>10</td><td>15</td><td>14</td><td>13</td><td>12</td><td>11</td></tr>
+<tr><th>Binary</th><td>1000</td><td>1001</td><td>1010</td><td>1111</td><td>1110</td><td>1101</td><td>1100</td><td>1011</td></tr>
+</table>
+<p>The slide's note says the directory doubles three times, so start with global depth 0. That is a directory of \(2^0 = 1\) entry pointing at one bucket of local depth 0, which takes every key.</p>
+<ol class="steps">
+<li><strong>Insert 8 and 9.</strong> The single bucket now holds [8, 9]. It is full.</li>
+<li><strong>Insert 10.</strong> The bucket is full and \(d' = d = 0\), so rule 2 applies. Double the directory to \(d = 1\) (entries 0 and 1). Split the bucket into bucket "0" and bucket "1", both local depth 1. The first bits of 8, 9 and 10 are all 1, so all three want bucket "1". It can hold only 2.</li>
+<li>Bucket "1" is still overflowing, and \(d' = d = 1\). Double again to \(d = 2\) (entries 00, 01, 10, 11). Entries 00 and 01 both point to bucket "0" (local depth 1). Split bucket "1" into "10" and "11" (local depth 2). The first two bits of 8, 9 and 10 are all 10, so all three want bucket "10". Still overflowing.</li>
+<li>\(d' = d = 2\) for bucket "10", so double a third time to \(d = 3\). Split "10" into "100" and "101" (local depth 3). Now 8 = 100·0 and 9 = 100·1 go to "100", and 10 = 101·0 goes to "101". It fits.</li>
+<li><strong>Insert 15</strong> (1111). Entries 110 and 111 both point to bucket "11" (local depth 2), which is empty. It now holds [15].</li>
+<li><strong>Insert 14</strong> (1110). Same bucket, now [15, 14]. Full.</li>
+<li><strong>Insert 13</strong> (1101). Its first three bits 110 lead to bucket "11", which is full. Its local depth is 2 and \(d = 3\), so rule 1 applies with no doubling. Split it into "110" and "111" (local depth 3). 15 and 14 start with 111, and 13 starts with 110. Bucket "110" = [13], bucket "111" = [15, 14].</li>
+<li><strong>Insert 12</strong> (1100). Bucket "110" becomes [13, 12].</li>
+<li><strong>Insert 11</strong> (1011). Bucket "101" becomes [10, 11].</li>
+</ol>
+<p>The final file matches picture D on the slide.</p>
+<table class="tbl">
+<tr><th>Directory entries</th><th>Bucket</th><th>Local depth</th><th>Rows</th></tr>
+<tr><td>000, 001, 010, 011</td><td>"0"</td><td>1</td><td>empty</td></tr>
+<tr><td>100</td><td>"100"</td><td>3</td><td>8, 9</td></tr>
+<tr><td>101</td><td>"101"</td><td>3</td><td>10, 11</td></tr>
+<tr><td>110</td><td>"110"</td><td>3</td><td>13, 12</td></tr>
+<tr><td>111</td><td>"111"</td><td>3</td><td>15, 14</td></tr>
+</table>
+<p>The global depth is 3, so the directory has 8 entries. There are 5 buckets. Look up 12 by reading its first three bits, 110, and following entry 110 to bucket "110". One directory read and one bucket read.</p>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Mixing up leading and trailing bits. The slide uses the leading (leftmost) bits of a 4-bit key. Some textbooks use the trailing bits (the key mod \(2^d\)). Both work, but you must use one consistently. If a question does not say which, state the choice in your answer. With leading bits, this example wastes half the directory, because all of the keys 8 to 15 start with 1. With trailing bits the same keys would spread more evenly.</p></div>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Insert a list of keys into an extendible hash file</h4>
+<ol class="steps lines">
+<li>Write every key in binary with the same number of bits, and say whether you use leading or trailing bits.</li>
+<li>Insert the keys one at a time. For each, read its first \(d\) bits and put it in the bucket that entry points to.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The directory entry is the bit string itself, so no hash table lookup is needed beyond reading bits.</li>
+<li>Several entries may point to one bucket. That bucket has local depth less than \(d\).</li>
+</ol></details></li>
+<li>If the bucket is full and its local depth is less than \(d\), split it into two buckets of local depth one higher and redistribute its rows by that extra bit.</li>
+<li>If the bucket is full and its local depth equals \(d\), double the directory first (\(d \to d+1\), each entry copied into two), then split as in line 3.
+<details class="linewhy"><summary>Why <span>(covers lines 3 and 4, 4 steps)</span></summary>
+<ol class="steps">
+<li>A split needs a directory entry for the new bucket.</li>
+<li>If \(d' \lt d\), the bucket already has at least two entries, so one of them can be given to the new bucket.</li>
+<li>If \(d' = d\), the bucket has exactly one entry, so the directory must double to create spares.</li>
+<li>Doubling copies pointers only. No rows move until the split.</li>
+</ol></details></li>
+<li>If after a split all the rows still land in one bucket, repeat lines 3 and 4 until the new row fits.</li>
+<li>Draw the final directory with each entry's bucket, each bucket's local depth and its rows. State the global depth.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Directory of \(2^d\) entries. \(d\) is the global depth. Each bucket has local depth \(d' \le d\).</li>
+<li>Full bucket with \(d' \lt d\) means split only. Full bucket with \(d' = d\) means double, then split.</li>
+<li>Doubling moves pointers, splitting moves the rows of one bucket.</li>
+<li>Lookup is one directory read plus one bucket read.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Insert 4, 12, 6, 14, 5 (4-bit keys, leading bits, 2 rows per bucket) into an empty extendible hash file that starts with global depth 0. Give the final global depth and the buckets.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Bucket of \(K\) = the bucket its first \(d\) bits point to. Split when full, and double first if \(d' = d\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#extendible">2.1</a>, box "Insert a list of keys into an extendible hash file", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>In binary, 4 = 0100, 12 = 1100, 6 = 0110, 14 = 1110, 5 = 0101.</li>
+<li>Insert 4 and 12. The single bucket holds [4, 12] and is full.</li>
+<li>Insert 6. Full and \(d' = d = 0\), so double to \(d = 1\) and split by the first bit. 4 and 6 start with 0, and 12 starts with 1. Bucket "0" = [4, 6], bucket "1" = [12]. Both have local depth 1.</li>
+<li>Insert 14 (first bit 1). Bucket "1" = [12, 14].</li>
+<li>Insert 5 (first bit 0). Bucket "0" = [4, 6] is full, and \(d' = d = 1\). Double to \(d = 2\). Entries 10 and 11 both point to bucket "1" (local depth 1).</li>
+<li>Split bucket "0" by the first two bits. 4 = 01·00, 6 = 01·10 and 5 = 01·01 all start with 01. Bucket "00" is empty and bucket "01" would need 3 rows. Still too full.</li>
+<li>Bucket "01" has \(d' = d = 2\), so double to \(d = 3\) and split it by the first three bits. 4 = 010·0 and 5 = 010·1 go to "010", and 6 = 011·0 goes to "011".</li>
+<li>Final file. \(d = 3\). Entries 000 and 001 point to bucket "00" (empty, local depth 2). 010 points to [4, 5] and 011 points to [6] (local depth 3 each). 100, 101, 110 and 111 all point to bucket "1" = [12, 14] (local depth 1).</li>
+<li>Check. Every key is in exactly one bucket (2 + 1 + 2 = 5 keys), and each bucket's rows agree on its local depth's worth of bits. 12 and 14 agree on 1, while 4 and 5 agree on 010.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="dynamic"><span class="num">2.2</span>Dynamic hashing</h2>
+<p class="slides">Lecture L07, slides 4, 5 and 7</p>
+<p class="oneline">The same idea as extendible hashing, with a binary tree of bits in place of the directory array.</p>
+<p>Dynamic hashing also reads keys bit by bit. Instead of an array of \(2^d\) entries, it keeps a binary tree (a <em class="t">trie</em>, from "retrieval"). Each internal node tests one bit. Its left pointer is for a 0 and its right pointer is for a 1. Each leaf points to a bucket. When a bucket fills up, its leaf becomes an internal node that tests the next bit, and the bucket's rows are split between two new buckets.</p>
+<p>The advantage is that the tree only grows where keys actually are. In the slide 6 example all keys start with 1, so the extendible directory wasted four entries on keys starting with 0. A trie for the same keys has an empty left branch at the root and grows only on the right.</p>
+<table class="tbl">
+<tr><th>Path of bits</th><th>Bucket</th></tr>
+<tr><td>0</td><td>empty</td></tr>
+<tr><td>1, 0, 0</td><td>8, 9</td></tr>
+<tr><td>1, 0, 1</td><td>10, 11</td></tr>
+<tr><td>1, 1, 0</td><td>13, 12</td></tr>
+<tr><td>1, 1, 1</td><td>15, 14</td></tr>
+</table>
+<p>The cost is that a lookup now walks down the tree, one node per bit, instead of reading one array entry. The tree is small, so it is usually kept in memory.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Dynamic hashing replaces the directory array with a trie. Left means bit 0, right means bit 1, and leaves point to buckets.</li>
+<li>A full bucket splits by the next bit, and only that leaf of the tree grows.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="linear"><span class="num">2.3</span>Linear hashing</h2>
+<p class="slides">Lecture L07, slides 8 to 11</p>
+<p class="oneline">Grow the file one bucket at a time, splitting buckets in a fixed order 0, 1, 2, … no matter which bucket overflowed.</p>
+<p>Linear hashing has no directory at all. It starts with \(M\) buckets numbered 0 to \(M-1\) and the hash function \(h_0(K) = K \bmod M\). (Here mod is the remainder after division. See <a href="../basics/#binary">B.3</a>.) A full bucket gets an <em class="t">overflow chain</em>, extra blocks linked to it. Every time an overflow happens anywhere, the file grows by splitting one bucket, the one the <em class="t">split pointer</em> \(n\) names. Then \(n\) moves on by one. The name comes from this. The number of buckets grows linearly, one at a time, instead of doubling.</p>
+
+<h3>The hash functions</h3>
+<p>The slides use a family of functions, each with twice the range of the one before.</p>
+<div class="eq boxed">\[h_j(K) = K \bmod (2^j M), \quad j = 0, 1, 2, \dots\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(M\) is the number of buckets the file started with, and \(j\) counts how many times the whole file has doubled. With \(M = 2\), \(h_0(K) = K \bmod 2\), \(h_1(K) = K \bmod 4\) and \(h_2(K) = K \bmod 8\). (The slide numbers them \(h_1, h_2, h_3\). The idea is the same.)</p>
+<p>The useful property is that a key in bucket \(b\) under \(h_j\) lands in either bucket \(b\) or bucket \(b + 2^jM\) under \(h_{j+1}\). <strong>Example.</strong> With \(M = 2\), key 13 has \(13 \bmod 2 = 1\) and \(13 \bmod 4 = 1\), and key 7 has \(7 \bmod 2 = 1\) and \(7 \bmod 4 = 3 = 1 + 2\). So splitting bucket 1 only ever sends rows to bucket 1 or bucket 3. That is why a split touches one bucket and creates one bucket.</p>
+</div>
+
+<h3>Insert, split and search</h3>
+<ol>
+<li>Compute the bucket with the rule in the next box and put the row there. If the bucket is full, add the row to its overflow chain.</li>
+<li>If that insert caused an overflow, split bucket \(n\). Rehash the rows of bucket \(n\) (and its overflow chain) with \(h_{j+1}\). Each goes to bucket \(n\) or bucket \(n + 2^jM\). Then add 1 to \(n\).</li>
+<li>When \(n\) reaches \(2^jM\), every bucket of this round has been split. The file now has twice as many buckets. Set \(n\) back to 0 and move to the next function (\(j \to j+1\)).</li>
+</ol>
+<p>The bucket that split is usually not the one that overflowed. The overflowing bucket keeps its chain until its turn comes. In the long run every bucket gets split, so chains stay short on average.</p>
+<div class="card goal"><span class="tag">Reading the search rule (slide 10)</span>
+<p>To find the bucket of key \(K\), first compute \(m = h_j(K)\). If \(m \lt n\), bucket \(m\) has already been split in this round, so its rows were moved with \(h_{j+1}\). Then use \(m = h_{j+1}(K)\) instead. Otherwise keep \(m\). Search bucket \(m\) and its overflow chain.</p>
+<p><strong>Example.</strong> With \(M = 4\) (after one doubling) and \(n = 3\), key 22 has \(22 \bmod 4 = 2\). Since \(2 \lt 3\), bucket 2 was already split, so use \(22 \bmod 8 = 6\). Key 51 has \(51 \bmod 4 = 3\), and 3 is not less than 3, so it stays in bucket 3.</p>
+</div>
+<figure class="slide"><img src="{{ASSETS}}slides/L07/p11.webp" alt="Slide: linear hashing example with M equal 2 and keys 1, 2, 5, 7, 10, 13, 22, 27, 29, 51 shown in stages A to F" loading="lazy">
+<figcaption>L07, slide 11. The keys in red cause overflows. Pictures A to D follow the rule. In E and F the slide places 29 and 51 a little differently from the rule on slide 9, so use the trace below.</figcaption></figure>
+
+<h3>The slide example, traced with the rule</h3>
+<p>\(M = 2\), \(n = 0\), each bucket holds 2 rows, and the keys arrive as 1, 2, 5, 7, 10, 13, 22, 27, 29, 51. Start with \(h_0(K) = K \bmod 2\). The table lists each insert, what happened, and the file afterwards. A row written as [1, 5]+[7] means the bucket holds 1 and 5 and its overflow chain holds 7.</p>
+<table class="tbl">
+<tr><th>Insert</th><th>Bucket</th><th>What happens</th><th>File after (\(n\), round size)</th></tr>
+<tr><td>1, 2, 5</td><td>1, 0, 1</td><td>No overflow</td><td>b0 [2], b1 [1, 5]. \(n = 0\), size 2</td></tr>
+<tr><td>7</td><td>\(7 \bmod 2 = 1\)</td><td>b1 is full, so 7 goes to its overflow chain. Overflow, so split b0 with \(K \bmod 4\). 2 goes to b2.</td><td>b0 [ ], b1 [1, 5]+[7], b2 [2]. \(n = 1\)</td></tr>
+<tr><td>10</td><td>\(10 \bmod 2 = 0\), and \(0 \lt n\), so \(10 \bmod 4 = 2\)</td><td>b2 has room</td><td>b2 [2, 10]. \(n = 1\)</td></tr>
+<tr><td>13</td><td>\(13 \bmod 2 = 1\), not less than \(n\)</td><td>b1 is full, overflow chain [7, 13]. Split b1 with \(K \bmod 4\). 1, 5 and 13 stay (remainder 1), and 7 goes to b3.</td><td>b1 [1, 5]+[13], b3 [7]. \(n = 2\) reaches 2, so the round ends. Now 4 buckets, \(h = K \bmod 4\), \(n = 0\)</td></tr>
+<tr><td>22</td><td>\(22 \bmod 4 = 2\)</td><td>b2 [2, 10] is full, overflow [22]. Split b0 with \(K \bmod 8\). It is empty, so b0 and the new b4 are both empty.</td><td>b0 [ ], b2 [2, 10]+[22], b4 [ ]. \(n = 1\)</td></tr>
+<tr><td>27</td><td>\(27 \bmod 4 = 3\), not less than 1</td><td>b3 has room</td><td>b3 [7, 27]. \(n = 1\)</td></tr>
+<tr><td>29</td><td>\(29 \bmod 4 = 1\), not less than 1</td><td>b1 is full, overflow chain [13, 29]. Split b1 with \(K \bmod 8\). 1 stays (remainder 1). 5, 13 and 29 have remainder 5 and go to b5.</td><td>b1 [1], b5 [5, 13]+[29]. \(n = 2\)</td></tr>
+<tr><td>51</td><td>\(51 \bmod 4 = 3\), not less than 2</td><td>b3 [7, 27] is full, overflow [51]. Split b2 with \(K \bmod 8\). 2 and 10 stay (remainder 2), and 22 goes to b6.</td><td>b2 [2, 10], b3 [7, 27]+[51], b6 [22]. \(n = 3\)</td></tr>
+</table>
+<p>The final file has 7 buckets.</p>
+<table class="tbl">
+<tr><th>Bucket</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><th>Rows</th><td></td><td>1</td><td>2, 10</td><td>7, 27 + [51]</td><td></td><td>5, 13 + [29]</td><td>22</td></tr>
+</table>
+<p>Check with the search rule (\(M = 4\), \(n = 3\)). Key 29 has \(29 \bmod 4 = 1 \lt 3\), so use \(29 \bmod 8 = 5\). It is in bucket 5. Key 27 has \(27 \bmod 4 = 3\), not less than 3, so it is in bucket 3. Both agree with the table.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Insert a list of keys into a linear hash file</h4>
+<ol class="steps lines">
+<li>Write down \(M\), the bucket capacity, \(n = 0\), and the functions \(h_0 = K \bmod M\), \(h_1 = K \bmod 2M\), and so on.</li>
+<li>For each key, compute \(m = h_j(K)\). If \(m \lt n\), use \(m = h_{j+1}(K)\) instead.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Buckets numbered below \(n\) have already been split in this round.</li>
+<li>Their rows were redistributed with \(h_{j+1}\), so a new key must be placed with \(h_{j+1}\) too, or it would never be found.</li>
+</ol></details></li>
+<li>Put the key in bucket \(m\). If it is full, add the key to bucket \(m\)'s overflow chain.</li>
+<li>If line 3 used an overflow chain, split bucket \(n\). Rehash its rows and its chain with \(h_{j+1}\), into bucket \(n\) and bucket \(n + 2^jM\). Then add 1 to \(n\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The split is always of bucket \(n\), not of the bucket that overflowed. That keeps the order of splits fixed, so the search rule in line 2 always works.</li>
+<li>\(K \bmod 2^{j+1}M\) is either \(K \bmod 2^jM\) or that plus \(2^jM\), so the rows go to exactly two places.</li>
+<li>The overflowing bucket's chain shrinks later, when \(n\) reaches it.</li>
+</ol></details></li>
+<li>When \(n\) reaches \(2^jM\), set \(n = 0\) and move to the next function (\(j \to j+1\)).</li>
+<li>Show the file after each overflow, and the final file with \(n\) and the current function. Check two keys with the search rule.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(h_j(K) = K \bmod 2^jM\). Bucket \(b\) splits into \(b\) and \(b + 2^jM\).</li>
+<li>Any overflow splits bucket \(n\), then \(n\) goes up by 1. The overflowing bucket waits its turn.</li>
+<li>To search, compute \(m = h_j(K)\), and if \(m \lt n\) use \(h_{j+1}(K)\).</li>
+<li>No directory. The file grows by one bucket per overflow.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Linear hashing with \(M = 3\), \(n = 0\), 2 rows per bucket. Insert 3, 6, 9, 4, 12, 7. Give the final buckets, \(n\), and the bucket where a search for 12 looks.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(h_0 = K \bmod 3\), \(h_1 = K \bmod 6\). Use \(h_1\) when \(h_0(K) \lt n\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#linear">2.3</a>, box "Insert a list of keys into a linear hash file", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>3 and 6 have remainder 0 mod 3, so b0 = [3, 6].</li>
+<li>9 also has remainder 0. b0 is full, so 9 goes to b0's overflow chain. Overflow, so split bucket \(n = 0\) with \(K \bmod 6\).</li>
+<li>\(3 \bmod 6 = 3\), \(6 \bmod 6 = 0\), \(9 \bmod 6 = 3\). So b0 = [6] and the new b3 = [3, 9]. Now \(n = 1\).</li>
+<li>4 has \(4 \bmod 3 = 1\), not less than \(n = 1\), so b1 = [4].</li>
+<li>12 has \(12 \bmod 3 = 0 \lt 1\), so use \(12 \bmod 6 = 0\). b0 = [6, 12].</li>
+<li>7 has \(7 \bmod 3 = 1\), so b1 = [4, 7]. No overflow.</li>
+<li>Final file. b0 [6, 12], b1 [4, 7], b2 [ ], b3 [3, 9], with \(n = 1\) and \(h_0 = K \bmod 3\) still the base function.</li>
+<li>Search for 12. \(12 \bmod 3 = 0\), and \(0 \lt 1\), so look in bucket \(12 \bmod 6 = 0\). It is there.</li>
+<li>Check. Six keys inserted, and the buckets hold 2 + 2 + 0 + 2 = 6.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">L07 slide</span><span>In the slide 11 example, after all ten keys are in, which bucket does a search for 22 read, and which does a search for 5 read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(m = K \bmod 4\), and if \(m \lt n\), \(m = K \bmod 8\). Here \(n = 3\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#linear">2.3</a>, Reading the search rule, and the trace table above.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>After the last split, the file uses \(h = K \bmod 4\) with \(n = 3\).</li>
+<li>For 22, \(22 \bmod 4 = 2\). Since \(2 \lt 3\), use \(22 \bmod 8 = 6\). Read bucket 6.</li>
+<li>For 5, \(5 \bmod 4 = 1\). Since \(1 \lt 3\), use \(5 \bmod 8 = 5\). Read bucket 5 (and its overflow chain, which holds 29).</li>
+<li>Check against the final table. Bucket 6 holds 22 and bucket 5 holds 5. Both match.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L08 · Indices, and the class-notes calculations</span></div>
+
+<section>
+<h2 id="index-types"><span class="num">2.4</span>What an index is, and its four kinds</h2>
+<p class="slides">Lecture L08, slides 2 to 9</p>
+<p class="oneline">An index is a small sorted file of (value, pointer) pairs that you binary-search instead of the data.</p>
+<p>Searching a big data file is slow because each block holds only a few rows. An <em class="t">index</em> is a second file, sorted on one attribute (the <em class="t">indexing field</em>). Each of its rows is a pair</p>
+<div class="eq">\[\langle\, \text{attribute value},\ \text{pointer} \,\rangle.\]</div>
+<p>The pointer is either a <em class="t">block pointer</em> (the address of a data block) or a <em class="t">row pointer</em> (a block address plus the row's position inside the block, also called a record pointer). Index rows are short, because they hold one value and one pointer instead of a whole row. So many more of them fit in a block, the index file has far fewer blocks than the data file, and a binary search over it is quick.</p>
+
+<h3>Two questions decide the kind of index</h3>
+<ol>
+<li>Is the data file sorted on the indexing field, or not?</li>
+<li>Is the indexing field a <a href="../storage/#relations">key</a> (every row has a different value) or a non-key (a value can repeat)?</li>
+</ol>
+<p>That gives four combinations, and L08 names each one.</p>
+<table class="tbl">
+<tr><th>Index</th><th>Data file sorted on</th><th>Index on</th><th>One index row per</th><th>Pointer</th><th>Dense or sparse</th></tr>
+<tr><td><em class="t">Primary index</em></td><td>the key</td><td>the same key</td><td>data block</td><td>block pointer</td><td>sparse</td></tr>
+<tr><td><em class="t">Clustering index</em></td><td>a non-key \(S\)</td><td>the same \(S\)</td><td>distinct value of \(S\)</td><td>block pointer</td><td>sparse</td></tr>
+<tr><td><em class="t">Secondary index on a key</em></td><td>not sorted on it</td><td>a key</td><td>row</td><td>row pointer</td><td>dense</td></tr>
+<tr><td><em class="t">Secondary index on a non-key</em></td><td>not sorted on it</td><td>a non-key \(S\)</td><td>distinct value of \(S\)</td><td>block pointer to an indirection block of row pointers</td><td>dense</td></tr>
+</table>
+<p>A <em class="t">dense</em> index has an entry for every value that appears in the file, so it can say whether a value exists without touching the data. A <em class="t">sparse</em> index has an entry for only some values (one per block), which works only because the data file is sorted. The slides use "non-dense" for sparse.</p>
+
+<h3>Primary index</h3>
+<p>The data file is sorted on the key. The index has one entry per data block, holding the key of one row in that block and a pointer to the block. These entries are called <em class="t">anchor</em> entries.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L08/p06.webp" alt="Slide: primary index with the index entry holding the first row's key (A) or the last row's key (B) of each data block" loading="lazy">
+<figcaption>L08, slide 6. In version A each entry holds the first key of its block (1, 8, 12, …). In version B it holds the last key (5, 10, 18, …).</figcaption></figure>
+<p>The search rule depends on which key the entry holds. In version A (first key), key \(x\) is in the block whose entry is the largest value \(\le x\). For \(x = 9\), the entries are 1, 8, 12, so 9 is in the block of entry 8. In version B (last key), \(x\) is in the block whose entry is the smallest value \(\ge x\). For \(x = 9\), entries 5, 10, 18 give the block of entry 10. Either way, binary search the index, follow one pointer and read one data block.</p>
+
+<h3>Clustering index</h3>
+<p>The data file is sorted on a non-key attribute \(S\), so rows with the same \(S\) sit next to each other. The index has one entry per distinct value of \(S\), pointing to the first block that holds that value. To fetch all rows with \(S = v\), binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In one, rows run on continuously and two values can share a block. In the other, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
+
+<h3>Secondary index on a key</h3>
+<p>The data file is not sorted on this key (it may be sorted on something else, or a heap). So rows with neighbouring keys are scattered. The index needs an entry for every row, each with a row pointer straight to that row. Binary search the index, then read the one data block the pointer names.</p>
+
+<h3>Secondary index on a non-key</h3>
+<p>The file is not sorted on \(S\), and a value of \(S\) can appear in many rows, spread over many blocks. The index has one entry per distinct value, but its pointer goes to an <em class="t">indirection block</em>. That block holds the row pointers of every row with that value. If they do not fit in one block, the indirection blocks are chained. Search the index, read the indirection blocks, then read each row's data block.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L08/p09.webp" alt="Slide: secondary index on a non-key attribute, each value points to an indirection block of row pointers that fan out to rows in many data blocks" loading="lazy">
+<figcaption>L08, slide 9. Value 1 points to an indirection block, whose row pointers lead to rows with value 1 in four different data blocks.</figcaption></figure>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>A file sorted on the indexed field gets a primary index (on a key) or a clustering index (on a non-key). Both are sparse.</li>
+<li>A file not sorted on the field gets a secondary index, which is dense. On a key it points to rows, on a non-key it goes through indirection blocks.</li>
+<li>A file can have at most one primary or clustering index (it can be sorted only one way), and any number of secondary indexes.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Employee(Eno, Name, Dno, Salary) is stored sorted on Eno, the key. Name the kind of index (a) on Eno, (b) on Dno, (c) on Salary, assuming salaries can repeat.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Sorted on it and a key gives primary. Sorted on it and a non-key gives clustering. Not sorted on it gives secondary, on a key or on a non-key.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-types">2.4</a>, the table of four kinds.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) The file is sorted on Eno and Eno is the key. <strong>Primary index</strong>, one entry per data block.</li>
+<li>(b) The file is not sorted on Dno, and many employees share a department. <strong>Secondary index on a non-key</strong>, with indirection blocks.</li>
+<li>(c) Not sorted on Salary, and salaries can repeat. Also a <strong>secondary index on a non-key</strong>.</li>
+<li>Check. A clustering index would need the file sorted on Dno or Salary, and it is sorted on Eno, so neither (b) nor (c) can be clustering.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="index-costs"><span class="num">2.5</span>Block accesses with each kind of index</h2>
+<p class="slides">Class notes, pages 13 to 30 (board work after L08)</p>
+<p class="oneline">Every retrieval cost is the number of blocks you must read, and that comes from how many rows fit in a block.</p>
+<p>The instructor worked one long example on the board. It is the clearest guide to the kind of calculation the course expects, so this section follows it line by line. The board's starting point was this.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/CN/p15.webp" alt="Class notes: determine number of blocks to check, from number of blocks to store rows, from number of rows per block, for the relation, the primary index, the clustering index, the secondary index on key and the secondary index on non-key" loading="lazy">
+<figcaption>Class notes, page 15. Every cost starts from "how many rows per block", for the data file and for each kind of index.</figcaption></figure>
+
+<h3>The setting</h3>
+<p>A relation \(R(K, A, \dots)\) where \(K\) is the key and \(A\) is a non-key attribute. The numbers on the board were</p>
+<table class="tbl">
+<tr><th>Symbol</th><th>Meaning</th><th>Value</th></tr>
+<tr><td>\(N\)</td><td>number of rows of \(R\)</td><td>40,000</td></tr>
+<tr><td>\(l\)</td><td>length of one row in bytes</td><td>100</td></tr>
+<tr><td>\(B\)</td><td>block size in bytes</td><td>1024</td></tr>
+<tr><td>\(l_K\), \(l_A\)</td><td>length of a value of \(K\), of \(A\)</td><td>10, 15</td></tr>
+<tr><td>\(l_{\text{blkptr}}\)</td><td>length of a block pointer</td><td>10</td></tr>
+<tr><td>\(l_{\text{recptr}}\)</td><td>length of a row (record) pointer</td><td>15</td></tr>
+<tr><td>\(f_A\)</td><td>number of distinct values of \(A\)</td><td>200</td></tr>
+</table>
+<p>Rows are unspanned (a row never crosses a block boundary), and values of \(A\) are spread evenly, so each value appears in \(40000 / 200 = 200\) rows.</p>
+
+<h3>Step 1, the data file</h3>
+<div class="eq boxed">\[\text{bfr} = \left\lfloor \frac{B}{l} \right\rfloor, \qquad n_r = \left\lceil \frac{N}{\text{bfr}} \right\rceil\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\text{bfr}\) is the <em class="t">blocking factor</em>, the number of whole rows that fit in one block. The floor \(\lfloor\,\rfloor\) rounds down, because a part of a row cannot be stored (rows are unspanned). \(n_r\) is the number of blocks the file needs. The ceiling \(\lceil\,\rceil\) rounds up, because a half-full last block still counts as a block. Both come from <a href="../storage/#file-costs">1.10</a>.</p>
+<p>Here \(\text{bfr}\)<wbr>\({}= \lfloor 1024/100 \rfloor\)<wbr>\({}= \lfloor 10.24 \rfloor\)<wbr>\({}= 10\) and \(n_r\)<wbr>\({}= \lceil 40000/10 \rceil\)<wbr>\({}= 4000\) blocks.</p>
+</div>
+<p>Without any index, the costs from Page 1 apply.</p>
+<ul>
+<li>\(\sigma_{K = \text{val}}(R)\) on a heap file reads \(n_r/2 = 2000\) blocks on average. The key is unique, so the scan stops when it finds the row, halfway on average.</li>
+<li>\(\sigma_{A = \text{val}}(R)\) on a heap file reads all \(4000\) blocks. \(A\) is not a key, so there may be more matching rows anywhere, and the scan cannot stop early.</li>
+<li>If the file is sorted on \(K\), binary search reads \(\lceil \log_2 4000 \rceil = 12\) blocks (\(2^{11}\)<wbr>\({}= 2048\)<wbr>\({}\lt 4000\)<wbr>\({}\le 4096\)<wbr>\({}= 2^{12}\)).</li>
+<li>If the file is sorted on \(A\), binary search finds the first block with \(A = \text{val}\) in 12 reads, then the 200 matching rows fill \(200/10 = 20\) consecutive blocks. The board wrote this as \(12 + \lceil |\sigma_{A=\text{val}}(R)| / \text{bfr} \rceil\)<wbr>\({}= 12 + 20\)<wbr>\({}= 32\).</li>
+</ul>
+<p>Here \(|\sigma_{A=\text{val}}(R)|\) means the number of rows the selection returns. The bars mean "size of".</p>
+
+<h3>Step 2, the same pattern for each index</h3>
+<p>An index is just another file, so the same two formulas give its size. Only three things change. The row length is the length of one index entry. The number of rows is the number of index entries. And the cost adds whatever has to be read after the index.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Block accesses for a lookup through an index</h4>
+<ol class="steps lines">
+<li>For the data file, \(\text{bfr}\)<wbr>\({}= \lfloor B/l \rfloor\), \(n_r\)<wbr>\({}= \lceil N/\text{bfr} \rceil\).</li>
+<li>The index entry length is \(l_I = \) (length of the indexed value) \(+\) (length of the pointer it holds).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Primary and clustering entries hold a block pointer, because they point to a data block.</li>
+<li>A secondary entry on a key holds a row pointer, because it points to one row.</li>
+<li>A secondary entry on a non-key holds a block pointer, to its indirection block.</li>
+</ol></details></li>
+<li>Index blocking factor \(\text{bfr}_I\)<wbr>\({}= \lfloor B / l_I \rfloor\).</li>
+<li>The number of index entries \(N_I\) is \(n_r\) for primary, \(f_A\) for clustering and for secondary on a non-key, \(N\) for secondary on a key.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>A primary index is sparse with one entry per data block, so there are as many entries as data blocks.</li>
+<li>A clustering index has one entry per distinct value.</li>
+<li>A secondary index on a key is dense with one entry per row, and the key is different in every row.</li>
+<li>A secondary index on a non-key has one entry per distinct value. The many rows per value are handled by the indirection blocks.</li>
+</ol></details></li>
+<li>Index blocks \(n_I\)<wbr>\({}= \lceil N_I / \text{bfr}_I \rceil\). Binary search costs \(\lceil \log_2 n_I \rceil\).</li>
+<li>Add the reads after the index. That is 1 data block (primary, secondary on a key), the matching data blocks (clustering), or indirection blocks plus one block per matching row (secondary on a non-key).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A key matches one row, which is in one block.</li>
+<li>With clustering, the matching rows are packed together, so they fill \(\lceil (\text{rows per value}) / \text{bfr} \rceil\) blocks.</li>
+<li>With a secondary non-key index, the matching rows are scattered, so assume each one is in a different block. That is the worst case and the one the board used.</li>
+</ol></details></li>
+</ol>
+</div>
+
+<h3>Primary index on \(K\)</h3>
+<p>Entry length \(l_{PI}\)<wbr>\({}= l_K + l_{\text{blkptr}}\)<wbr>\({}= 10 + 10\)<wbr>\({}= 20\). Then</p>
+<ol class="steps">
+<li>\(\text{bfr}_{PI}\)<wbr>\({}= \lfloor 1024 / 20 \rfloor\)<wbr>\({}= \lfloor 51.2 \rfloor\)<wbr>\({}= 51\). (The board wrote 50 here. 51 is the exact value, and the final answer is the same.)</li>
+<li>One entry per data block, so \(N_{PI} = n_r = 4000\).</li>
+<li>\(n_{PI}\)<wbr>\({}= \lceil 4000 / 51 \rceil\)<wbr>\({}= \lceil 78.4 \rceil\)<wbr>\({}= 79\) blocks. (The board, with 50, got 80.)</li>
+<li>Binary search on the index costs \(\lceil \log_2 79 \rceil = 7\), because \(2^6 = 64 \lt 79 \le 128 = 2^7\). With 80 it is also 7.</li>
+<li>Then read the one data block the entry points to. Total \(7 + 1 = 8\) block accesses.</li>
+</ol>
+<figure class="slide"><img src="{{ASSETS}}slides/CN/p22.webp" alt="Class notes: clustered index, l_CI equals 15 plus 10 equals 25, bfr 40, 200 entries, 5 blocks" loading="lazy">
+<figcaption>Class notes, page 22. The clustering index on \(A\) has 25-byte entries, 40 to a block, 200 entries in 5 blocks.</figcaption></figure>
+
+<h3>Clustering index on \(A\) (file sorted on \(A\))</h3>
+<ol class="steps">
+<li>\(l_{CI}\)<wbr>\({}= l_A + l_{\text{blkptr}}\)<wbr>\({}= 15 + 10\)<wbr>\({}= 25\).</li>
+<li>\(\text{bfr}_{CI}\)<wbr>\({}= \lfloor 1024 / 25 \rfloor\)<wbr>\({}= \lfloor 40.96 \rfloor\)<wbr>\({}= 40\).</li>
+<li>One entry per distinct value, so \(N_{CI} = f_A = 200\).</li>
+<li>\(n_{CI}\)<wbr>\({}= \lceil 200 / 40 \rceil\)<wbr>\({}= 5\) blocks. Binary search costs \(\lceil \log_2 5 \rceil = 3\).</li>
+<li>The 200 rows with \(A = \text{val}\) are stored together, \(\lceil 200 / 10 \rceil = 20\) blocks.</li>
+<li>Total \(3 + 20 = 23\) block accesses. This assumes the value's rows start at a block boundary (each new value in a new block, layout B on L08 slide 7). If they start partway through a block, they can spread over 21 blocks.</li>
+</ol>
+
+<h3>Secondary index on the key \(K\) (file not sorted on \(K\))</h3>
+<ol class="steps">
+<li>\(l_{SK}\)<wbr>\({}= l_K + l_{\text{recptr}}\)<wbr>\({}= 10 + 15\)<wbr>\({}= 25\), so \(\text{bfr}_{SK} = 40\).</li>
+<li>One entry per row, so \(N_{SK} = 40000\).</li>
+<li>\(n_{SK}\)<wbr>\({}= \lceil 40000 / 40 \rceil\)<wbr>\({}= 1000\) blocks. Binary search costs \(\lceil \log_2 1000 \rceil = 10\) (\(2^{10} = 1024\)).</li>
+<li>Follow the row pointer to one data block. Total \(10 + 1 = 11\).</li>
+</ol>
+<p>The secondary index is 1000 blocks against the primary index's 79, because it needs an entry for every row instead of every block. It still beats the 2000-block average scan by a wide margin.</p>
+
+<h3>Secondary index on the non-key \(A\) (file not sorted on \(A\))</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/CN/p28.webp" alt="Class notes: secondary index on non-key, 5 index blocks, 3 indirection blocks, 200 rows, total lg2 5 plus 3 plus 200 equals 206" loading="lazy">
+<figcaption>Class notes, page 28. Binary search 5 index blocks, read the indirection blocks, then one block per row.</figcaption></figure>
+<ol class="steps">
+<li>The index entries are (value of \(A\), block pointer to an indirection block), so \(l = 15 + 10 = 25\) and \(\text{bfr} = 40\).</li>
+<li>One entry per distinct value, 200 entries, \(\lceil 200/40 \rceil = 5\) blocks. Binary search costs \(\lceil \log_2 5 \rceil = 3\).</li>
+<li>An indirection block holds row pointers of 15 bytes, so \(\lfloor 1024 / 15 \rfloor\)<wbr>\({}= \lfloor 68.3 \rfloor\)<wbr>\({}= 68\) of them.</li>
+<li>The value has 200 rows, so it needs \(\lceil 200 / 68 \rceil = 3\) indirection blocks (\(68 \times 2\)<wbr>\({}= 136\)<wbr>\({}\lt 200\)<wbr>\({}\le 204\)).</li>
+<li>The 200 rows are scattered, so read up to 200 data blocks.</li>
+<li>Total \(3 + 3 + 200 = 206\) block accesses.</li>
+</ol>
+
+<h3>A hash index</h3>
+<p>The board also sketched a hash index, \(h(A) = A \bmod 7\), with values 14, 28, 35, 42 and 70. All five are multiples of 7, so all land in bucket 0 and the other six buckets stay empty. A hash lookup costs one bucket read (plus its overflow blocks) when the values spread out. A badly chosen hash function piles everything into one bucket and the lookup turns into a scan of a long chain.</p>
+
+<h3>All the answers together</h3>
+<table class="tbl">
+<tr><th>Access path</th><th>Query</th><th>Block accesses</th></tr>
+<tr><td>Heap file, no index</td><td>\(K = \text{val}\)</td><td>2000 on average</td></tr>
+<tr><td>Heap file, no index</td><td>\(A = \text{val}\)</td><td>4000</td></tr>
+<tr><td>File sorted on \(K\), binary search</td><td>\(K = \text{val}\)</td><td>12</td></tr>
+<tr><td>File sorted on \(A\), binary search</td><td>\(A = \text{val}\)</td><td>12 + 20 = 32</td></tr>
+<tr><td>Primary index on \(K\)</td><td>\(K = \text{val}\)</td><td>7 + 1 = 8</td></tr>
+<tr><td>Clustering index on \(A\)</td><td>\(A = \text{val}\)</td><td>3 + 20 = 23</td></tr>
+<tr><td>Secondary index on \(K\)</td><td>\(K = \text{val}\)</td><td>10 + 1 = 11</td></tr>
+<tr><td>Secondary index on \(A\)</td><td>\(A = \text{val}\)</td><td>3 + 3 + 200 = 206</td></tr>
+</table>
+<div class="card watch"><span class="tag">Common mistakes</span>
+<ul>
+<li>Using the data row length for the index. The index blocking factor uses the entry length, value plus pointer.</li>
+<li>Rounding the wrong way. Rows per block round down. Blocks needed round up. \(\lceil \log_2 \rceil\) rounds up.</li>
+<li>Counting a primary index as one entry per row. It has one entry per data block, which is the whole point of a sparse index.</li>
+<li>Forgetting the last data block read. The index search gives a pointer, and following it is one more access.</li>
+</ul></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>bfr \(= \lfloor B/l \rfloor\), blocks \(= \lceil N/\text{bfr} \rceil\), binary search \(= \lceil \log_2 \text{blocks} \rceil\).</li>
+<li>Number of entries is \(n_r\) for primary, \(f_A\) for clustering, \(N\) for secondary on a key and \(f_A\) for secondary on a non-key.</li>
+<li>The board's answers were 2000, 12, 8, 23, 11 and 206.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(N = 30000\) rows of 120 bytes, \(B = 2048\), \(l_K = 8\), \(l_A = 12\), block pointer 6 bytes, row pointer 8 bytes, \(A\) has 1000 distinct values spread evenly. Find the block accesses for \(K = \text{val}\) (a) with no index, (b) with a primary index, (c) with a secondary index on \(K\), and for \(A = \text{val}\) (d) with a secondary index on \(A\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{bfr}\)<wbr>\({}= \lfloor B/l \rfloor\), \(n = \lceil N/\text{bfr} \rceil\), cost \(= \lceil \log_2 n_I \rceil +\) the reads after the index.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-costs">2.5</a>, box "Block accesses for a lookup through an index", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Data file. \(\text{bfr}\)<wbr>\({}= \lfloor 2048/120 \rfloor\)<wbr>\({}= \lfloor 17.07 \rfloor\)<wbr>\({}= 17\). \(n_r\)<wbr>\({}= \lceil 30000/17 \rceil\)<wbr>\({}= \lceil 1764.7 \rceil\)<wbr>\({}= 1765\).</li>
+<li>(a) No index, heap file. About \(1765/2 \approx 883\) blocks on average.</li>
+<li>(b) Primary index. Entry \(8 + 6 = 14\) bytes, \(\text{bfr}_{PI}\)<wbr>\({}= \lfloor 2048/14 \rfloor\)<wbr>\({}= 146\). Entries \(= n_r = 1765\), so \(n_{PI}\)<wbr>\({}= \lceil 1765/146 \rceil\)<wbr>\({}= 13\) (\(146 \times 12 = 1752\)). Cost \(\lceil \log_2 13 \rceil + 1\)<wbr>\({}= 4 + 1\)<wbr>\({}= 5\).</li>
+<li>(c) Secondary on \(K\). Entry \(8 + 8 = 16\) bytes, \(\text{bfr} = 128\). Entries \(= 30000\), so \(\lceil 30000/128 \rceil = 235\) blocks (\(128 \times 234 = 29952\)). Cost \(\lceil \log_2 235 \rceil + 1\)<wbr>\({}= 8 + 1\)<wbr>\({}= 9\).</li>
+<li>(d) Secondary on \(A\). Entry \(12 + 6 = 18\) bytes, \(\text{bfr}\)<wbr>\({}= \lfloor 2048/18 \rfloor\)<wbr>\({}= 113\). 1000 entries need \(\lceil 1000/113 \rceil = 9\) blocks. Binary search \(\lceil \log_2 9 \rceil = 4\).</li>
+<li>Each value has \(30000/1000 = 30\) rows. An indirection block holds \(\lfloor 2048/8 \rfloor = 256\) row pointers, so 1 indirection block.</li>
+<li>Then up to 30 data blocks. Total \(4 + 1 + 30 = 35\).</li>
+<li>Check the ordering. Primary (5) beats secondary on the key (9), because the primary index is 13 blocks and the secondary is 235. Both are far below the 883-block scan.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Class notes</span><span>For the board example (\(N = 40000\), \(l = 100\), \(B = 1024\), \(f_A = 200\)), use a clustering index on \(A\) to answer \(\sigma_{A = \text{val}}(R)\). Then compare it with a secondary index on \(A\). Why is one ten times cheaper?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">For clustering, \(\lceil \log_2 n_{CI} \rceil + \lceil 200/\text{bfr} \rceil\). For secondary on a non-key, \(\lceil \log_2 n_I \rceil + (\text{indirection blocks}) + (\text{rows})\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-costs">2.5</a>, line 6 of the box, and the clustering and secondary non-key calculations.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Clustering. 5 index blocks, so 3 reads. 200 rows at 10 per block in consecutive blocks, so 20 reads. Total 23.</li>
+<li>Secondary. 5 index blocks, so 3 reads. 3 indirection blocks. 200 scattered rows, so 200 reads. Total 206.</li>
+<li>The difference is in the last term. With a clustering index the file is sorted on \(A\), so the 200 rows sit together, 10 to a block. With a secondary index the rows are scattered, so each one can cost its own block read.</li>
+<li>Check. \(206 / 23 \approx 9\), about ten times. The ratio is close to bfr = 10, which is exactly the "10 rows per block read" that sorting buys.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 3<span>L09 · Sorting</span></div>
+
+<section>
+<h2 id="sorting"><span class="num">2.6</span>External sorting</h2>
+<p class="slides">Lecture L09, slides 2 to 5</p>
+<p class="oneline">Sort memory-sized pieces, write them out, then merge the pieces.</p>
+<p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost that matters is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let \(b\) be the number of blocks of the relation and \(M\) the number of block-sized buffers in memory.</p>
+<p>L09 lists three cases. If the relation fits in memory (\(b \le M\)), read it, sort it and write it. If there is an index on the sort attribute, read the rows in index order and they come out sorted (sort-scan). Otherwise use the two-pass algorithm.</p>
+
+<h3>Two-pass sorting</h3>
+<ol>
+<li><strong>Phase 1, make runs.</strong> Fill all \(M\) buffers with rows, sort them in memory, and write them out as one sorted <em class="t">run</em> (the slides say "sorted sublist") of \(M\) blocks. Repeat until the relation is used up. This gives \(\lceil b/M \rceil\) runs.</li>
+<li><strong>Phase 2, merge.</strong> Give one buffer to each run and keep one buffer for the output. Repeatedly move the smallest of the front rows of the runs to the output buffer, and write it out when it fills. When a run's buffer is used up, read that run's next block.</li>
+</ol>
+<p>Phase 2 needs one input buffer per run plus one output buffer, so there can be at most \(M - 1\) runs. That limits what two passes can sort.</p>
+<div class="eq boxed">\[\left\lceil \frac{b}{M} \right\rceil \le M - 1, \quad\text{roughly } b \le M(M-1).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>The left side is the number of runs from phase 1. The right side is how many runs phase 2 can merge at once. <strong>Example.</strong> With \(M = 11\) buffers, phase 2 can merge 10 runs of 11 blocks, so two passes sort up to \(11 \times 10 = 110\) blocks. With \(M = 101\), up to \(101 \times 100 = 10100\) blocks. Memory grows linearly, but what can be sorted grows with its square, which is why the slide says two passes are enough in most cases.</p>
+</div>
+<p>The cost of two passes is this. Phase 1 reads every block and writes every block (\(2b\)). Phase 2 reads every block again (\(b\)) and writes the sorted result (\(b\)). That is \(4b\) in all, or \(3b\) if the sorted rows are passed straight to the next operation without being written. (The slides describe the algorithm. These cost counts are the standard textbook ones, added here.)</p>
+
+<h3>More than two passes</h3>
+<p>If there are more than \(M-1\) runs, merge them in groups of \(M - 1\) to make longer runs, and repeat. Each pass reads and writes every block. With \(r = \lceil b/M \rceil\) initial runs, the number of merge passes is \(\lceil \log_{M-1} r \rceil\), so the total cost including the final write is</p>
+<div class="eq">\[2b\left(1 + \left\lceil \log_{M-1} \left\lceil b/M \right\rceil \right\rceil\right).\]</div>
+<div class="card ex"><span class="tag">Example</span>
+<p>\(b = 1000\) blocks, \(M = 11\).</p>
+<ol class="steps">
+<li>Phase 1 makes \(\lceil 1000/11 \rceil = 91\) runs.</li>
+<li>Merge pass 1 merges 10 at a time, giving \(\lceil 91/10 \rceil = 10\) runs.</li>
+<li>Merge pass 2 merges those 10 into 1.</li>
+<li>So there are 3 passes in all, each reading and writing 1000 blocks. Cost \(3 \times 2000 = 6000\) block accesses.</li>
+<li>Check with the formula. \(\lceil \log_{10} 91 \rceil = 2\) (since \(10 \lt 91 \le 100\)), and \(2 \times 1000 \times (1 + 2)\)<wbr>\({}= 6000\).</li>
+</ol></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Phase 1 makes \(\lceil b/M \rceil\) sorted runs. Phase 2 merges at most \(M-1\) at once.</li>
+<li>Two passes sort up to about \(M(M-1)\) blocks, at a cost of \(4b\) (or \(3b\) without writing the result).</li>
+<li>Each extra merge pass costs another \(2b\).</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has 5000 blocks and there are 50 buffers. Can it be sorted in two passes? What does the sort cost, including writing the result?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Two passes work if \(\lceil b/M \rceil \le M - 1\). Cost \(4b\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sorting">2.6</a>, Reading the formula and the cost paragraph after it.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Phase 1 makes \(\lceil 5000/50 \rceil = 100\) runs.</li>
+<li>Phase 2 can merge at most \(50 - 1 = 49\) runs. \(100 \gt 49\), so two passes are not enough.</li>
+<li>Add a merge pass. Pass 2 merges 49 at a time into \(\lceil 100/49 \rceil = 3\) runs, and pass 3 merges those 3 into 1.</li>
+<li>Three passes, each reading and writing 5000 blocks. Cost \(3 \times 2 \times 5000 = 30000\).</li>
+<li>Check with the formula. \(\lceil \log_{49} 100 \rceil\)<wbr>\({}= 2\) (since \(49 \lt 100 \le 2401\)), and \(2 \times 5000 \times 3 = 30000\).</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L10 · Trees</span></div>
+
+<section>
+<h2 id="multilevel"><span class="num">2.7</span>Multi-level indexes and search trees</h2>
+<p class="slides">Lecture L10, slides 2 to 6</p>
+<p class="oneline">An index is itself a sorted file, so it can have an index of its own, and so on until the top fits in one block.</p>
+<p>Binary search on an index of \(n_I\) blocks costs \(\lceil \log_2 n_I \rceil\) reads. Each read cuts the search space in half. But a block holds dozens of index entries, so a single read could cut it by a factor of dozens, if there were something to tell us which block to read next. That something is a second-level index, built on the first-level index exactly as the first was built on the data.</p>
+<ul>
+<li>The first level is the ordinary index, \(n_1\) blocks.</li>
+<li>The second level has one entry per first-level block (a primary index on a sorted file), so it has \(n_2\)<wbr>\({}= \lceil n_1 / \text{fo} \rceil\) blocks.</li>
+<li>Keep going, \(n_{i+1}\)<wbr>\({}= \lceil n_i / \text{fo} \rceil\), until a level fits in one block. That block is the top.</li>
+</ul>
+<p>Here \(\text{fo}\) is the <em class="t">fan-out</em>, the number of entries in an index block, which is the index blocking factor \(\text{bfr}_I\). A lookup reads one block per level and then the data block.</p>
+<div class="eq boxed">\[t = \left\lceil \log_{\text{fo}} N_I \right\rceil, \qquad \text{cost} = t + 1\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(t\) is the number of levels and \(N_I\) is the number of first-level entries. \(\log_{\text{fo}}\) asks "how many times can I divide \(N_I\) by fo before reaching 1?" (see <a href="../basics/#logs">B.1</a>). Each level divides the number of candidates by fo, so that many levels are needed. The \(+1\) is the final data block.</p>
+<p><strong>Example.</strong> The primary index of 2.5 has \(N_I = 4000\) entries and \(\text{fo} = 51\). Level by level, 79 blocks, then \(\lceil 79/51 \rceil = 2\), then 1. So \(t = 3\), and \(\lceil \log_{51} 4000 \rceil\)<wbr>\({}= 3\) agrees (\(51^2\)<wbr>\({}= 2601\)<wbr>\({}\lt 4000\)<wbr>\({}\le 132651\)<wbr>\({}= 51^3\)). Cost \(3 + 1 = 4\), down from 8 with binary search.</p>
+</div>
+<figure class="slide"><img src="{{ASSETS}}slides/L10/p04.webp" alt="Slide: multi-level index drawn as a tree, index C on index B on index A on the data" loading="lazy">
+<figcaption>L10, slide 4. The three levels C, B and A drawn as a tree. Each node is one block.</figcaption></figure>
+
+<h3>Search trees</h3>
+<p>Drawn this way, a multi-level index is a tree in which every node is one disk block. L10 defines a <em class="t">search tree of order \(p\)</em>. Each node holds at most \(p\) pointers and one fewer keys,</p>
+<div class="eq">\[\langle P_1, K_1, P_2, \dots, K_{q-1}, P_q \rangle, \quad q \le p,\]</div>
+<p>with \(K_1\)<wbr>\({}\lt K_2\)<wbr>\({}\lt \dots\)<wbr>\({}\lt K_{q-1}\). Pointer \(P_i\) leads to the subtree of values \(X\) with \(K_{i-1} \lt X \lt K_i\). \(P_1\) covers everything below \(K_1\) and \(P_q\) everything above \(K_{q-1}\). The order \(p\) counts pointers, not keys.</p>
+<p>For the tree to be fast, it must be <em class="t">balanced</em>, meaning every leaf is at the same depth. An unbalanced tree can degrade into a long chain, and then a lookup reads many blocks. Inserting and deleting should also not require rebuilding large parts of the tree. A plain multi-level index fails this second test, because it is a set of sorted files and an insert into a sorted file shifts everything after it. B-trees and B+-trees solve both problems.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Levels \(t\)<wbr>\({}= \lceil \log_{\text{fo}} N_I \rceil\), lookup cost \(t + 1\), with fo the entries per index block.</li>
+<li>Order \(p\) means at most \(p\) pointers and \(p - 1\) keys per node.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Turn the secondary index on \(K\) from 2.5 (40,000 entries, 40 per block) into a multi-level index. How many levels, and how many block accesses for \(K = \text{val}\)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(n_{i+1}\)<wbr>\({}= \lceil n_i/\text{fo} \rceil\) until 1 block, then cost \(= t + 1\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#multilevel">2.7</a>, Reading the formula for \(t\).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Level 1 is the index itself, \(\lceil 40000/40 \rceil = 1000\) blocks.</li>
+<li>Level 2 has one entry per level-1 block, so \(\lceil 1000/40 \rceil = 25\) blocks.</li>
+<li>Level 3 has \(\lceil 25/40 \rceil = 1\) block. Stop.</li>
+<li>\(t = 3\) levels, plus 1 data block. Cost 4, down from 11.</li>
+<li>Check. \(\lceil \log_{40} 40000 \rceil\)<wbr>\({}= 3\), because \(40^2\)<wbr>\({}= 1600\)<wbr>\({}\lt 40000\)<wbr>\({}\le 64000\)<wbr>\({}= 40^3\).</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="btree"><span class="num">2.8</span>B-trees, their order and their height</h2>
+<p class="slides">Lecture L10, slides 7 to 10 · Class notes, pages 31 to 34</p>
+<p class="oneline">A balanced search tree whose nodes are blocks, with a data pointer stored beside every key.</p>
+<p>A <em class="t">B-tree</em> keeps itself balanced as rows are inserted and deleted. Inserts and deletes are easy while a node has room. When a node is full it splits in two and passes a key up to its parent, and when a node becomes nearly empty it merges with a neighbour. These are the "complex" cases on slide 8. Because splits pass keys upward, the tree grows at the root, which keeps every leaf at the same depth.</p>
+<p>In a B-tree every node has the same form. Next to each key \(K_i\) sits a <em class="t">data pointer</em> \(Pr_i\) to the row (or block) with that key. Write \(E_i = \langle K_i, Pr_i \rangle\) for a key with its data pointer. A node is</p>
+<div class="eq">\[\langle P_1, E_1, P_2, E_2, \dots, E_{q-1}, P_q \rangle.\]</div>
+<p>The slide lists seven rules for a B-tree of order \(p\).</p>
+<ol>
+<li>Each node has the form above, with \(q \le p\).</li>
+<li>Keys in a node are in increasing order.</li>
+<li>\(P_i\) leads to values between \(K_{i-1}\) and \(K_i\), as in any search tree.</li>
+<li>A node has at most \(p\) tree pointers.</li>
+<li>Every node except the root and the leaves has at least \(\lceil p/2 \rceil\) tree pointers. The root has at least 2 unless it is the only node.</li>
+<li>A node with \(q\) tree pointers has \(q - 1\) keys.</li>
+<li>All leaves are at the same level, and their tree pointers are empty.</li>
+</ol>
+<p>Rule 5 is what keeps the tree short. Every node is at least half full, so the tree cannot become thin and deep.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L10/p09.webp" alt="Slide: B-tree node with tree pointers alternating with key and data pointer pairs" loading="lazy">
+<figcaption>L10, slide 9. A B-tree node. Tree pointers alternate with (key, data pointer) pairs.</figcaption></figure>
+
+<h3>The order of a B-tree from the block size</h3>
+<p>A node is one block, so the order \(p\) is the largest number of pointers whose node still fits in \(B\) bytes. A node with \(p\) tree pointers has \(p - 1\) keys and \(p - 1\) data pointers.</p>
+<div class="eq boxed">\[p \cdot l_{\text{blkptr}} + (p - 1)(l_K + l_{\text{recptr}}) \le B\]</div>
+<figure class="slide"><img src="{{ASSETS}}slides/CN/p31.webp" alt="Class notes: with block pointer and key both 10 bytes and B equal 1024, 30p minus 20 at most 1024, p at most 34.8" loading="lazy">
+<figcaption>Class notes, page 31. The board's working. It ends with \(p = 33\), but \(p \le 34.8\) gives \(p = 34\). Two-thirds of either is 22.</figcaption></figure>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Order and height of a B-tree</h4>
+<ol class="steps lines">
+<li>A node holds \(p\) tree pointers, \(p - 1\) keys and \(p - 1\) data pointers, and must fit in one block. \(p \cdot l_{\text{blkptr}} + (p-1)(l_K + l_{\text{recptr}})\)<wbr>\({}\le B\).</li>
+<li>Board numbers, \(l_{\text{blkptr}}\)<wbr>\({}= l_K\)<wbr>\({}= l_{\text{recptr}}\)<wbr>\({}= 10\) and \(B = 1024\). \(10p + 20(p - 1) \le 1024\), so \(30p - 20 \le 1024\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The tree pointers take \(10p\) bytes.</li>
+<li>Each of the \(p-1\) (key, data pointer) pairs takes \(10 + 10 = 20\) bytes, so \(20(p-1)\).</li>
+<li>Expand, \(10p + 20p - 20 = 30p - 20\). The board used 10 bytes for the data pointer in this example, not the 15 of 2.5.</li>
+</ol></details></li>
+<li>\(30p \le 1044\), so \(p \le 34.8\), and \(p = 34\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Add 20 to both sides. \(30p \le 1044\).</li>
+<li>Divide by 30. \(p \le 34.8\).</li>
+<li>\(p\) is a whole number of pointers and the node must fit, so round down to 34. Check, \(30 \times 34 - 20\)<wbr>\({}= 1000\)<wbr>\({}\le 1024\), while \(30 \times 35 - 20\)<wbr>\({}= 1030\)<wbr>\({}\gt 1024\).</li>
+</ol></details></li>
+<li>Nodes are about two-thirds full on average, so about \(\frac23 \times 34 \approx 22\) pointers (21 keys) per node.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Rule 5 guarantees at least half full. After many random inserts and splits, nodes settle at about two-thirds full, the rule of thumb the board used.</li>
+<li>\(\frac23 \times 34 = 22.7\), rounded down to 22. The board had \(\frac23 \times 33 = 22\). Same answer.</li>
+</ol></details></li>
+<li>With 22 pointers per node, \(t\) levels hold \(22^t - 1\) keys. For 40,000 keys, \(22^3 - 1 = 10647\) is too few and \(22^4 - 1 = 234255\) is enough. So 4 levels.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>Level 1 (the root) has 1 node, level 2 has 22, level 3 has \(22^2 = 484\), level 4 has \(22^3 = 10648\).</li>
+<li>Each node holds 21 keys. So 3 levels hold \(21 \times (1 + 22 + 484)\)<wbr>\({}= 21 \times 507\)<wbr>\({}= 10647\).</li>
+<li>That is \(22^3 - 1\). In general \(21(1 + 22 + \dots + 22^{t-1})\)<wbr>\({}= 22^t - 1\), a geometric sum.</li>
+<li>4 levels hold \(22^4 - 1 = 234255 \ge 40000\). The board's shortcut \(\lceil \log_{22} 40000 \rceil\)<wbr>\({}= \lceil 3.43 \rceil\)<wbr>\({}= 4\) gives the same.</li>
+</ol></details></li>
+<li>A search reads at most one node per level and then the data block. At most \(4 + 1 = 5\) block accesses.</li>
+</ol>
+</div>
+<p>A B-tree search can stop early. If the key is found in an internal node, its data pointer is right there. But most keys live in the bottom level (there are 10,648 nodes at level 4 against 507 above it), so plan for the worst case.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>B-tree node, \(p\) tree pointers and \(p - 1\) (key, data pointer) pairs in one block.</li>
+<li>Every non-root internal node is at least half full. In practice about two-thirds.</li>
+<li>Board example, \(p = 34\), about 22 in use, 4 levels for 40,000 keys, 5 block accesses.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="bplustree"><span class="num">2.9</span>B+-trees, their order and their height</h2>
+<p class="slides">Lecture L10, slides 10 to 13 · Class notes, pages 35 to 40</p>
+<p class="oneline">Keep data pointers only in the leaves, chain the leaves together, and the internal nodes get a bigger fan-out.</p>
+<p>A <em class="t">B+-tree</em> changes two things.</p>
+<ul>
+<li>Internal nodes hold only keys and tree pointers. There are no data pointers in them, so each internal entry is shorter and more fit in a block. More pointers per node means a shorter tree.</li>
+<li>Every key appears in a leaf, with its data pointer. The leaves are linked left to right by a pointer \(P_{\text{next}}\), so a range query (all keys from 100 to 250) finds the first key and then walks along the leaves.</li>
+</ul>
+<p>The two node types have different forms.</p>
+<div class="eq">\[\text{internal: } \langle P_1, K_1, P_2, \dots, K_{q-1}, P_q \rangle\]</div>
+<div class="eq">\[\text{leaf: } \langle E_1, E_2, \dots, E_{q-1}, P_{\text{next}} \rangle\]</div>
+<p>As in 2.8, \(E_i = \langle K_i, Pr_i \rangle\) is a key with its data pointer.</p>
+<p>In an internal node, \(P_i\) leads to values with \(K_{i-1} \lt X \le K_i\). A value equal to a separator key goes to the left. (Slide 11 states it this way.)</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L10/p13.webp" alt="Slide: B+-tree internal node with only tree pointers and keys, and a leaf node with key and data pointer pairs and a pointer to the next leaf" loading="lazy">
+<figcaption>L10, slide 13. Internal node above, leaf node below. Data pointers appear only in the leaf, which also points to the next leaf.</figcaption></figure>
+
+<h3>The two orders</h3>
+<p>Because the nodes differ, a B+-tree has two orders, \(p\) for internal nodes and \(p_{\text{leaf}}\) for leaves. The board called both "\(q\)".</p>
+<div class="eq boxed">\[p \cdot l_{\text{blkptr}} + (p - 1)\, l_K \le B\]</div>
+<div class="eq boxed">\[p_{\text{leaf}}\,(l_K + l_{\text{recptr}}) + l_{\text{blkptr}} \le B\]</div>
+<div class="card goal"><span class="tag">Reading the formulas</span>
+<p>The internal node has \(p\) tree pointers and \(p - 1\) keys, as in any search tree, but no data pointers. The leaf has \(p_{\text{leaf}}\) (key, data pointer) pairs plus one block pointer to the next leaf.</p>
+<p>With the board's numbers (all 10 bytes, \(B = 1024\)), internal \(10p + 10(p-1) \le 1024\), so \(20p \le 1034\) and \(p \le 51.7\), giving \(p = 51\). Leaf \(20\,p_{\text{leaf}} + 10\)<wbr>\({}\le 1024\), so \(20\,p_{\text{leaf}} \le 1014\) and \(p_{\text{leaf}} \le 50.7\), giving \(p_{\text{leaf}} = 50\).</p>
+<p>Compare with the B-tree's \(p = 34\) from the same block. Dropping the data pointers from internal nodes raised the fan-out from 34 to 51.</p>
+</div>
+<figure class="slide"><img src="{{ASSETS}}slides/CN/p35.webp" alt="Class notes: B+ tree leaf node, q times 10 plus 10 plus 10 at most 1024, 20q at most 1014, q at most 50 plus 1, at most 51" loading="lazy">
+<figcaption>Class notes, page 35. The leaf calculation. \(20q \le 1014\) gives 50 pairs. The board wrote "\(q \le 50 + 1 \le 51\)", counting the next-leaf pointer as a 51st pointer.</figcaption></figure>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Order and height of a B+-tree</h4>
+<ol class="steps lines">
+<li>For an internal node, \(p \cdot l_{\text{blkptr}} + (p-1)\,l_K\)<wbr>\({}\le B\). Board numbers \(20p - 10 \le 1024\), so \(p = 51\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>\(10p + 10(p - 1) = 20p - 10\).</li>
+<li>Add 10 to both sides. \(20p \le 1034\).</li>
+<li>Divide by 20. \(p \le 51.7\), round down to 51. Check, \(20 \times 51 - 10\)<wbr>\({}= 1010\)<wbr>\({}\le 1024\).</li>
+</ol></details></li>
+<li>For a leaf, \(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}}\)<wbr>\({}\le B\). Board numbers \(20\,p_{\text{leaf}} + 10\)<wbr>\({}\le 1024\), so \(p_{\text{leaf}} = 50\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Subtract 10 from both sides. \(20\,p_{\text{leaf}} \le 1014\), so \(p_{\text{leaf}} \le 50.7\).</li>
+<li>Round down to 50 pairs. Check, \(20 \times 50 + 10\)<wbr>\({}= 1010\)<wbr>\({}\le 1024\).</li>
+</ol></details></li>
+<li>At two-thirds full, internal nodes have about \(\frac23 \times 51 = 34\) pointers and leaves about 34 entries (the board's figure, \(\frac23 \times 51\)). Strictly \(\frac23 \times 50 \approx 33\).</li>
+<li>Count the nodes bottom up. Leaves \(\lceil 40000/34 \rceil = 1177\). Parents of leaves \(\lceil 1177/34 \rceil = 35\). These 35 fit under one root, since a node can hold up to 51 pointers.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>Each leaf holds about 34 keys, so 40,000 keys need about 1177 leaves.</li>
+<li>Each internal node above them points to about 34 leaves, so about 35 such nodes.</li>
+<li>At exactly 34 per node, 35 nodes would need 2 nodes above them and then a root, which is 4 levels. But "two-thirds full" is an average, not a limit.</li>
+<li>A root may hold up to 51 pointers, and \(35 \le 51\), so a single root can point to all 35. That gives root, 35 internal nodes, 1177 leaves.</li>
+</ol></details></li>
+<li>So the tree has 3 levels. The board checked it as \(34 \times 34 \times 34\)<wbr>\({}= 39304 \approx 40000\). A full tree of 3 levels holds up to \(51 \times 51 \times 50\)<wbr>\({}= 130050\).</li>
+<li>A search reads one node per level and then the data block. \(3 + 1 = 4\) block accesses, against 5 for the B-tree.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Using the B-tree node formula for a B+-tree internal node. A B+-tree internal node has no data pointers, so its entries are shorter and its order is higher. A B+-tree also always needs a leaf read, because the data pointers live only in the leaves.</p></div>
+
+<h3>Inserting into a B+-tree</h3>
+<p>The slides do not work an insertion, so this follows the standard method. Find the leaf where the key belongs and put it there in order. If the leaf now has too many entries, split it into two leaves and copy the largest key of the left half up into the parent as a separator. If the parent now has too many pointers, split it too, but this time move its middle key up (it does not stay in either half). If the root splits, make a new root above it. This is the only way the tree gets taller, so all leaves stay at the same depth.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Order \(p = 3\) (at most 3 pointers in an internal node) and at most 2 keys in a leaf. Insert 10, 20, 30, 40, 50, 60, 70.</p>
+<ol class="steps">
+<li>10 and 20 go into one leaf, [10, 20].</li>
+<li>30 makes [10, 20, 30], too many. Split into [10, 20] and [30]. Copy 20 up. The root is [20].</li>
+<li>40 goes right (\(40 \gt 20\)), making [30, 40].</li>
+<li>50 makes [30, 40, 50]. Split into [30, 40] and [50], copy 40 up. Root [20, 40].</li>
+<li>60 joins [50], making [50, 60].</li>
+<li>70 makes [50, 60, 70]. Split into [50, 60] and [70], copy 60 up. The root would be [20, 40, 60] with 4 pointers, more than 3.</li>
+<li>Split the root. Move the middle key 40 up into a new root. Left internal node [20], right internal node [60].</li>
+<li>Final tree. Root [40]. Under it, [20] with leaves [10, 20] and [30, 40], and [60] with leaves [50, 60] and [70]. All leaves are at depth 3.</li>
+<li>Check by searching 40. At the root, \(40 \le 40\), go left. At [20], \(40 \gt 20\), go right. Leaf [30, 40] holds it.</li>
+</ol></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>In a B+-tree the data pointers are only in the leaves, the leaves are chained, and internal nodes only steer the search.</li>
+<li>Internal order from \(p\,l_{\text{blkptr}} + (p-1)l_K\)<wbr>\({}\le B\). Leaf order from \(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}}\)<wbr>\({}\le B\).</li>
+<li>Board example, 51 and 50, about 34 in use, 3 levels for 40,000 keys, 4 block accesses.</li>
+<li>Leaf split copies a key up. Internal split moves a key up. The tree grows only at the root.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Class notes</span><span>Block size 1024 bytes, key 10 bytes, block pointer 10 bytes, record pointer 10 bytes. Find the order of a B-tree and of a B+-tree (internal and leaf), and the number of levels each needs for 40,000 keys if nodes are two-thirds full.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">B-tree \(p\,l_{\text{blkptr}} + (p-1)(l_K + l_{\text{recptr}})\)<wbr>\({}\le B\). B+-tree internal \(p\,l_{\text{blkptr}} + (p-1)l_K\)<wbr>\({}\le B\), leaf \(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}}\)<wbr>\({}\le B\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#btree">2.8</a>, box "Order and height of a B-tree", and <a href="#bplustree">2.9</a>, box "Order and height of a B+-tree".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>B-tree. \(10p + 20(p-1) \le 1024\), so \(30p \le 1044\), \(p = 34\).</li>
+<li>Two-thirds full gives about 22 pointers. \(22^3 - 1\)<wbr>\({}= 10647\)<wbr>\({}\lt 40000\)<wbr>\({}\le 234255\)<wbr>\({}= 22^4 - 1\), so 4 levels.</li>
+<li>B+-tree internal. \(10p + 10(p - 1) \le 1024\), so \(20p \le 1034\), \(p = 51\).</li>
+<li>B+-tree leaf. \(20\,p_{\text{leaf}} + 10\)<wbr>\({}\le 1024\), so \(p_{\text{leaf}} = 50\).</li>
+<li>Two-thirds full gives about 34 for both. 1177 leaves, about 35 parents, one root. 3 levels.</li>
+<li>Check. \(34^3 = 39304\), close to 40,000, which is the board's check. The B+-tree is one level shorter because its internal nodes have a higher fan-out.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>\(B = 4096\), key 16 bytes, block pointer 8 bytes, record pointer 12 bytes. Find the B+-tree orders, and the most keys a full 3-level B+-tree can index.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Internal \(p\,l_{\text{blkptr}} + (p-1)l_K\)<wbr>\({}\le B\). Leaf \(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}}\)<wbr>\({}\le B\). Full 3 levels hold \(p \cdot p \cdot p_{\text{leaf}}\) keys.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#bplustree">2.9</a>, box "Order and height of a B+-tree", lines 1, 2 and 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Internal. \(8p + 16(p - 1) \le 4096\), so \(24p - 16 \le 4096\).</li>
+<li>Add 16. \(24p \le 4112\), so \(p \le 171.3\), and \(p = 171\).</li>
+<li>Leaf. \(p_{\text{leaf}}(16 + 12) + 8\)<wbr>\({}\le 4096\), so \(28\,p_{\text{leaf}} \le 4088\), \(p_{\text{leaf}} \le 146\). So \(p_{\text{leaf}} = 146\).</li>
+<li>A full 3-level tree has a root with 171 children, each with 171 leaves, each with 146 keys. \(171 \times 171 \times 146\)<wbr>\({}= 29241 \times 146\)<wbr>\({}= 4269186\).</li>
+<li>Check the orders fit. \(24 \times 171 - 16\)<wbr>\({}= 4088\)<wbr>\({}\le 4096\), and \(28 \times 146 + 8\)<wbr>\({}= 4096\)<wbr>\({}\le 4096\).</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 5<span>L16 · Bitmap indices</span></div>
+
+<section>
+<h2 id="bitmap"><span class="num">2.10</span>Bitmap indexes</h2>
+<p class="slides">Lecture L16, slides 2 to 5</p>
+<p class="oneline">For each value of a column, store one bit per row saying whether the row has that value.</p>
+<p>Take a relation with \(n\) rows and an attribute \(A_i\) that takes \(l\) distinct values \(v_1, \dots, v_l\). A <em class="t">bitmap index</em> on \(A_i\) is \(l\) bit vectors, one per value, each \(n\) bits long. Bit \(k\) of the vector for \(v_j\) is 1 if row \(k\) has \(A_i = v_j\), and 0 otherwise.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L16/p03.webp" alt="Slide: eight cars with make and colour, and the bitmaps for Maruti, Tata, Mahindra and for five colours" loading="lazy">
+<figcaption>L16, slide 3. Eight cars. Each make and each colour gets its own column of bits.</figcaption></figure>
+<p>Queries become bit operations, which a processor does 64 bits at a time.</p>
+<ul>
+<li>\(A = v\) reads the one vector for \(v\) and returns the rows with a 1.</li>
+<li>Conditions joined by AND combine their vectors with a bitwise AND. Conditions joined by OR use a bitwise OR. NOT flips every bit.</li>
+<li>Counting rows (COUNT(*)) just counts the 1s, without reading any data.</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>From the slide, Make = Maruti AND Color = red.</p>
+<ol class="steps">
+<li>Maruti is 1 1 0 0 1 0 0 1 (rows 1, 2, 5, 8).</li>
+<li>red is 1 0 0 0 0 0 0 1 (rows 1 and 8).</li>
+<li>AND bit by bit gives 1 0 0 0 0 0 0 1. The answer is cars 1 and 8, both red Marutis.</li>
+<li>Color = white OR Color = blue. white is 0 0 1 0 1 0 0 0 and blue is 0 1 0 0 0 1 0 0. OR gives 0 1 1 0 1 1 0 0, cars 2, 3, 5 and 6.</li>
+</ol></div>
+<div class="card watch"><span class="tag">Slide slip</span>
+<p>Slide 4 writes the AND example as \((A = \text{val}_1)\) and \((A = \text{val}_2)\), on the same attribute. A row has only one value of \(A\), so that query is always empty. It means two conditions on two different attributes, as in the example above. The OR example on the same slide also says "logical and" where it means "logical or".</p></div>
+<p>L16 lists why bitmaps are useful. They are built in one scan of the relation. They answer AND, OR and range queries (a range is an OR of the values in it). They can be built when needed and dropped afterwards, even on intermediate results. This makes them a good fit for analytical and dashboard queries over columns with few distinct values, such as gender, state or product category. The size is \(l \times n\) bits, so a column with many distinct values (a key) makes a huge, mostly-zero bitmap.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>One bit vector of length \(n\) per distinct value, \(l \times n\) bits in all.</li>
+<li>AND, OR and NOT of conditions become bitwise AND, OR and NOT of vectors.</li>
+<li>Good for few distinct values and read-mostly analytical queries.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has 40,000 rows and attribute \(A\) has 200 distinct values. How big is a bitmap index on \(A\) in bytes, and in 1024-byte blocks? How many blocks does the query \(A = \text{val}\) read from it?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Size \(= l \times n\) bits, with 8 bits per byte.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#bitmap">2.10</a>, the definition and the Remember box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>One vector is 40,000 bits, which is \(40000/8 = 5000\) bytes.</li>
+<li>That is \(\lceil 5000/1024 \rceil = 5\) blocks per vector.</li>
+<li>200 vectors take \(200 \times 5000 = 1000000\) bytes, about \(\lceil 1000000/1024 \rceil\)<wbr>\({}= 977\) blocks if packed tightly, or 1000 blocks if each vector starts a new block.</li>
+<li>\(A = \text{val}\) reads only its own vector, 5 blocks. Then the 200 matching rows are fetched from the data file as with any secondary index.</li>
+<li>Check. The data file of 2.5 was 4000 blocks, so the whole bitmap index is about a quarter of the data. A vector per value is 5 blocks, comparable to the 5-block secondary index of 2.5.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">2.11</span>In the exam hall</h2>
+<p class="oneline">Match the question to a box on this page, write the formula first, then put the numbers in.</p>
+<table class="tbl">
+<tr><th>If the question says</th><th>Go to</th></tr>
+<tr><td>"insert these keys", "global depth", "directory doubles"</td><td><a href="#extendible">2.1</a>, extendible hashing box</td></tr>
+<tr><td>"split pointer", "\(K \bmod 2M\)", "which bucket splits next"</td><td><a href="#linear">2.3</a>, linear hashing box</td></tr>
+<tr><td>"primary, clustering or secondary"</td><td><a href="#index-types">2.4</a></td></tr>
+<tr><td>"how many block accesses", "row length, block size, pointer size"</td><td><a href="#index-costs">2.5</a>, the index box</td></tr>
+<tr><td>"\(M\) buffers", "runs", "merge"</td><td><a href="#sorting">2.6</a></td></tr>
+<tr><td>"index on the index", "levels"</td><td><a href="#multilevel">2.7</a></td></tr>
+<tr><td>"order of a B-tree", "height"</td><td><a href="#btree">2.8</a> or <a href="#bplustree">2.9</a></td></tr>
+<tr><td>"bit vectors", "AND of two conditions"</td><td><a href="#bitmap">2.10</a></td></tr>
+</table>
+<h3>What to write first</h3>
+<ul>
+<li>For any cost question, start with \(\text{bfr}\)<wbr>\({}= \lfloor B/l \rfloor\) and \(n = \lceil N/\text{bfr} \rceil\), for the data file and then for the index. Most of the marks are in getting these two lines right.</li>
+<li>Write which pointer an index entry holds (block or row) before computing its length.</li>
+<li>For hashing traces, draw the file after every split, not just at the end. A marker can then give credit for the steps that are right.</li>
+<li>State any choice the question leaves open, such as leading or trailing bits, or first-key or last-key anchors.</li>
+</ul>
+<h3>Quick checks on an answer</h3>
+<ul>
+<li>A blocking factor is a whole number, and \(\text{bfr} \times l\)<wbr>\({}\le B\)<wbr>\({}\lt (\text{bfr} + 1) \times l\).</li>
+<li>An index lookup costs far less than a scan. If your index answer is near \(n_r/2\), something is wrong.</li>
+<li>A primary index is smaller than a secondary index on the same key (one entry per block against one per row).</li>
+<li>A tree order must fit. Put it back into the inequality and check the bytes come to at most \(B\), and that one more pointer would not fit.</li>
+<li>B+-tree height is at most the B-tree height for the same block size, because its internal fan-out is larger.</li>
+<li>In a linear hashing trace, the number of buckets equals the starting \(M\) plus the number of overflows so far.</li>
+</ul>
+</section>

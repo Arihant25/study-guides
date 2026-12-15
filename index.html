@@ -31,6 +31,7 @@
   --sociology: #7a5200;
   --sp: #6b3fa0;
   --smai: #0b6285;
+  --ds: #475a78;
   --qmd: #4d6b00;
   --ui: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --read: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -50,6 +51,7 @@
     --sociology: #e9b860;
     --sp: #c7a8ff;
     --smai: #6cc8ec;
+    --ds: #a7b8d8;
     --qmd: #b6d96a;
   }
 }
@@ -123,6 +125,7 @@ h3 a:hover { color: var(--c); text-decoration: underline; text-decoration-thickn
 .sociology { --c: var(--sociology); }
 .sp { --c: var(--sp); }
 .smai { --c: var(--smai); }
+.ds { --c: var(--ds); }
 .qmd { --c: var(--qmd); }
 
 @media (min-width: 720px) {
@@ -160,7 +163,7 @@ footer a:hover { color: var(--ink); }
     <section class="term" aria-labelledby="spring-2027">
       <div class="term-head">
         <h2 id="spring-2027">Spring 2027</h2>
-        <span>1 course, in progress</span>
+        <span>2 courses, in progress</span>
       </div>
 
       <article class="course smai">
@@ -177,6 +180,24 @@ footer a:hover { color: var(--ink); }
             <li><a href="smai/2026/deep/">Deep learning</a><span>L20–L26</span></li>
             <li><a href="smai/2026/midsem/">Mid-sem 2026</a></li>
             <li><a href="smai/2026/endsem/">End-sem 2026</a></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="course ds">
+        <div class="code">CS4.401<small>ds</small></div>
+        <div>
+          <h3><a href="ds/">Data Systems</a></h3>
+          <p>The 2027 guide will be written as the slides come out. Until then, there is a prep guide built from all 25 lectures of the 2026 course, from how rows sit in pages to B+-trees, join algorithms, serializability and query optimisation. It works every block-access calculation from the instructor's board notes step by step, and solves the Quiz 2 task and the query processing assignment.</p>
+          <ul class="parts">
+            <li><a href="ds/2026/">2026 prep guide</a><span>start here</span></li>
+            <li><a href="ds/2026/basics/">Basics</a></li>
+            <li><a href="ds/2026/storage/">Storage</a><span>L01–L06</span></li>
+            <li><a href="ds/2026/indexing/">Hashing and indexes</a><span>L07–L10</span></li>
+            <li><a href="ds/2026/execution/">Operators and buffers</a><span>L11–L15</span></li>
+            <li><a href="ds/2026/transactions/">Transactions</a><span>L17–L22</span></li>
+            <li><a href="ds/2026/queries/">Query processing</a><span>L23–L25</span></li>
+            <li><a href="ds/2026/practice/">Practice papers</a></li>
           </ul>
         </div>
       </article>

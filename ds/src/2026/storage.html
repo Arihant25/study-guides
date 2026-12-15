@@ -1,0 +1,692 @@
+<!--desc: Data Systems storage from zero, lectures L01 to L06 of the 2026 course: relations, keys and SQL, data types and float encoding, files, segments and pages, slotted pages, row formats, heap and sorted file costs, and static external hashing with its I/O analysis.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 1</div>
+  <h1>Storage</h1>
+  <p class="lead">Lectures L01 to L06 of the 2026 course. It starts with what a relation is and ends with the cost of finding a row in a file of a billion rows. Most of the exam-style arithmetic in the course (blocking factors, block accesses, I/O counts) starts on this page. Budget about 7 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>This page follows the lectures in order. Each section explains one idea in plain words, gives its formulas with a small worked example, shows the method the course expects in two levels, and ends with questions. Questions marked "L06 slide" are problems the instructor put on the slides. "Class notes" marks a worked example from the handwritten board notes (up to 3 February 2026). "Practice" means the question was written for this guide.</p>
+<p>The method boxes have two levels. The numbered lines are what you would write on an exam paper. Under a line, the small "Why" link opens a step-by-step explanation of that line, one action per step. Read the lines first, then open the explanations you need.</p>
+<p>If logarithms, ceilings or "block access" are unfamiliar, read the <a href="../basics/#logs">basics on logarithms</a> and <a href="../basics/#units">units and blocks</a> first. This page uses both constantly.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>1.1 to 1.3 Relations, keys, select, project, join, SQL</td><td>L01</td><td>1 h</td></tr>
+<tr><td>1.4 to 1.5 Data types, float encoding, large values</td><td>L02</td><td>1 h</td></tr>
+<tr><td>1.6 to 1.9 Files, segments, pages, slotted pages, rows</td><td>L03 to L05</td><td>1.5 h</td></tr>
+<tr><td>1.10 Heap and sorted files, block access counts</td><td>L06</td><td>1.5 h</td></tr>
+<tr><td>1.11 to 1.12 Static external hashing and hash files</td><td>L06</td><td>1.5 h</td></tr>
+<tr><td>1.13 In the exam hall</td><td></td><td>0.5 h</td></tr>
+</table>
+<p>The times add up to 7 hours. If you are short of time, do 1.10 and 1.11 first. They are pure computation, and the index and query cost questions on later pages are built on them.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L01 to L06 and the class notes. There are no past exam papers for this course in the material, so the exam format is not known. Where the slides contain an arithmetic slip, this page says so and shows the correct number.</p></div>
+</section>
+
+<div class="part">Part 1<span>L01 · Data systems</span></div>
+
+<section>
+<h2 id="relations"><span class="num">1.1</span>Data, relations and keys</h2>
+<p class="slides">Lecture L01, slides 2 to 6</p>
+<p class="oneline">A relation is a table whose rows describe entities and whose columns take values from fixed sets.</p>
+<p>The course means by <em class="t">data</em> factual information with a definite origin and a definite meaning, created and read for some purpose. Data can be structured (a row in a spreadsheet) or unstructured (documents, images, audio, video, JSON or XML). Data Systems deals with structured data.</p>
+<h3>Domains, attributes and relations</h3>
+<p>An <em class="t">attribute</em> is a named property, such as Name or Salary. Each attribute takes values from a set called its <em class="t">domain</em>. Date of birth takes values from the domain of dates, names from the domain of character strings, salaries from the real numbers.</p>
+<p>A <em class="t">relation</em> is written \(R(A_1, A_2, \dots, A_n)\). \(R\) is its name and \(A_1\) to \(A_n\) are its attributes. For example Student(RollNo, Name, Degree, Major, YearofStudy). A relation is a table. The attributes are its columns and each row (also called a <em class="t">tuple</em>) describes one entity, here one student. The word comes from mathematics, where a relation is a set of tuples. That is why the rows of a relation have no order and no two rows are identical.</p>
+<ul>
+<li>Every relation has a unique name, and attribute names are unique within a relation.</li>
+<li>An attribute can only take values from its domain.</li>
+<li>A <em class="t">key</em> is a minimal set of one or more attributes whose values identify each row uniquely. "Minimal" means no attribute can be dropped from the set without losing uniqueness.</li>
+<li>A relation can have several keys, called <em class="t">candidate keys</em>. One of them is chosen as the <em class="t">primary key</em>.</li>
+</ul>
+<h3>Foreign keys</h3>
+<p>Rows of different relations are connected through keys. If relation \(R_1\) contains the key of relation \(R_2\) as one of its attributes, that attribute is a <em class="t">foreign key</em> in \(R_1\). The slide's example is Allot(Roomid, RollNumber, StartDate, EndDate, Dues). RollNumber is a foreign key pointing to Student. The row (112, 2024001001, 01-01-2024, 01-06-2024, …) says that the student with roll number 2024001001 was allotted room 112 from 1 January to 1 June 2024. A <em class="t">database</em> is a set of such relations linked through keys and foreign keys.</p>
+<h3>The four integrity constraints</h3>
+<table class="tbl">
+<tr><th>Constraint</th><th>What it says</th><th>Example of a violation</th></tr>
+<tr><td>Domain</td><td>Every attribute takes a value from its domain</td><td>Salary = "abc"</td></tr>
+<tr><td>Key</td><td>Every relation has a key, so no two rows agree on it</td><td>Two students with the same RollNo</td></tr>
+<tr><td>Entity integrity</td><td>The key cannot be NULL. Any attribute declared NOT NULL cannot be NULL either</td><td>A student row with RollNo = NULL</td></tr>
+<tr><td>Referential integrity</td><td>A foreign key value either matches a key value in the relation it points to, or is NULL</td><td>Allot has RollNumber 2024999999, but no student has that number</td></tr>
+</table>
+<p>NULL means "no value known". The key cannot be NULL because the key is what tells rows apart, and two NULL keys could not be told apart.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Relation = table, attribute = column with a domain, tuple = row.</li>
+<li>A key is a minimal set of attributes that identifies each row. One candidate key is the primary key.</li>
+<li>A foreign key holds the key value of a row in another relation.</li>
+<li>Four constraints: domain, key, entity integrity, referential integrity.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Employee(Eno, Name, Dno, Salary) and Department(Dnumber, Dname). Dno is a foreign key to Department. Which constraint does each change break? (a) insert an employee with Eno = NULL (b) insert an employee with Dno = 9 when no department 9 exists (c) delete department 5 while employees still have Dno = 5 (d) insert an employee with Dno = NULL</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">The four integrity constraints.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#relations">1.1</a>, table "The four integrity constraints".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) Eno is the key of Employee, and a key cannot be NULL. This breaks <strong>entity integrity</strong>.</li>
+<li>(b) Dno = 9 must match some Dnumber. None does, so this breaks <strong>referential integrity</strong>.</li>
+<li>(c) After the delete, the employees with Dno = 5 point at a department that no longer exists. This also breaks <strong>referential integrity</strong>. The system must refuse the delete, or change those Dno values (to NULL or to another department), or delete those employees too.</li>
+<li>(d) A NULL foreign key is allowed by the rule, unless Dno was declared NOT NULL. So this is <strong>allowed</strong> as stated.</li>
+<li>Check: only (a) touches a key of the relation being changed, and only (b) and (c) involve a value that must exist elsewhere.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="spj"><span class="num">1.2</span>Select, project and join</h2>
+<p class="slides">Lecture L01, slides 7 to 11</p>
+<p class="oneline">Select keeps rows, project keeps columns, join glues rows of two relations that match.</p>
+<p>Two relations \(R(A_1, \dots, A_n)\) and \(S(B_1, \dots, B_m)\) are <em class="t">union compatible</em> if \(m = n\) and \(A_i\) has the same domain as \(B_i\) for each \(i\) from 1 to \(n\). Only then do union \(R \cup S\), intersection \(R \cap S\) and difference \(R - S\) make sense, because the rows have the same shape.</p>
+<h3>Select, \(\sigma\)</h3>
+<p>\(\sigma_c(R)\) (sigma) returns the rows of \(R\) that satisfy the condition \(c\). The condition compares attributes with values and can combine comparisons with "and" and "or". For example \(\sigma_{\text{Salary} > 25000 \wedge \text{Salary} < 150000}(\text{Employee})\) gives the employees earning between 25000 and 150000. The symbol \(\wedge\) means "and" and \(\vee\) means "or".</p>
+<h3>Project, \(\pi\)</h3>
+<p>\(\pi_{A,B,C}(R)\) (pi) keeps only the columns \(A\), \(B\), \(C\). Since a relation is a set, identical rows collapse into one. If two employees have the same name, work in the same department and earn the same salary, \(\pi_{\text{Ename}, \text{Dno}, \text{Salary}}(\text{Employee})\) shows that row once.</p>
+<h3>Join, \(\join\)</h3>
+<p>\(R \join_{R.A = S.B} S\) pairs every row of \(R\) with every row of \(S\) for which the join condition holds, and joins each pair into one longer row. When the condition is an equality, this is an <em class="t">equijoin</em>, the most common kind. For example Employee \(\join_{\text{Employee.Dno} = \text{Department.Dnumber}}\) Department gives, for each employee, the full row of the department they work in.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee has rows (1, Asha, 5), (2, Ravi, 4), (3, Meena, 5) for (Eno, Ename, Dno). Department has (4, Admin) and (5, Research) for (Dnumber, Dname).</p>
+<ol class="steps">
+<li>The join condition Dno = Dnumber holds for Asha with department 5, Ravi with 4 and Meena with 5.</li>
+<li>So the join has three rows: (1, Asha, 5, 5, Research), (2, Ravi, 4, 4, Admin), (3, Meena, 5, 5, Research).</li>
+<li>\(\pi_{\text{Ename}, \text{Dname}}\) of that gives (Asha, Research), (Ravi, Admin), (Meena, Research).</li>
+</ol></div>
+<h3>SPJ queries</h3>
+<p>Most queries combine these three operators. A <em class="t">select-project-join</em> (SPJ) query has the general form</p>
+<div class="eq">\[\pi_{L}\big(\sigma_{c}(R_1 \join \dots \join R_n)\big).\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Read it from the inside out. First join the \(n\) relations \(R_1\) to \(R_n\). Then keep the rows that satisfy the condition \(c\), an expression built from simple conditions \(C_1, \dots, C_k\) with "and" and "or". Last, keep only the columns in the list \(L\) (the slides call it AttrSet).</p>
+<p><strong>Example.</strong> \[\pi_{\text{Ename}, \text{Dname}}(\sigma_{\text{Sal} > 10^5}(E \join_{c} D)),\] where \(c\) is Dno = Dnumber and Sal is Salary, gives the names of employees earning over 100000 and the names of their departments. Page 5 shows that the order inside this expression is the starting point of query optimisation (<a href="../queries/#heuristic">5.2</a>).</p>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\sigma_c(R)\) keeps the rows satisfying \(c\). \(\pi_L(R)\) keeps the columns in \(L\) and removes duplicate rows.</li>
+<li>\(R \join_{R.A=S.B} S\) joins rows that agree on the condition. The result has at most \(|R| \cdot |S|\) rows.</li>
+<li>Union, intersection and difference need union-compatible relations.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="sql"><span class="num">1.3</span>SQL SELECT</h2>
+<p class="slides">Lecture L01, slides 12 to 16</p>
+<p class="oneline">SQL says what result is wanted, and the database decides how to compute it.</p>
+<p>SQL (Structured Query Language) queries, inserts, updates and deletes rows. A SQL statement only states what is wanted. The database management system (DBMS) chooses how to compute it efficiently, and most of this course is about how it does that.</p>
+<table class="tbl">
+<tr><th>Statement</th><th>Result</th></tr>
+<tr><td><code>Select * from Employee</code></td><td>All rows, all columns</td></tr>
+<tr><td><code>Select Name from Employee</code></td><td>All names, duplicates kept. The result is a <em class="t">bag</em> (a collection where repeats are allowed)</td></tr>
+<tr><td><code>Select Distinct Name from Employee</code></td><td>Each name once (a set)</td></tr>
+<tr><td><code>Select Eno from Employee</code></td><td>The same as with Distinct, because Eno is the key and so has no repeats</td></tr>
+<tr><td><code>Select Ename, Dname from Employee E, Department D where E.Dno = D.Dnumber and Salary &gt; 100000 and D.Location = 'Hyderabad'</code></td><td>An SPJ query: a join, two selections and a projection</td></tr>
+<tr><td><code>Select Dno, Count(*) from Employee Group by Dno</code></td><td>One row per department with its number of employees</td></tr>
+<tr><td><code>... Group by Dno Having Count(*) &gt; 10</code></td><td>Only departments with more than 10 employees</td></tr>
+<tr><td><code>... Order by Dno Desc</code></td><td>The same rows, sorted by Dno from largest to smallest</td></tr>
+</table>
+<p>Note the difference from relational algebra. SQL's SELECT keeps duplicates unless you write DISTINCT, while \(\pi\) removes them. <code>Where</code> filters rows before grouping. <code>Having</code> filters groups after grouping, which is why it can use Count(*).</p>
+<div class="card watch"><span class="tag">Slide typo</span>
+<p>Two slides write <code>Select Dno, Count(*) From Employee Group by Dnumber</code>. Dnumber is a column of Department, not Employee, so this should be <code>Group by Dno</code>. A grouped query can only select the grouping columns and aggregates.</p></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Write SQL and relational algebra for "the names of employees in department 5 who earn more than 50000".</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">SQL: <code>Select ... from ... where ...</code>. Algebra: \(\pi_L(\sigma_c(R))\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#spj">1.2</a> and <a href="#sql">1.3</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Only Employee is needed, so there is no join.</li>
+<li>SQL: <code>Select Ename from Employee where Dno = 5 and Salary &gt; 50000</code>.</li>
+<li>Algebra: \[\pi_{\text{Ename}}(\sigma_{\text{Dno} = 5 \wedge \text{Salary} > 50000}(\text{Employee})).\]</li>
+<li>Check: if two such employees share a name, SQL lists the name twice and the algebra lists it once. Adding Distinct to the SQL makes them agree.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L02 · Data formats</span></div>
+
+<section>
+<h2 id="datatypes"><span class="num">1.4</span>Data types and how values are stored</h2>
+<p class="slides">Lecture L02, slides 2 to 14</p>
+<p class="oneline">Each attribute is stored in a fixed format, and the format decides its size, its range and its precision.</p>
+<p>A value typed by a user (a date, an address, a salary) is rewritten into one of the DBMS's data types before it is stored. The choice matters for two reasons. A type that is too large wastes bytes on every row, which means more blocks and more block accesses. A type that is too small or too imprecise silently clips or rounds values.</p>
+<h3>Integers and booleans</h3>
+<p><code>BIT</code> is one bit. <code>BIT(M)</code> is an \(M\)-bit binary number, with \(M\) up to 64. <code>BOOL</code> is stored as a one-byte integer, where 0 means false and anything else true. The integer types differ only in size.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L02/p04.webp" alt="Slide: MySQL integer types TINYINT, SMALLINT, MEDIUMINT, INT, BIGINT with storage bytes and signed and unsigned ranges" loading="lazy">
+<figcaption>L02, slide 4. MySQL's integer types: 1, 2, 3, 4 and 8 bytes.</figcaption></figure>
+<div class="card goal"><span class="tag">Reading the table</span>
+<p>An integer of \(b\) bytes has \(8b\) bits and so \(2^{8b}\) possible bit patterns. <em class="t">Unsigned</em> uses them for \(0\) to \(2^{8b} - 1\). <em class="t">Signed</em> uses half for negatives, giving \(-2^{8b-1}\) to \(2^{8b-1} - 1\).</p>
+<p><strong>Example.</strong> TINYINT is 1 byte, 8 bits, 256 patterns. Unsigned: 0 to 255. Signed: \(-128\) to \(127\). An age fits in an unsigned TINYINT. A 10-digit roll number like 2024001001 fits in a signed INT, whose maximum is \(2^{31} - 1 = 2\,147\,483\,647\). A 12-digit number would not, and would need BIGINT.</p>
+</div>
+<h3>DECIMAL, FLOAT and DOUBLE</h3>
+<p><code>DECIMAL(M,N)</code> stores an exact value with \(M\) digits in total, \(N\) of them after the decimal point. <code>DECIMAL(5,2)</code> holds \(-999.99\) to \(999.99\), and <code>DECIMAL(M)</code> means <code>DECIMAL(M,0)</code>. Use it for money, where rounding errors are not acceptable.</p>
+<p><code>FLOAT</code> and <code>DOUBLE</code> store approximate values in the IEEE 754 binary format.</p>
+<table class="tbl">
+<tr><th>Type</th><th>Bytes</th><th>Sign bits</th><th>Exponent bits</th><th>Fraction bits</th><th>Exponent bias</th></tr>
+<tr><td>FLOAT (single precision)</td><td>4</td><td>1</td><td>8</td><td>23</td><td>127</td></tr>
+<tr><td>DOUBLE (double precision)</td><td>8</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
+</table>
+<p>A number is written in binary as \(1.f \times 2^{e}\), with exactly one 1 before the binary point. This is called the <em class="t">normalised</em> form, like scientific notation in base 2. The leading 1 is always there, so it is not stored. The stored fields are the sign (0 for positive), the exponent plus a fixed <em class="t">bias</em> (so that negative exponents become positive numbers), and the first 23 (or 52) bits of \(f\), rounded.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Encode a decimal number as a 32-bit float (the L02 example, 23.00089)</h4>
+<ol class="steps lines">
+<li>Integer part to binary: \(23 = 10111_2\).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Write 23 as a sum of powers of two: \(16 + 4 + 2 + 1\).</li>
+<li>Those are \(2^4, 2^2, 2^1, 2^0\), so the bits at positions 4, 2, 1, 0 are 1 and position 3 is 0.</li>
+<li>Reading from position 4 down gives \(10111\). See <a href="../basics/#binary">B.3</a>.</li>
+</ol></details></li>
+<li>Fraction part to binary by repeated doubling, ten zeros and then the first 1: \[0.00089 = 0.0000000000\,11101\dots_2\]
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>Doubling a fraction moves the binary point one place right. If the result is at least 1, the next bit is 1 and you subtract 1. Otherwise the next bit is 0.</li>
+<li>\(0.00089 \times 2^{10} = 0.911\), still below 1, so the first ten bits are all 0.</li>
+<li>\(0.00089 \times 2^{11} = 1.82\), so bit 11 is the first 1.</li>
+<li>Continuing the doubling gives the next bits \(1110100101\,0011101110\dots\). The pattern does not end, because 0.00089 is not a sum of finitely many powers of 2.</li>
+</ol></details></li>
+<li>Join and normalise: \[10111.0000000000\,11101\dots_2\] \[{}= 1.0111\,0000000000\,111\dots_2 \times 2^4\]
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Moving the binary point 4 places left divides by \(2^4\), so multiply by \(2^4\) to keep the value.</li>
+<li>Now exactly one 1 stands before the point, which is the normalised form.</li>
+</ol></details></li>
+<li>Sign bit 0 (positive). Exponent field \(127 + 4 = 131 = 10000011_2\).</li>
+<li>Fraction field: the first 23 bits after the point, rounded, which gives \(0111\,0000000000\,111010011\).
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>After "1." the bits are \(0111\) (from 10111), then the ten zeros, then \(1110100101\dots\).</li>
+<li>That is 4 + 10 = 14 bits, so 9 more are needed: \(111010010\).</li>
+<li>The next bit (the 24th) is 1, so round up: \(111010010 + 1 = 111010011\).</li>
+<li>The leading 1 before the point is not stored.</li>
+</ol></details></li>
+<li>Answer: <strong>0 10000011 01110000000000111010011</strong>. For DOUBLE, the exponent is \(1023 + 4 = 1027 = 10000000011_2\) and 52 fraction bits are kept.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Slide errors in this example</span>
+<p>L02 slide 6 writes the exponent field as 10000010, which is 130. The slide itself says the exponent is \(127 + 4 = 131\), which is 10000011. It also writes 0.00089 as .00000000000111011101111 with eleven zeros, but \(2^{-11} \approx 0.000488\) is the first power of 2 below 0.00089, so the first 1 is at position 11 (ten zeros). The correct fraction field is 01110000000000111010011, which is what a computer produces. The method on the slide is right.</p></div>
+<p>Because most decimal fractions have no finite binary form, FLOAT and DOUBLE arithmetic carries small errors. The slides add some cautions. Approximate types cause errors in arithmetic, so exact values are sometimes stored as character strings and converted when needed. Out-of-range input is either rejected or clipped to the nearest allowed value. <em class="t">Zero fill</em> pads small integers with leading zeros for display.</p>
+<h3>PostgreSQL NUMERIC</h3>
+<p>PostgreSQL stores exact decimals as an array of base-10000 "digits", each holding 4 decimal digits (NBASE = 10000, DEC_DIGITS = 4). A field <code>weight</code> says the power of 10000 of the first digit. The value is</p>
+<div class="eq">\[\text{value} = \sum_{i=0}^{n-1} d_i \times 10000^{\,w - i}.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(n\) is the number of stored digits (ndigits), \(d_i\) is the \(i\)-th of them and \(w\) is the weight. \(\sum\) adds one term per stored digit, from \(i = 0\) (the first) to \(i = n - 1\) (the last). Each digit is a number from 0 to 9999, multiplied by the power of 10000 for its place.</p>
+<p><strong>Example.</strong> 12345.678 splits into groups of four from the decimal point: 1 | 2345 . 6780. The digits are [1, 2345, 6780] with weight 1. The value is \(1 \times 10000^1\) \(+\, 2345 \times 10000^0\) \(+\, 6780 \times 10000^{-1}\)<wbr>\({}= 10000 + 2345 + 0.678\)<wbr>\({}= 12345.678\).</p>
+</div>
+<p>A column declared <code>numeric(p, s)</code> rounds to \(s\) places after the point and allows \(p\) digits in total. <code>numeric(3,1)</code> holds \(-99.9\) to \(99.9\). A negative scale rounds to the left of the point: <code>numeric(2,-3)</code> rounds to the nearest thousand, \(-99\,000\) to \(99\,000\). <code>numeric(3,5)</code> holds \(-0.00999\) to \(0.00999\).</p>
+<h3>Strings, dates and other types</h3>
+<ul>
+<li><code>CHAR(M)</code> always uses \(M\) characters. <code>VARCHAR(M)</code> uses the actual length plus 1 or 2 bytes to record that length. <code>BINARY</code> holds raw byte strings.</li>
+<li><code>TINYBLOB</code> holds up to 255 bytes and <code>BLOB</code> up to 65535 bytes. BLOB stands for binary large object.</li>
+<li>Dates and times have their own types (DATE, TIME, DATETIME, TIMESTAMP, YEAR), each with a "zero" value such as 0000-00-00.</li>
+<li>Spatial types store points, line strings (points joined by line segments) and polygons. JSON is stored as a string with functions to read and change its parts.</li>
+<li>Columns can have default values, chosen by the user or by the DBMS (NULL or zero).</li>
+</ul>
+<p>The slides' rule is to pick the tightest type that fits the data. Every wasted byte is repeated in every row.</p>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A table has 10 million rows. One column is stored as BIGINT (8 bytes) but its values are ages from 0 to 120. How much space does changing it to unsigned TINYINT save, and how many 8 KB pages is that?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Saving = rows × (old size − new size). Pages = saving ÷ page size.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#datatypes">1.4</a>, Reading the table for integer types.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Unsigned TINYINT holds 0 to 255, so ages up to 120 fit in 1 byte.</li>
+<li>Saving per row \(= 8 - 1 = 7\) bytes.</li>
+<li>Total saving \(= 10^7 \times 7 = 7 \times 10^7\) bytes, about 70 MB.</li>
+<li>One 8 KB page is 8192 bytes, so \(7 \times 10^7 / 8192 \approx 8545\) pages.</li>
+<li>Check: every full scan of the table now reads about 8545 fewer pages (<a href="#file-costs">1.10</a> turns that into time).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Encode \(-6.25\) as a 32-bit float.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Sign, exponent \(e + 127\) in 8 bits, 23 fraction bits of the normalised \(1.f \times 2^e\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#datatypes">1.4</a>, box "Encode a decimal number as a 32-bit float", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The number is negative, so the sign bit is 1. Work with 6.25.</li>
+<li>\(6 = 110_2\). \(0.25 = 2^{-2} = 0.01_2\). So \(6.25 = 110.01_2\).</li>
+<li>Normalise: \(110.01 = 1.1001 \times 2^2\).</li>
+<li>Exponent field \(127 + 2 = 129 = 10000001_2\).</li>
+<li>Fraction field: 1001 followed by 19 zeros. No rounding is needed because the binary form ends.</li>
+<li>Answer: 1 10000001 10010000000000000000000.</li>
+<li>Check: \(1.1001_2 \)<wbr>\({}= 1 + 0.5 + 0.0625 \)<wbr>\({}= 1.5625\), and \(1.5625 \times 4 = 6.25\).</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="large-values"><span class="num">1.5</span>Values larger than a page</h2>
+<p class="slides">Lecture L02, slides 15 and 16</p>
+<p class="oneline">A value too large for a page is stored elsewhere, and the row keeps a pointer to it.</p>
+<p>Most DBMSs do not let one row be larger than one page (<a href="#pages">1.7</a>). A long VARCHAR or BLOB is instead stored in separate <em class="t">overflow pages</em>, and the row stores a pointer to them. Each system has its own threshold.</p>
+<table class="tbl">
+<tr><th>System</th><th>Name</th><th>Moved out when larger than</th></tr>
+<tr><td>PostgreSQL</td><td>TOAST (The Oversized-Attribute Storage Technique)</td><td>about 2 KB</td></tr>
+<tr><td>MySQL</td><td>Overflow pages</td><td>half a page</td></tr>
+<tr><td>SQL Server</td><td>Overflow pages</td><td>a page</td></tr>
+</table>
+<p>Some systems can keep a very large value in an <em class="t">external file</em> outside the database and store only its path. Oracle calls this BFILE and Microsoft FILESTREAM. The DBMS cannot change the contents of such a file, so it gives no durability guarantee and no transaction protection for it. The slides add that objects under about 256 KB are best stored inside the database, because opening a file costs more than reading the value directly.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Rows must fit in a page. Large values go to overflow pages, with a pointer in the row.</li>
+<li>External files (BFILE, FILESTREAM) are outside the DBMS's control, so no transactions or durability for them.</li>
+</ul></div>
+</section>
+
+<div class="part">Part 3<span>L03 to L05 · Files, pages and rows</span></div>
+
+<section>
+<h2 id="files"><span class="num">1.6</span>Files, segments and extents</h2>
+<p class="slides">Lecture L03, slides 2 to 10</p>
+<p class="oneline">The DBMS keeps the database in ordinary files and manages their insides itself.</p>
+<p>The DBMS stores a database as one or more files on disk. The operating system (OS) sees only bytes and knows nothing about rows or tables. In the 1980s some DBMSs ran their own file systems on raw disks, and a few still can, but most modern systems use the OS's files.</p>
+<p>The <em class="t">storage manager</em> is the part of the DBMS that maintains these files. It treats each file as a collection of <em class="t">pages</em> (fixed-size blocks, see <a href="#pages">1.7</a>). It tracks which pages are read and written and where free space is. Some storage managers schedule their own I/O so that pages used together are close on disk (spatial locality) and pages used again soon are still in memory (temporal locality).</p>
+<h3>Blocks, extents and segments</h3>
+<ul>
+<li>A <em class="t">disk block</em> is the smallest unit the database reads or writes.</li>
+<li>An <em class="t">extent</em> is a run of contiguous disk blocks, allocated together. Contiguous blocks can be read one after another without seeking.</li>
+<li>A <em class="t">segment</em> is one or more extents holding one logical structure, such as one relation, one index or the free space list. When a segment fills up, the DBMS gives it a new extent.</li>
+</ul>
+<p>A segment works like a private address space inside the DBMS. It can allocate and release pages, iterate over all of its pages and be dropped as a whole. Its pages need not be in order on disk. If relation R2's pages sit between two runs of R1's pages and R2 is dropped, R1 can reuse that space. R1's rows are then no longer stored in insertion order, which is one reason SQL needs ORDER BY to guarantee an order.</p>
+<p>Every DBMS keeps at least two private segments. One is a <em class="t">segment inventory</em> (which blocks and extents belong to which segment). The other is a <em class="t">free space inventory</em> (which extents are free). Public segments hold the schema, the relations and temporary results.</p>
+<h3>Three ways to map a file onto disk blocks</h3>
+<table class="tbl">
+<tr><th>Scheme</th><th>Idea</th><th>For</th><th>Against</th></tr>
+<tr><td>Static file mapping</td><td>Each file gets one fixed contiguous region</td><td>Very simple, low overhead</td><td>Hard to resize</td></tr>
+<tr><td>Dynamic block mapping</td><td>A catalog lists every block of the file, anywhere on disk</td><td>Most flexible</td><td>Bookkeeping per block, one more lookup</td></tr>
+<tr><td>Dynamic extent mapping</td><td>The catalog lists extents (runs of blocks)</td><td>Handles growth with little overhead</td><td>Slight overhead</td></tr>
+</table>
+<p>The slides conclude that extent mapping is usually best. It grows like block mapping but keeps the catalog small and keeps blocks contiguous.</p>
+<h3>The system catalog</h3>
+<p>The DBMS records metadata in its <em class="t">catalog</em>: the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Special start-up code reads the catalog tables, since the normal code to read tables needs the catalog first.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Block (smallest unit), extent (contiguous blocks), segment (extents of one structure).</li>
+<li>Extent mapping is the usual choice.</li>
+<li>The catalog stores metadata as tables in a private database.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="pages"><span class="num">1.7</span>Pages and heap files</h2>
+<p class="slides">Lecture L04, slides 2 to 10</p>
+<p class="oneline">A page is a fixed-size block, and a heap file is an unordered set of pages.</p>
+<p>A <em class="t">database page</em> is a fixed-size block of data. It holds one kind of content only (rows, index entries, log records or metadata) and is self-contained, meaning everything needed to read it is inside it. Each page has a unique page id, and the DBMS maps page ids to physical locations through a lookup table. This extra step, called <em class="t">indirection</em>, lets a page move on disk without anything else changing.</p>
+<p>"Page" means three different sizes.</p>
+<ul>
+<li>A <em class="t">hardware page</em> (usually 4 KB) is the largest unit the storage device can write without the risk of writing only part of it.</li>
+<li>An <em class="t">OS page</em> is 4 KB (or 2 MB for large pages).</li>
+<li>A <em class="t">database page</em> is 512 bytes to 32 KB. The defaults are 4 KB in SQLite, Oracle, DB2 and RocksDB, 8 KB in SQL Server and PostgreSQL, and 16 KB in MySQL.</li>
+</ul>
+<p>The course studies four ways to organise the pages of a file. They are heap files, tree files, sorted (sequential, ISAM) files and hashed files. This section is about heap files. Sorted and hashed files are in <a href="#file-costs">1.10</a> and <a href="#hash-files">1.12</a>, trees on <a href="../indexing/#bplustree">page 2</a>.</p>
+<h3>Heap files</h3>
+<p>A <em class="t">heap file</em> is an unordered collection of pages, with rows in no particular order. It supports create, get, write and delete page, and iterate over all pages. If the heap is a single file, page \(i\) is found directly at byte offset</p>
+<div class="eq">\[\text{offset} = \text{page number} \times \text{page size}.\]</div>
+<p>For example, page 3 of a file with 8 KB pages starts at byte \(3 \times 8192 = 24576\).</p>
+<p>With several files, the DBMS needs to know which pages exist and which have free space. There are two designs. L06 shows a <em class="t">linked list</em>: a header page, stored at a known place, points to a list of full pages and a list of pages with free space. Each page holds two page-id pointers (previous and next) plus data. L04 shows a <em class="t">page directory</em>: special pages that record the location of every data page and its free space (number of free slots, list of empty pages). The directory must always agree with the data pages.</p>
+<div class="slidepair">
+<figure class="slide"><img src="{{ASSETS}}slides/L06/p03.webp" alt="Slide: heap file as two linked lists from a header page, one of full pages and one of pages with free space" loading="lazy">
+<figcaption>L06, slide 3. A heap file as linked lists. Finding free space means walking the free list.</figcaption></figure>
+<figure class="slide"><img src="{{ASSETS}}slides/L04/p13.webp" alt="Slide: slotted page with tuples growing from the top, slot array growing from the header at the bottom, free space between" loading="lazy">
+<figcaption>L04, slide 13. A slotted page, explained in the next section.</figcaption></figure>
+</div>
+<h3>The page header</h3>
+<p>Every page starts (or ends) with a <em class="t">header</em> holding metadata. It records the page size, a checksum (to detect corruption), the DBMS version, transaction visibility information, compression details, schema information, and summary statistics about the data on the page.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>A page is fixed-size, holds one kind of data, and has a unique id mapped to a disk location.</li>
+<li>Database pages are 512 B to 32 KB. Hardware pages are usually 4 KB.</li>
+<li>A heap file is unordered. Its pages are tracked by a linked list or a page directory.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="slotted"><span class="num">1.8</span>Slotted pages and tuple identifiers</h2>
+<p class="slides">Lecture L04, slides 11 to 22</p>
+<p class="oneline">A small array at the end of the page records where each row starts, so rows can move inside the page without changing their address.</p>
+<p>Inside a page the course assumes row-oriented storage, meaning each row's values are stored together. (Log-structured and index-organised pages exist too and are only named in the slides.) The standard layout is the <em class="t">slotted page</em>.</p>
+<ul>
+<li>Rows are written from the start of the page forwards.</li>
+<li>The <em class="t">slot array</em> is written from the end of the page backwards, next to the header. Slot \(i\) holds the byte offset where row \(i\) starts.</li>
+<li>Free space is the gap in the middle. The page is full when the two meet.</li>
+<li>The header records the number of slots in use and where the last used slot is.</li>
+</ul>
+<p>Rows can be fixed or variable in length, because each slot points to the exact start of its row.</p>
+<h3>Insert, delete and compaction</h3>
+<p>To insert, find a free slot (or add one at the end of the slot array) and place the row in the free space. To delete row 3, there are two choices on the slide. Either mark slot 3 empty and leave a gap where the row was, or move rows 4 and 5 up to close the gap and update their slots.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L04/p14.webp" alt="Slide: three slotted pages, before deletion, tuple 3 removed with tuples 4 and 5 shifted, and the slot pointer of tuple 3 removed" loading="lazy">
+<figcaption>L04, slide 14. Deleting tuple 3, by shifting tuples 4 and 5 (middle) or by only clearing its slot (right).</figcaption></figure>
+<p>The design has costs. Deletions leave gaps (fragmentation), and closing them takes computing time and a page write. Any small change needs the whole page fetched and written. If \(k\) rows on different pages are updated, that is \(k\) page reads and \(k\) page writes.</p>
+<h3>Tuple identifiers</h3>
+<p>The address of a row is its <em class="t">tuple identifier</em> (TID), also called record id (RID) in DB2. It is a pair of the page number \(p\) and the slot number \(s\).</p>
+<div class="eq boxed">\[\text{TID} = (p, s).\]</div>
+<p>To fetch a row from its TID, read page \(p\) (one page access) and look up slot \(s\) to find the byte offset. When rows move inside the page during compaction, only the slot array changes, so the TID stays valid. That stability is the whole point. Indexes (page 2) store TIDs, and they would all need updating if row addresses changed whenever a page was tidied. PostgreSQL uses TIDs and DB2 uses RIDs.</p>
+<p>The slides name the alternatives. <em class="t">Direct addressing</em> stores the logical offset of the row in the segment, which breaks when rows move. <em class="t">Indirect addressing</em> uses either TIDs or a separate mapping table from row ids to locations.</p>
+<h3>Why pages have a fixed size</h3>
+<ul>
+<li>A page maps onto a whole number of disk blocks (typically 512 B to 4 KB each).</li>
+<li>Reading consecutive pages is much faster than reading scattered ones, on hard disks because of seek time and on SSDs because sequential bandwidth is higher. Fixed sizes keep pages aligned so that runs can be read in one go.</li>
+<li>The buffer manager (<a href="../execution/#buffer">3.10</a>) can treat every memory frame alike, so evicting one page always makes room for any other, and memory does not fragment.</li>
+</ul>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>How many rows fit in a slotted page</h4>
+<ol class="steps lines">
+<li>Write the space used: header \(+\) \(n \times\) (row length \(+\) slot entry) \(\le\) page size.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Each row needs its own bytes and its own slot in the slot array.</li>
+<li>The header is paid once per page.</li>
+</ol></details></li>
+<li>Solve for \(n\) and round down, since a part of a row does not fit.</li>
+<li>Check by putting \(n\) and \(n+1\) back into the inequality.</li>
+</ol>
+</div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>An 8 KB page has a 24-byte header. Each slot entry takes 4 bytes. How many 100-byte rows fit? After deleting 10 rows and compacting, does any TID of the remaining rows change?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{header} + n(\text{row} + \text{slot}) \le \text{page size}\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#slotted">1.8</a>, box "How many rows fit in a slotted page", lines 1 to 3, and the paragraph on tuple identifiers.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The page has \(8 \times 1024 = 8192\) bytes.</li>
+<li>\(24 + n(100 + 4) \le 8192\), so \(104n \le 8168\).</li>
+<li>\(n \le 8168 / 104 = 78.5\), so \(n = 78\).</li>
+<li>Check: \(24 + 78 \times 104 = 8136 \le 8192\), and \(24 + 79 \times 104 = 8240 > 8192\).</li>
+<li>Compaction moves rows inside the page and rewrites their slots' offsets, but each row keeps its slot number and page number. So no TID changes.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="rows"><span class="num">1.9</span>Row formats and spanned records</h2>
+<p class="slides">Lecture L05, slides 2 to 8</p>
+<p class="oneline">A row is a sequence of field values, and a block holds whole rows (unspanned) or pieces of rows (spanned).</p>
+<p>In L05 a <em class="t">file</em> is a sequence of <em class="t">records</em> (rows), and each record is a collection of field values. A <em class="t">file descriptor</em> (file header) stores the file name, the field types, time stamps and the disk addresses of the file's blocks. Records are either all the same length (<em class="t">fixed length</em>) or not (<em class="t">variable length</em>, when there are VARCHAR fields or optional fields).</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L05/p04.webp" alt="Slide: a variable-length row with a field count and an array of offsets at the start, then the fields, and a fixed-size row with address of third field B plus L1 plus L2" loading="lazy">
+<figcaption>L05, slide 4. A row starts with an array of offsets, one per field. For fixed-size fields, field 3 starts at \(B + L_1 + L_2\).</figcaption></figure>
+<p>In the format on the slide, the row starts with the number of fields and an array of offsets, one per field. The \(i\)-th field starts at the \(i\)-th offset, so any field can be reached directly without reading the fields before it. A NULL field takes no space, because its offset simply equals the next one. The directory adds only a few bytes. If all fields have fixed lengths \(L_1, L_2, \dots\), field 3 of a row starting at address \(B\) is at \(B + L_1 + L_2\), with no directory at all. Growing rows are awkward. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
+<h3>Unspanned and spanned</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L05/p05.webp" alt="Slide: unspanned blocks with unused space at the end, spanned blocks where record 4 continues into the next block with a pointer P" loading="lazy">
+<figcaption>L05, slide 5. (a) Unspanned: a record never crosses a block boundary, so the end of each block may be wasted. (b) Spanned: record 4 starts in block \(i\) and continues in block \(i+1\), joined by a pointer P.</figcaption></figure>
+<ul>
+<li><strong>Unspanned.</strong> No record crosses a block boundary. A block holds \(\lfloor B/l \rfloor\) records and wastes the rest. Reading one record is always one block access. This is what the course assumes in all cost formulas.</li>
+<li><strong>Spanned.</strong> A record can continue into the next block, with a pointer to the continuation. No space is wasted, and records larger than a block become possible, but reading one record may take two block accesses.</li>
+</ul>
+<p>The operations on a file are open, find and find-next, read and read-in-order, insert, delete, modify, close and reorganise.</p>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Blocks are 512 bytes and records 150 bytes. How many bytes per block are wasted unspanned? How many blocks do 3000 records need unspanned and spanned?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Unspanned: \(\text{bfr} = \lfloor B/l \rfloor\), \(n = \lceil N/\text{bfr} \rceil\). Spanned: \(n = \lceil N l / B \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#rows">1.9</a> and <a href="#file-costs">1.10</a>, Reading the formula for bfr and \(n_r\).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(512 / 150 = 3.41\), so 3 records fit unspanned.</li>
+<li>Wasted per block \(= 512 - 3 \times 150 = 62\) bytes.</li>
+<li>Unspanned blocks \(= \lceil 3000 / 3 \rceil = 1000\).</li>
+<li>Spanned: total bytes \(= 3000 \times 150 = 450\,000\). Blocks \(= \lceil 450000 / 512 \rceil = \lceil 878.9 \rceil = 879\).</li>
+<li>Check: spanning saves \(1000 - 879 = 121\) blocks, and \(121 \times 512 \approx 62\,000\) bytes, which is \(1000\) blocks \(\times\) 62 wasted bytes.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L06 · Files organisation</span></div>
+
+<section>
+<h2 id="file-costs"><span class="num">1.10</span>Heap and sorted files, counting block accesses</h2>
+<p class="slides">Lecture L06, slides 2 to 9 · Class notes, pages 13 to 18</p>
+<p class="oneline">The cost of a query is the number of blocks it reads, and that number follows from three quantities.</p>
+<p>Reading a block from disk takes milliseconds, while working on it in memory takes microseconds. So the course measures the cost of an operation by the number of <em class="t">block accesses</em> (see <a href="../basics/#units">B.2</a>). L06 uses 10 ms per block access to turn counts into time.</p>
+<p>Three quantities describe a relation stored in a file (unspanned):</p>
+<ul>
+<li>\(B\), the block (page) size in bytes,</li>
+<li>\(l_r\), the length of a row in bytes (the average, if rows vary),</li>
+<li>\(N\), the number of rows.</li>
+</ul>
+<div class="eq boxed">\[\text{bfr}_r = \left\lfloor \frac{B}{l_r} \right\rfloor, \qquad n_r = \left\lceil \frac{N}{\text{bfr}_r} \right\rceil.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\text{bfr}_r\) is the <em class="t">blocking factor</em>, the largest number of whole rows that fit in one block. \(\lfloor x \rfloor\) (floor) rounds down, because a part of a row cannot be stored unspanned. \(n_r\) is the number of blocks the file needs. \(\lceil x \rceil\) (ceiling) rounds up, because a last, partly filled block still counts as a block.</p>
+<p><strong>Example.</strong> \(B = 1024\), \(l_r = 100\), \(N = 40000\) (the class-notes example). \(\text{bfr}_r = \lfloor 10.24 \rfloor = 10\). \(n_r = \lceil 40000/10 \rceil = 4000\) blocks. Every other cost on this page and the next is built from \(n_r\).</p>
+</div>
+<h3>Heap (unordered) file</h3>
+<p>New rows are appended at the end, which is cheap (read the last block, write it back). Finding a row needs a linear search, because any block could hold it.</p>
+<ul>
+<li>Find the row with key \(K = \text{val}\): on average half the blocks, \(n_r/2\). In the worst case (or if the row does not exist) all \(n_r\).</li>
+<li>Find all rows with a non-key value \(A = \text{val}\): all \(n_r\) blocks, because matching rows can be anywhere and there can be several.</li>
+<li>Scan the whole relation (<code>Select * from R</code>): \(n_r\).</li>
+<li>Read in order of some field: sort the file first (<a href="../indexing/#sorting">2.6</a>).</li>
+</ul>
+<h3>Sorted (ordered, sequential) file</h3>
+<p>The rows are kept sorted on an <em class="t">ordering field</em>. Reading in that order is a plain scan. A row with a given value of the ordering field is found by <em class="t">binary search</em> over the blocks. Read the middle block, see whether the value is before or after it, and repeat on that half. A binary search on the ordering field costs</p>
+<div class="eq boxed">\[\text{cost} = \lceil \log_2 n_r \rceil.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Each block read halves the number of blocks still in play. \(\log_2 n_r\) is how many halvings take \(n_r\) down to 1 (<a href="../basics/#logs">B.1</a>), and the ceiling rounds up because you cannot read part of a block.</p>
+<p><strong>Example.</strong> \(n_r = 4000\). \(2^{11} = 2048 < 4000 \le 4096 = 2^{12}\), so \(\lceil \log_2 4000 \rceil = 12\). Compare \(4000/2 = 2000\) for the heap. That is the difference between 0.12 seconds and 20 seconds at 10 ms per block.</p>
+</div>
+<p>A search on a field that is not the ordering field gets no help from the order, so it costs the same as in a heap. Insertion is expensive, because a new row must go in its correct place and the rows after it shift. The usual fix is an unordered <em class="t">overflow file</em> (or transaction file) for new rows, merged into the main file from time to time. A search must then also scan the overflow file.</p>
+<table class="tbl">
+<tr><th>Operation</th><th>Heap file</th><th>File sorted on \(A\)</th></tr>
+<tr><td>\(\sigma_{K = \text{val}}\), \(K\) a key</td><td>\(n_r/2\) on average</td><td>\(\lceil \log_2 n_r \rceil\) if \(K = A\), else \(n_r/2\)</td></tr>
+<tr><td>\(\sigma_{A = \text{val}}\), \(A\) not a key, \(s\) matching rows</td><td>\(n_r\)</td><td>\(\lceil \log_2 n_r \rceil + \lceil s/\text{bfr}_r \rceil\) (about)</td></tr>
+<tr><td>Full scan</td><td>\(n_r\)</td><td>\(n_r\)</td></tr>
+<tr><td>Insert</td><td>2 (read and write the last block)</td><td>search \(+\) shift about half the file</td></tr>
+</table>
+<p>The middle entry for the sorted file is the board's method. The binary search finds the first block holding \(A = \text{val}\). The matching rows are then consecutive and fill \(\lceil s/\text{bfr}_r \rceil\) blocks, which are read in order.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Block accesses for \(\sigma_{K=\text{val}}(R)\) or \(\sigma_{A=\text{val}}(R)\) without an index</h4>
+<ol class="steps lines">
+<li>\(\text{bfr}_r = \lfloor B/l_r \rfloor\).</li>
+<li>\(n_r = \lceil N/\text{bfr}_r \rceil\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Each block holds \(\text{bfr}_r\) rows, so \(N\) rows need \(N/\text{bfr}_r\) blocks.</li>
+<li>Round up, because the last block can be partly full.</li>
+</ol></details></li>
+<li>Say how the file is organised (heap, or sorted on which field) and whether the searched field is a key.</li>
+<li>Heap: \(n_r/2\) for a key, \(n_r\) for a non-key. Sorted on the searched field: \(\lceil \log_2 n_r \rceil\), plus \(\lceil s/\text{bfr}_r \rceil\) for \(s\) matching rows of a non-key.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>For a key there is exactly one match, so a linear search stops when it finds it, on average halfway.</li>
+<li>For a non-key there may be more matches after the first, so a linear search must reach the end.</li>
+<li>In a sorted file the matches sit together, so after the binary search they are read in consecutive blocks.</li>
+</ol></details></li>
+<li>If asked for time, multiply by the time per block access (10 ms in L06).</li>
+</ol>
+</div>
+<h3>The L06 timing table, checked</h3>
+<p>L06 works the same rows with three block sizes and \(l_r = 50\), at 10 ms per block. Recomputed:</p>
+<table class="tbl">
+<tr><th>\(N\)</th><th>\(B\)</th><th>\(\text{bfr}_r\)</th><th>\(n_r\)</th><th>Heap \(n_r/2\)</th><th>Heap time</th><th>Sorted \(\lceil\log_2 n_r\rceil\)</th><th>Sorted time</th></tr>
+<tr><td>1000</td><td>512</td><td>10</td><td>100</td><td>50</td><td>0.5 s</td><td>7</td><td>0.07 s</td></tr>
+<tr><td>\(10^9\)</td><td>512</td><td>10</td><td>\(10^8\)</td><td>\(5 \times 10^7\)</td><td>5.79 days</td><td>27</td><td>0.27 s</td></tr>
+<tr><td>1000</td><td>16 KB</td><td>327</td><td>4</td><td>2</td><td>0.02 s</td><td>2</td><td>0.02 s</td></tr>
+<tr><td>\(10^9\)</td><td>16 KB</td><td>327</td><td>3 058 104</td><td>1 529 052</td><td>4.25 hours</td><td>22</td><td>0.22 s</td></tr>
+<tr><td>1000</td><td>1 MB</td><td>20971</td><td>1</td><td>1 (at least one block)</td><td>0.01 s</td><td>1</td><td>0.01 s</td></tr>
+<tr><td>\(10^9\)</td><td>1 MB</td><td>20971</td><td>47 685</td><td>23 843</td><td>3.97 min</td><td>16</td><td>0.16 s</td></tr>
+</table>
+<div class="card watch"><span class="tag">Slide errors in this table</span>
+<p>For \(N = 10^9\), \(B = 512\), the heap row on slide 5 says "row access 500000 blocks, time 5.79 days". Half of \(10^8\) blocks is \(5 \times 10^7\), and \(5 \times 10^7 \times 0.01\) s \(= 500\,000\) s, which is 5.79 days. So the time is right and the block count should read 50,000,000. On slide 8 (sorted file) several counts are one off from \(\lceil \log_2 n_r \rceil\): it gives 6 for \(n_r = 100\) (the formula gives 7), 26 for \(10^8\) (27), 1 for \(n_r = 4\) (2) and 17 for 47685 (16). Use the formula. The point of the table survives: a sorted file turns days into a fraction of a second.</p></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\text{bfr}_r = \lfloor B/l_r \rfloor\) and \(n_r = \lceil N/\text{bfr}_r \rceil\).</li>
+<li>Heap: \(n_r/2\) for a key, \(n_r\) for a non-key or a full scan.</li>
+<li>Sorted on the field: \(\lceil \log_2 n_r \rceil\) for the first match, then the consecutive matching blocks.</li>
+<li>Larger blocks mean fewer blocks and fewer accesses.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Class notes</span><span>\(R(K, A_1, \dots, A_n)\) has \(N = 40000\) rows of length \(l = 100\) bytes, and \(B = 1024\). How many block accesses does \(\sigma_{K=\text{val}}(R)\) need (a) in a heap file (b) in a file sorted on \(K\)? (c) \(A\) has 200 distinct values, equally often. How many for \(\sigma_{A=\text{val}}(R)\) in a file sorted on \(A\)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{bfr}_r = \lfloor B/l \rfloor\), \(n_r = \lceil N/\text{bfr}_r \rceil\), then \(n_r/2\) or \(\lceil \log_2 n_r \rceil\) (\(+ \lceil s/\text{bfr}_r \rceil\)).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#file-costs">1.10</a>, box "Block accesses without an index", lines 1 to 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(\text{bfr}_r = \lfloor 1024/100 \rfloor = 10\).</li>
+<li>\(n_r = \lceil 40000/10 \rceil = 4000\).</li>
+<li>(a) Heap, key: \(4000/2 = 2000\) on average.</li>
+<li>(b) Sorted on \(K\): \(2^{12} = 4096 \ge 4000\) and \(2^{11} = 2048 < 4000\), so \(\lceil \log_2 4000 \rceil = 12\).</li>
+<li>(c) Each value of \(A\) occurs in \(s = 40000/200 = 200\) rows.</li>
+<li>These rows are consecutive and fill \(\lceil 200/10 \rceil = 20\) blocks.</li>
+<li>Cost \(= 12 + 20 = 32\).</li>
+<li>Check: 32 is far below the heap's 4000 for a non-key, and above the 12 for a single key, as it should be.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Class notes</span><span>A file sorted on \(A\) has 8 blocks with 2 rows each. Seven rows have \(A = 2\). Estimate the block accesses for \(\sigma_{A=2}(R)\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\lceil \log_2 n_r \rceil + \lceil s/\text{bfr}_r \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#file-costs">1.10</a>, box "Block accesses without an index", line 4.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(n_r = 8\), so the binary search takes \(\lceil \log_2 8 \rceil = 3\) accesses.</li>
+<li>The \(s = 7\) matching rows are consecutive. With \(\text{bfr}_r = 2\) they fill \(\lceil 7/2 \rceil = 4\) blocks.</li>
+<li>The board's answer is \(3 + 4 = 7\).</li>
+<li>Check: the whole file is only 8 blocks, so 7 is close to a full scan. With few blocks the binary search saves little, and the formula is an upper estimate, since the block found by the search is also one of the 4 matching blocks.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A heap file has \(N = 2\,000\,000\) rows of 200 bytes in 4 KB blocks. At 10 ms per block, how long does finding one row by its key take on average? How long if the file is sorted on the key?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{bfr}_r = \lfloor B/l_r \rfloor\), \(n_r = \lceil N/\text{bfr}_r \rceil\), heap \(n_r/2\), sorted \(\lceil \log_2 n_r \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#file-costs">1.10</a>, box "Block accesses without an index", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(B = 4096\). \(\text{bfr}_r = \lfloor 4096/200 \rfloor = \lfloor 20.48 \rfloor = 20\).</li>
+<li>\(n_r = \lceil 2\,000\,000/20 \rceil = 100\,000\).</li>
+<li>Heap: \(100\,000/2 = 50\,000\) accesses, \(50\,000 \times 0.01 = 500\) s, about 8.3 minutes.</li>
+<li>Sorted: \(2^{16} = 65536\), which is less than \(100\,000\), and \(2^{17} = 131072\), which is more. So 17 accesses, 0.17 s.</li>
+<li>Check: \(2^{17}/2 = 65536\) halves to 1 in 17 steps, matching the count.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="external-hashing"><span class="num">1.11</span>Static external hashing</h2>
+<p class="slides">Lecture L06, slides 10 to 17</p>
+<p class="oneline">To group equal values of a file that does not fit in memory, split it into pieces by a hash function until each piece fits, then hash each piece in memory.</p>
+<p><em class="t">Hashing</em> groups rows with the same value together, in no particular order. A <em class="t">hash function</em> \(h\) turns a value into a bucket number, and equal values always get the same number. In memory this is a hash table. The problem is a file far larger than memory. L06 solves it by divide and conquer with \(M\) buffer pages in memory.</p>
+<h3>Divide (partitioning)</h3>
+<ol>
+<li>Use one buffer page for input and the other \(M - 1\) as output buffers, one per partition.</li>
+<li>Read the file one page at a time. Send each row to output buffer \(h_p(\text{value})\), where \(h_p\) is a partitioning hash function with \(M - 1\) possible results.</li>
+<li>When an output buffer is full, write it to disk and empty it. Pages of the same partition are written together.</li>
+</ol>
+<p>After one pass the file is split into \(M - 1\) partitions on disk. All rows with a given value are in the same partition, because the hash function sent them all to the same place. With an even hash, each partition has about \(N/(M-1)\) pages, where \(N\) here is the number of pages of the file.</p>
+<h3>Recursive partitioning</h3>
+<p>A partition with more than \(M\) pages cannot be hashed in memory. Partition it again with a <em class="t">different</em> hash function into \(M - 1\) sub-partitions. It has to be a different function, because the old one sent all these rows to the same partition and would do so again, so the size would not change. Repeat until every partition has at most \(M\) pages.</p>
+<h3>Conquer</h3>
+<p>Choose a new hash function \(h_r\). Read each partition into memory, build an in-memory hash table with \(h_r\), and write the hashed partition back to disk.</p>
+<div class="slidepair">
+<figure class="slide"><img src="{{ASSETS}}slides/L06/p13.webp" alt="Slide: recursive partitioning, a large partition split into M minus 1 sub-partitions, then each conquered by building an in-memory hash table" loading="lazy">
+<figcaption>L06, slide 13. A partition larger than \(M\) is split again before the conquer phase.</figcaption></figure>
+<figure class="slide"><img src="{{ASSETS}}slides/L06/p14.webp" alt="Slide: example with M equals 3, words Act, Etc, Jam, Let partitioned into partition 0 and 1, partition 0 too big and partitioned again into 0.a and 0.b" loading="lazy">
+<figcaption>L06, slide 14. \(M = 3\), so 2 partitions per pass. Partition 0 is too big and is split into 0.a and 0.b. Partition 1 fits, so it is hashed directly.</figcaption></figure>
+</div>
+<h3>Counting the I/Os</h3>
+<div class="eq boxed">\[\text{total I/O} = \sum_{i=1}^{k} (r_i + w_i) + 2X.\]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(k\) is the number of partitioning passes. In pass \(i\), \(r_i\) pages are read and \(w_i\) pages are written. \(X\) is the number of pages after partitioning, and the conquer phase reads each of them once and writes each once, which is \(2X\). The slide adds four facts about these numbers.</p>
+<ul>
+<li>\(r_1 = N\), since the first pass reads every page.</li>
+<li>\(r_i \le w_i\), since a pass writes out at least what it read (usually exactly that).</li>
+<li>\(w_i \ge r_{i+1}\), since a pass cannot read more than the previous one wrote. Partitions already small enough are not read again.</li>
+<li>\(X \ge N\), since the pages are still all there.</li>
+</ul>
+<p><strong>Example.</strong> If every pass reads and writes all \(N\) pages and \(X = N\), the total is \(2N\) per partitioning pass plus \(2N\) for the conquer phase, so \(2N(k + 1)\).</p>
+</div>
+<p>How much can be hashed without recursion? One pass makes \(M - 1\) partitions, and each must fit in memory, so each can have up to \(M\) pages. The largest file that needs no recursive partitioning has</p>
+<div class="eq boxed">\[M(M - 1) \text{ pages}.\]</div>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>I/O count for static external hashing of \(N\) pages with \(M\) buffers</h4>
+<ol class="steps lines">
+<li>Pass 1: \(M - 1\) partitions of about \(N/(M-1)\) pages each. Cost \(2N\) (read \(N\), write \(N\)).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>One buffer is for input, so \(M - 1\) are left for output partitions.</li>
+<li>An even ("perfect") hash splits the \(N\) pages equally.</li>
+<li>Every page is read once and its rows are written once into some partition.</li>
+</ol></details></li>
+<li>If a partition has more than \(M\) pages, partition every such partition again into \(M - 1\) parts. Each such pass costs another \(2N\) when all partitions are too big.</li>
+<li>Stop when the partition size is at most \(M\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The conquer phase reads a whole partition into the \(M\) buffer pages to build its hash table.</li>
+<li>So a partition of up to \(M\) pages fits, and a larger one does not.</li>
+</ol></details></li>
+<li>Conquer: read and write every page once more, \(2N\).</li>
+<li>Total \(= 2N(k + 1)\), where \(k\) is the number of partitioning passes.</li>
+<li>Check against the capacity: one pass suffices exactly when \(N \le M(M-1)\).</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>One input buffer, \(M - 1\) output partitions per pass.</li>
+<li>Re-partition with a different hash function until each partition has at most \(M\) pages.</li>
+<li>Each pass and the conquer phase cost \(2N\) I/Os with a perfect hash.</li>
+<li>No recursion is needed when \(N \le M(M-1)\).</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">L06 slide</span><span>How many page accesses does it take to hash a 100-page table with \(M = 6\) buffer pages? Assume perfect hashing, so all partitions have the same number of rows.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{total I/O} = \sum_{i=1}^k (r_i + w_i) + 2X\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#external-hashing">1.11</a>, box "I/O count for static external hashing", lines 1 to 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(M = 6\) gives \(M - 1 = 5\) partitions per pass.</li>
+<li>Pass 1: 100 pages into 5 partitions of \(100/5 = 20\) pages. Read 100, write 100: 200 I/Os.</li>
+<li>20 pages is more than \(M = 6\), so each partition must be split again.</li>
+<li>Pass 2: each 20-page partition splits into 5 of \(20/5 = 4\) pages, giving \(5 \times 5 = 25\) partitions. Read 100, write 100: 200 I/Os.</li>
+<li>4 pages is at most 6, so each partition now fits in memory.</li>
+<li>Conquer: read each partition, build its hash table, write it back. Read 100, write 100: 200 I/Os.</li>
+<li>Total \(= 200 + 200 + 200 = 600\) I/Os.</li>
+<li>Check with \(2N(k+1)\): \(k = 2\) passes, so \(2 \times 100 \times 3 = 600\). Also \(M(M-1) = 30 < 100\), so recursion was needed, as found.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">L06 slide</span><span>With 25 buffer pages, what is the largest number of pages you can externally hash without recursive partitioning?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(M(M - 1)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#external-hashing">1.11</a>, the capacity formula and line 6 of the box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>One buffer page is the input, so one pass makes at most \(M - 1 = 24\) partitions.</li>
+<li>For the conquer phase each partition must fit in memory, so it can have at most \(M = 25\) pages.</li>
+<li>Largest file \(= 24 \times 25 = 600\) pages.</li>
+<li>Check: 601 pages would give a partition of \(601/24 \approx 25.04 > 25\) pages, which does not fit.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Hash a 500-page file with \(M = 11\) buffers, assuming perfect hashing. How many partitioning passes and how many I/Os?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(2N \times (\text{passes} + 1)\), with partitions of at most \(M\) pages at the end.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#external-hashing">1.11</a>, box "I/O count for static external hashing", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(M(M-1) = 11 \times 10 = 110 < 500\), so recursion will be needed.</li>
+<li>Pass 1: 10 partitions of \(500/10 = 50\) pages. 50 is more than 11.</li>
+<li>Pass 2: each into 10 of \(50/10 = 5\) pages. 5 is at most 11, so stop.</li>
+<li>Two partitioning passes, then the conquer phase: \(2 \times 500 \times 3 = 3000\) I/Os.</li>
+<li>Check: \(1000 + 1000 + 1000 = 3000\), one read and one write of every page per phase.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="hash-files"><span class="num">1.12</span>Static hash files</h2>
+<p class="slides">Lecture L06, slides 18 and 19</p>
+<p class="oneline">Store each row in the bucket its key hashes to, so finding a row by its key takes about one block access.</p>
+<p>A file can also be organised by hashing. The blocks are divided into \(M\) buckets \(b_0, b_1, \dots, b_{M-1}\), each one or more blocks. One field is chosen as the <em class="t">hash key</em>. A row with hash key value \(K\) is stored in bucket \(b_i\) with \(i = h(K)\). A common choice is \(h(K) = K \bmod M\), the remainder when \(K\) is divided by \(M\) (<a href="../basics/#binary">B.3</a>).</p>
+<p>To find the row with \(K = \text{val}\), compute \(h(\text{val})\) and read that bucket. Without collisions that is one block access, much better than \(\lceil \log_2 n_r \rceil\).</p>
+<p>A <em class="t">collision</em> happens when a row hashes to a bucket that is already full. The row then goes to an <em class="t">overflow</em> area, and the overflow rows of a bucket are linked together in a chain. Each overflow block on the chain costs one more access when searching. To keep chains short, a hash file is usually kept only 70 to 80% full.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L06/p19.webp" alt="Slide: main buckets with records and a record pointer to overflow buckets linked in chains" loading="lazy">
+<figcaption>L06, slide 19. Buckets 1 and 2 are full, so extra records go into overflow buckets, reached through a pointer at the end of the main bucket.</figcaption></figure>
+<p>The weakness is the word "static". \(M\) is fixed when the file is created. If the file grows, chains get long. If it shrinks, space is wasted. Changing \(M\) means rehashing every row. Page 2 starts with three schemes that let the number of buckets grow, called extendible, dynamic and linear hashing (<a href="../indexing/#extendible">2.1</a> to <a href="../indexing/#linear">2.3</a>). A hash file also does not help range queries such as \(K \lt 100\), because nearby keys go to unrelated buckets.</p>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>30 000 rows of 100 bytes are to be stored in a static hash file with one 1024-byte block per bucket, kept 75% full. How many buckets? Where does key 1234 go with \(h(K) = K \bmod M\)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Rows per bucket \(= \text{bfr}_r \times\) fill fraction. \(M = N / \text{rows per bucket}\). Bucket \(= K \bmod M\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#hash-files">1.12</a>, and <a href="#file-costs">1.10</a> for bfr.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(\text{bfr}_r = \lfloor 1024/100 \rfloor = 10\) rows per bucket when full.</li>
+<li>At 75% full, a bucket holds \(0.75 \times 10 = 7.5\) rows on average.</li>
+<li>\(M = 30000/7.5 = 4000\) buckets.</li>
+<li>\(1234 \bmod 4000 = 1234\), since 1234 is smaller than 4000. So key 1234 goes to bucket \(b_{1234}\).</li>
+<li>Check: \(4000 \times 10 = 40000\) slots for 30000 rows is 75% full.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">1.13</span>In the exam hall</h2>
+<p class="oneline">Match the question to a section, write the defining formulas first, then the numbers.</p>
+<table class="tbl">
+<tr><th>The question mentions</th><th>Go to</th><th>Write first</th></tr>
+<tr><td>Key, foreign key, NULL, "which constraint"</td><td><a href="#relations">1.1</a></td><td>The four constraints by name</td></tr>
+<tr><td>\(\sigma\), \(\pi\), \(\join\), SQL with GROUP BY</td><td><a href="#spj">1.2</a>, <a href="#sql">1.3</a></td><td>The expression from the inside out</td></tr>
+<tr><td>Float, IEEE, single or double precision</td><td><a href="#datatypes">1.4</a></td><td>Normalised form \(1.f \times 2^e\), bias 127 or 1023</td></tr>
+<tr><td>How many rows fit in a page, slots, TID</td><td><a href="#slotted">1.8</a></td><td>header \(+ n(\text{row} + \text{slot}) \le B\)</td></tr>
+<tr><td>Block size, row length, number of rows, "block accesses"</td><td><a href="#file-costs">1.10</a></td><td>\(\text{bfr}_r\), then \(n_r\), then the cost by file type</td></tr>
+<tr><td>Buffer pages \(M\), "externally hash", partitions</td><td><a href="#external-hashing">1.11</a></td><td>\(M-1\) partitions per pass, stop at \(\le M\) pages, \(2N\) per phase</td></tr>
+</table>
+<h3>Quick checks on an answer</h3>
+<ul>
+<li>bfr is a whole number rounded down. \(n_r\) is a whole number rounded up.</li>
+<li>A search never costs more than \(n_r\) blocks (except with overflow chains), and a sorted search never more than the heap search.</li>
+<li>\(\lceil \log_2 n \rceil\) is the power of 2 just at or above \(n\): \(2^{10} = 1024\), \(2^{20} \approx 10^6\), \(2^{30} \approx 10^9\).</li>
+<li>External hashing I/Os are a multiple of \(2N\).</li>
+<li>A float's exponent field is the true exponent plus 127, so a number between 1 and 2 has field 127 = 01111111.</li>
+<li>State your assumptions (unspanned, perfect hash, average case) in one line before the numbers. If the question leaves something out, choose a value and say so.</li>
+</ul>
+</section>

@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hashing and indexes · DS 2026 prep · Data Systems</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Hashing and indexes for Data Systems from zero, lectures L07 to L10 and L16 of the 2026 course: extendible, dynamic and linear hashing traced step by step, primary, clustering and secondary indexes with the class-notes block-access example, external sorting, B-trees and B+-trees with their order and height, and bitmap indexes.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#fafafa;
+  --fg:#09090b; --muted-fg:#6b6b75; --border:#e4e4e7; --border-2:#d4d4d8;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --brand:#475a78; --brand-fg:#ffffff; --brand-soft:#f0f3f8;
+  --stable:#0f766e; --unstable:#c2410c; --destructive:#dc2626; --destructive-soft:#fef2f2;
+  --amber-soft:#fffbeb; --amber:#b45309;
+  --c1:#0f766e; --c2:#c2410c; --c3:#4f46e5; --c4:#a21caf;
+  --grid:#efeff1; --axis:#a1a1aa;
+  --node:#f4f4f5; --node-stroke:#3f3f46; --edge:#a1a1aa;
+  --radius:0.7rem;
+  --shadow-sm:0 1px 2px 0 rgb(9 9 11 / .05);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b;
+  --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --card:#121215; --muted:#1c1c20; --muted-2:#16161a;
+  --fg:#f4f4f5; --muted-fg:#a1a1aa; --border:#27272a; --border-2:#3f3f46;
+  --primary:#f4f4f5; --primary-fg:#18181b;
+  --brand:#a7b8d8; --brand-fg:#09090b; --brand-soft:#161c26;
+  --stable:#2dd4bf; --unstable:#fb923c; --destructive:#f87171; --destructive-soft:#2a1414;
+  --amber-soft:#2a2110; --amber:#fbbf24;
+  --c1:#2dd4bf; --c2:#fb923c; --c3:#a5b4fc; --c4:#f0abfc;
+  --grid:#1f1f24; --axis:#52525b;
+  --node:#1c1c20; --node-stroke:#a1a1aa; --edge:#5b5b63;
+  --shadow-sm:0 1px 2px 0 rgb(0 0 0 / .4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,sans-serif;
+  font-size:16.5px; line-height:1.68; -webkit-font-smoothing:antialiased}
+.wrap{display:grid; grid-template-columns:minmax(0,1fr)}
+@media(min-width:1060px){.wrap{grid-template-columns:280px minmax(0,1fr); align-items:start}}
+
+/* sidebar */
+.toc{position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto; padding:26px 18px 48px;
+  border-right:1px solid var(--border); background:var(--card); display:none; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+@media(min-width:1060px){.toc{display:block}}
+.toc .brand{font-weight:700; font-size:1.02rem; letter-spacing:-.02em}
+.toc .brand small{display:block; font-weight:500; font-size:.68rem; letter-spacing:0; color:var(--muted-fg); margin-top:6px}
+.toc nav{margin-top:20px; font-size:.86rem}
+.toc .grp{letter-spacing:.11em; font-size:.64rem; color:var(--muted-fg); font-weight:700; margin:20px 0 6px; padding:0 10px}
+.toc a{display:block; color:var(--muted-fg); text-decoration:none; padding:5px 10px; border-radius:7px; line-height:1.35; margin:1px 0}
+.toc a:hover{color:var(--fg); background:var(--muted)}
+.toc a.other{margin:12px 0 0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--brand); font-size:.84rem; font-weight:600}
+.toc a.other:hover{background:var(--muted)}
+.toc a.active{color:var(--fg); background:var(--muted); font-weight:600}
+
+main{padding:0 clamp(18px,5vw,72px) 128px; max-width:900px}
+.hero{padding:clamp(44px,8vw,84px) 0 30px; border-bottom:1px solid var(--border)}
+.kicker{font-size:.72rem; letter-spacing:0; color:var(--muted-fg); font-weight:600}
+h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter-spacing:-.035em; margin:.34em 0 .3em; text-wrap:balance}
+.hero .lead{font-size:1.12rem; color:var(--muted-fg); max-width:62ch; line-height:1.6}
+.part{margin:4.2em 0 0; padding:14px 0 0; border-top:2px solid var(--fg); font-size:.74rem; letter-spacing:0; font-weight:700}
+.part span{color:var(--muted-fg); font-weight:600; margin-left:.6em}
+h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
+.part+section h2{margin-top:.9em}
+h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
+h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
+.oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
+p{max-width:70ch}
+a{color:var(--brand); text-underline-offset:2px}
+em.t{font-style:normal; font-weight:650; border-bottom:2px solid var(--brand)}
+ul,ol{max-width:68ch; padding-left:1.35em}
+li{margin:.35em 0}
+li::marker{color:var(--muted-fg)}
+.small{font-size:.87rem; color:var(--muted-fg)}
+.board{font-size:.7rem; font-weight:700; letter-spacing:0; color:var(--amber); background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:6px; padding:3px 9px; display:inline-block; margin-top:6px}
+
+/* math */
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-style:normal}
+p math, li math, td math, summary math, figcaption math{font-size:1.07em}
+.eq{display:block; margin:18px 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:6px 2px}
+.eq math{font-size:1.36em}
+.eq.boxed{background:var(--muted-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px}
+.eq .label{display:block; margin-top:6px; font-size:.8rem; color:var(--muted-fg)}
+math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
+
+/* cards */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin:20px 0; box-shadow:var(--shadow-sm)}
+.card>*:first-child{margin-top:0} .card>*:last-child{margin-bottom:0}
+.card.ex{background:var(--muted-2)}
+.card.watch{border-color:color-mix(in srgb,var(--destructive) 40%,var(--border)); background:var(--destructive-soft)}
+.card.goal{border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.card.exam{border:1.5px solid var(--fg)}
+.card.remember{background:var(--brand-soft); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.remember .tag{background:var(--brand); color:var(--brand-fg); border-color:var(--brand)}
+.about{font-size:1.08rem; line-height:1.6; max-width:66ch; margin:.6em 0 1em}
+.idea{background:var(--brand-soft); border:1px solid color-mix(in srgb,var(--brand) 30%,var(--border)); border-radius:8px; padding:10px 14px; max-width:none}
+.sym{font-size:.93rem; color:var(--muted-fg); margin:10px 0}
+.tag{display:inline-flex; font-size:.66rem; font-weight:700; letter-spacing:0; padding:3px 9px; border-radius:6px;
+  border:1px solid var(--border); background:var(--muted); color:var(--muted-fg); margin-bottom:10px}
+.goal .tag{background:var(--brand-soft); color:var(--brand); border-color:color-mix(in srgb,var(--brand) 35%,var(--border))}
+.exam .tag{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.watch .tag{background:transparent; color:var(--destructive); border-color:color-mix(in srgb,var(--destructive) 45%,var(--border))}
+.card h4:first-of-type{margin-top:.1em}
+.goal ul{margin:.2em 0}
+
+.steps{counter-reset:s; list-style:none; padding-left:0; max-width:72ch}
+.steps>li{counter-increment:s; position:relative; padding-left:42px; margin:.95em 0}
+.steps>li::before{content:counter(s); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:8px;
+  background:var(--primary); color:var(--primary-fg); font-size:.8rem; font-weight:700; display:grid; place-items:center}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem; display:block; overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+.tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
+.tbl tr:nth-child(even) td{background:var(--muted-2)}
+.tbl td.c, .tbl th.c{text-align:center}
+
+/* figures */
+figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
+figure.fig svg{width:100%; height:auto; display:block; margin:0 auto}
+figure.fig svg.gr{max-width:460px}
+figure.fig svg.plot{max-width:620px}
+figure.fig figcaption{font-size:.86rem; color:var(--muted-fg); margin-top:10px; line-height:1.5; max-width:70ch}
+.figrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0}
+.figrow figure.fig{margin:0}
+svg.plot text{font-family:"Hanken Grotesk",sans-serif}
+svg.plot .tk{font-size:11px; fill:var(--muted-fg)}
+svg.plot .al{font-size:12.5px; fill:var(--muted-fg)}
+svg.plot .lb{font-size:12px; font-weight:600}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted-fg); margin:4px 0 10px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{width:24px; height:0; border-top:3px solid; display:inline-block}
+
+/* collapsibles */
+details.opt{border:1px dashed var(--border-2); border-radius:var(--radius); background:var(--muted-2); margin:16px 0; overflow:hidden}
+details.opt>summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--brand)}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::before{content:"▸  "; font-size:.8em}
+details.opt[open]>summary::before{content:"▾  "}
+details.opt[open]>summary{border-bottom:1px solid var(--border)}
+details.opt .body{padding:2px 16px 14px}
+.checkrow{display:flex; align-items:center; gap:12px; margin:34px 0 10px; font-size:.7rem; font-weight:700; letter-spacing:.1em; color:var(--muted-fg)}
+.checkrow::before,.checkrow::after{content:""; flex:1; height:1px; background:var(--border)}
+details.q{border:1px solid var(--border); border-radius:var(--radius); margin:12px 0; background:var(--card); overflow:hidden}
+details.q>summary{cursor:pointer; list-style:none; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-weight:550}
+details.q>summary::-webkit-details-marker{display:none}
+details.q>summary:hover{background:var(--muted)}
+details.q>summary>span:not(.qt):not(.chev){min-width:0; overflow-wrap:anywhere}
+.qt{flex:none; font-size:.6rem; font-weight:700; letter-spacing:0; padding:4px 8px; border-radius:6px; margin-top:2px;
+  background:var(--muted); color:var(--muted-fg); border:1px solid var(--border)}
+.qt.pyq{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+.chev{margin-left:auto; flex:none; color:var(--muted-fg); transition:transform .2s}
+details.q[open] .chev{transform:rotate(90deg)}
+details.q .ans{padding:2px 18px 16px; border-top:1px solid var(--border); background:var(--muted-2)}
+details.q .ans>*:first-child{margin-top:12px}
+
+/* theme toggle */
+.themebtn{position:fixed; top:14px; right:14px; z-index:20; background:var(--card); border:1px solid var(--border); color:var(--fg);
+  border-radius:8px; padding:7px 12px; font:inherit; font-size:.8rem; font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm)}
+.themebtn:hover{background:var(--muted)}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px}
+.tocwrap-mobile{display:block; padding:18px clamp(16px,5vw,72px) 0}
+@media(min-width:1060px){.tocwrap-mobile{display:none}}
+details.mtoc{border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:2px 6px}
+details.mtoc>summary{padding:11px; font-weight:600; cursor:pointer}
+details.mtoc a{display:block; padding:6px 12px; color:var(--muted-fg); text-decoration:none}
+
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:16px}
+  main{padding:0 16px 96px}
+  .themebtn{top:auto; bottom:14px}
+  .card{padding:15px 15px}
+  .steps>li{padding-left:34px}
+  .steps>li::before{width:23px; height:23px; font-size:.72rem}
+  .eq math{font-size:1.15em}
+  .tbl{font-size:.85rem}
+  .tbl th,.tbl td{padding:7px 9px}
+  figure.fig{padding:10px}
+}
+@media print{.toc,.themebtn,.tocwrap-mobile{display:none} details{open:true}}
+
+/* worked answers laid out as formula, source, working */
+.sol{display:grid; grid-template-columns:150px 1fr; gap:4px 16px; padding:10px 0; border-top:1px solid var(--border)}
+.sol:first-child{border-top:0; padding-top:2px}
+.sol .sl{font-size:.8rem; font-weight:650; color:var(--muted-fg); padding-top:3px}
+details.linewhy{margin:0}
+:root{interpolate-size:allow-keywords}
+details.linewhy::details-content{height:0; overflow:clip; opacity:0; transition:height .28s ease, opacity .2s ease, content-visibility .28s allow-discrete}
+details.linewhy[open]::details-content{height:auto; opacity:1}
+details.linewhy>summary::before{transition:transform .2s ease}
+@media (prefers-reduced-motion: reduce){details.linewhy::details-content{transition:none}}
+.eqn{display:none} @media(max-width:600px){.eqw{display:none} .eqn{display:block}}
+details.linewhy>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px 0 0; border:0; background:none; font-size:.86rem; font-weight:600; color:var(--muted-fg)}
+details.linewhy>summary:hover{color:var(--fg)}
+details.linewhy>summary::-webkit-details-marker{display:none}
+details.linewhy>summary::before{content:"+"; font-weight:700; width:.9em; text-align:center}
+details.linewhy[open]>summary::before{content:"\2212"}
+details.linewhy>summary span{font-weight:400}
+details.linewhy[open]>summary{color:var(--fg)}
+details.linewhy>.steps{margin:0 0 .8em; padding:12px 14px 4px; border-radius:10px; background:var(--muted-2)}
+details.linewhy .steps>li::before{background:transparent; color:var(--muted-fg); border:1px solid var(--border-2)}
+.closeall{display:none; margin:6px 0 0; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-size:.86rem; cursor:pointer}
+.closeall.show{display:inline-flex; align-items:center}
+@media print{details.linewhy>.steps{display:block}}
+@media(max-width:600px){details.linewhy>.steps{padding-left:6px; padding-right:6px} details.linewhy .steps>li{padding-left:30px} details.linewhy .steps math[display="block"]{font-size:.84em}}
+.sol .sb{min-width:0; overflow-wrap:break-word} .sol .sb math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+@media(max-width:600px){.sol .sb .steps>li{padding-left:30px} .steps math[display="block"]{font-size:.88em}}
+.steps math[display="block"]{max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; scrollbar-width:thin}
+.sol .sb>*:first-child{margin-top:0} .sol .sb>*:last-child{margin-bottom:0}
+@media(max-width:600px){.sol{grid-template-columns:1fr}}
+.card.exam h4{margin:.5em 0 .2em}
+h1,h2,h3,h4{text-wrap:balance} p,li{text-wrap:pretty}
+.tbl{font-variant-numeric:tabular-nums}
+.tag, .qt{text-transform:none; letter-spacing:0; font-size:.74rem}
+.totop{width:44px; height:44px}
+button:active, details.q>summary:active{transform:scale(.98)}
+.tbl.sheet td:last-child{color:var(--muted-fg)}
+/* page switcher, shared by the sidebar and the phone menu */
+.pages{display:grid; gap:4px; margin-top:16px}
+.pages a{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); text-decoration:none; line-height:1.3; font-weight:600; font-size:.86rem}
+.pages a:hover{background:var(--muted)}
+.pages b{flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; background:var(--muted); color:var(--muted-fg)}
+.pages small{display:block; font-weight:400; font-size:.74rem; color:var(--muted-fg); margin-top:2px}
+.pages a[aria-current="page"]{border-color:var(--brand); background:var(--brand-soft)}
+.pages a[aria-current="page"] b{background:var(--brand); color:var(--brand-fg)}
+.toc .pages a{padding:6px 9px}
+
+/* phone and tablet: a sticky bar that opens a menu of pages and sections */
+@media(max-width:1059px){
+  .themebtn{top:auto; bottom:14px}
+  .tocwrap-mobile{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border);
+    margin:0 calc(-1 * clamp(18px,5vw,72px)); padding:8px clamp(18px,5vw,72px)}
+  details.mtoc{border:0; padding:0; background:transparent}
+  details.mtoc>summary{list-style:none; display:flex; align-items:center; gap:10px; padding:4px 0; font-size:.9rem}
+  details.mtoc>summary::-webkit-details-marker{display:none}
+  details.mtoc .here{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-fg); font-weight:500}
+  details.mtoc .mbtn{flex:none; border:1px solid var(--border-2); border-radius:8px; padding:6px 12px; font-weight:600; background:var(--card); color:var(--fg)}
+  details.mtoc[open] .mbtn{background:var(--primary); color:var(--primary-fg); border-color:var(--primary)}
+  .mpanel{max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); overflow-y:auto; padding:6px 0 14px; overscroll-behavior:contain}
+  .mpanel .pages{margin-top:4px}
+  .mpanel .pages a{padding:10px 12px; font-size:.95rem}
+  .mgrp{letter-spacing:.11em; font-size:.66rem; color:var(--muted-fg); font-weight:700; margin:14px 0 4px}
+  details.mtoc .mpanel>a{display:block; padding:8px 4px; color:var(--fg); text-decoration:none; border-bottom:1px solid var(--border); font-size:.95rem}
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .tocwrap-mobile{margin:0 -16px; padding:8px 16px}
+}
+
+/* back-to-top arrow, shown once the page is scrolled */
+.totop{position:fixed; right:14px; bottom:14px; z-index:20; width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); color:var(--fg); border:1px solid var(--border); box-shadow:var(--shadow-sm); cursor:pointer;
+  font:inherit; font-size:1.2rem; line-height:1; opacity:0; visibility:hidden; transform:translateY(8px); transition:opacity .2s, transform .2s, visibility .2s}
+.totop:hover{background:var(--muted)}
+.totop.show{opacity:1; visibility:visible; transform:none}
+@media(max-width:1059px){.totop{bottom:62px}}
+@media print{.totop{display:none}}
+
+/* SMAI additions */
+.skip{position:absolute; left:-999px; top:8px; background:var(--card); padding:8px 12px; border:1px solid var(--border); border-radius:8px; z-index:30}
+.skip:focus{left:8px}
+.toc .brand a{color:inherit; text-decoration:none}
+.toc .brand a:hover{text-decoration:underline}
+.pages span{min-width:0}
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:64px 0 16px; max-width:70ch}
+.pager a{display:block; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); text-decoration:none; color:var(--fg); font-weight:600; min-height:44px}
+.pager a:hover{background:var(--muted)}
+.pager a.nx{text-align:right}
+.pager small{display:block; font-weight:500; color:var(--muted-fg); font-size:.78rem}
+.credit{margin-top:24px; max-width:70ch}
+.notice{background:var(--amber-soft); border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border)); border-radius:var(--radius); padding:12px 16px; margin:18px 0; max-width:70ch}
+.notice>*:first-child{margin-top:0} .notice>*:last-child{margin-bottom:0}
+.slides{font-size:.84rem; color:var(--muted-fg); margin:.2em 0 1em}
+.mcq{list-style:none; padding-left:0}
+.mcq>li{margin:.2em 0}
+figure.slide{margin:20px 0; max-width:640px}
+figure.slide img{display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff}
+figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px; line-height:1.5}
+.slidepair{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; margin:20px 0}
+.slidepair figure.slide{margin:0}
+.toc .brand a{display:inline; padding:0; margin:0; color:inherit; border-radius:0}
+.toc .brand a:hover{background:none; text-decoration:underline}
+@media(max-width:600px){ .tbl.collapse-last th:last-child, .tbl.collapse-last td:last-child{display:none} .tbl .sm{display:block; font-size:.8rem; color:var(--muted-fg)} }
+@media(min-width:601px){ .tbl .sm{display:none} }
+.pyq{margin:0}
+.pyq>h4{margin:1.4em 0 .3em}
+.pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
+#main .pyq .pyqsrc:only-child{display:none}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
+<div class="wrap">
+<aside class="toc">
+  <div class="brand"><a href="../../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/" aria-current="page"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+  <nav id="tocnav" aria-label="On this page">
+  <div class="grp">On this page</div>
+  <a href="#read-first">Read this first</a>
+<a href="#extendible">Extendible hashing</a>
+<a href="#dynamic">Dynamic hashing</a>
+<a href="#linear">Linear hashing</a>
+<a href="#index-types">What an index is, and its four kinds</a>
+<a href="#index-costs">Block accesses with each kind of index</a>
+<a href="#sorting">External sorting</a>
+<a href="#multilevel">Multi-level indexes and search trees</a>
+<a href="#btree">B-trees, their order and their height</a>
+<a href="#bplustree">B+-trees, their order and their height</a>
+<a href="#bitmap">Bitmap indexes</a>
+<a href="#exam-hall">In the exam hall</a>
+  </nav>
+  <a class="other" href="../../../">All study guides</a>
+</aside>
+<main id="main">
+<div class="tocwrap-mobile">
+<details class="mtoc"><summary><span class="here">DS 2026 prep · Hashing and indexes</span><span class="mbtn">Menu</span></summary>
+<div class="mpanel">
+<nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/" aria-current="page"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
+<div class="mgrp">On this page</div>
+<a href="#read-first">Read this first</a>
+<a href="#extendible">Extendible hashing</a>
+<a href="#dynamic">Dynamic hashing</a>
+<a href="#linear">Linear hashing</a>
+<a href="#index-types">What an index is, and its four kinds</a>
+<a href="#index-costs">Block accesses with each kind of index</a>
+<a href="#sorting">External sorting</a>
+<a href="#multilevel">Multi-level indexes and search trees</a>
+<a href="#btree">B-trees, their order and their height</a>
+<a href="#bplustree">B+-trees, their order and their height</a>
+<a href="#bitmap">Bitmap indexes</a>
+<a href="#exam-hall">In the exam hall</a>
+<a href="../../../">All study guides</a>
+</div>
+</details>
+</div>
+<!--desc: Hashing and indexes for Data Systems from zero, lectures L07 to L10 and L16 of the 2026 course: extendible, dynamic and linear hashing traced step by step, primary, clustering and secondary indexes with the class-notes block-access example, external sorting, B-trees and B+-trees with their order and height, and bitmap indexes.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Page 2</div>
+  <h1>Hashing and indexes</h1>
+  <p class="lead">Lectures L07 to L10 and L16 of the 2026 course, with the worked block-access calculations from the handwritten class notes. This page is about one question. How few disk blocks can we read to find the rows we want? Budget about 9 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Page 1 showed that a heap file needs about half the file to find one row, and a sorted file needs a binary search. This page adds the structures that do better. Hashing jumps straight to a bucket. An index is a small sorted file of (value, pointer) pairs that is searched instead of the data. A B+-tree is an index arranged as a short, wide tree.</p>
+<p>Most of what the course can ask from this material is computation. How many block accesses does a lookup take with each kind of index? What is the order of a B+-tree node, and how many levels does the tree need? Where does each key go when it is inserted into an extendible or linear hash file? Those are the parts this page works through in full.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr><td>2.1 to 2.3 Extendible, dynamic and linear hashing</td><td>L07</td><td>2 h</td></tr>
+<tr><td>2.4 Kinds of index</td><td>L08</td><td>45 min</td></tr>
+<tr><td>2.5 Block accesses with each index (the class-notes example)</td><td>Class notes, pages 13 to 30</td><td>2 h</td></tr>
+<tr><td>2.6 External sorting</td><td>L09</td><td>45 min</td></tr>
+<tr><td>2.7 to 2.9 Multi-level indexes, B-trees and B+-trees</td><td>L10, class notes pages 31 to 40</td><td>2 h</td></tr>
+<tr><td>2.10 Bitmap indexes</td><td>L16</td><td>30 min</td></tr>
+<tr><td>2.11 In the exam hall</td><td></td><td>15 min</td></tr>
+</table>
+<p>The times add up to about 9 hours. If you are short of time, do 2.5 and 2.9 first. They are the calculations the instructor worked on the board, so they are the most likely to come back in an exam.</p>
+<div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L07 (hashing), L08 (indexes), L09 (sorting), L10 (trees) and L16 (bitmaps), and the handwritten notes the instructor wrote in class up to 3 February 2026. There are no past exam papers for this course in the material, so the exam format is not known. Questions marked "L07 slide" or "Class notes" are worked examples from the course. Questions marked "Practice" were written for this guide in the same style, and their numbers were checked by hand.</p>
+<p><strong>Where the sources slip.</strong> The board notes make three small arithmetic slips (a blocking factor of 50 instead of 51, a B-tree order of 33 instead of 34, and 51 leaf entries instead of 50). The final answers do not change, and each slip is pointed out where it happens. The linear hashing pictures on L07 slide 11 also drift from the rule on the slide before it. Section 2.3 follows the rule.</p></div>
+<p>You need <a href="../basics/#logs">logarithms and ceilings</a>, <a href="../basics/#units">bytes and blocks</a> and <a href="../basics/#binary">binary numbers and mod</a> from the basics page, and the <a href="../storage/#file-costs">blocking factor and file costs</a> from Page 1.</p>
+</section>
+
+<div class="part">Part 1<span>L07 · Dynamic, extendable and linear hashing</span></div>
+
+<section>
+<h2 id="extendible"><span class="num">2.1</span>Extendible hashing</h2>
+<p class="slides">Lecture L07, slides 2, 3 and 6</p>
+<p class="oneline">Address buckets by the first few bits of the key, and double a small directory when a bucket runs out of room.</p>
+<p>Page 1 ended with a <a href="../storage/#hash-files">static hash file</a>. It has a fixed number of buckets <math><mi>M</mi></math>, and a row with key <math><mi>K</mi></math> goes to bucket <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. When the table grows, buckets overflow and chains of overflow blocks build up. When it shrinks, most buckets sit empty. Changing <math><mi>M</mi></math> means rehashing every row. The slides put it plainly. The address space is fixed.</p>
+<p>Extendible hashing fixes this. It writes each key as a binary number and uses only the first <math><mi>d</mi></math> bits to pick a bucket. When a bucket fills up, it starts using one more bit, which splits that bucket into two. Only that one bucket's rows move.</p>
+
+<h3>The parts</h3>
+<ul>
+<li>The <em class="t">directory</em> is a small array of <math><msup><mn>2</mn><mi>d</mi></msup></math> bucket pointers. Entry number <math><mi>b</mi></math>, written as a <math><mi>d</mi></math>-bit binary string, points to the bucket for keys whose first <math><mi>d</mi></math> bits are <math><mi>b</mi></math>.</li>
+<li>The <em class="t">global depth</em> <math><mi>d</mi></math> is how many bits the directory uses. A directory of global depth 3 has <math><mrow><msup><mn>2</mn><mn>3</mn></msup><mo>=</mo><mn>8</mn></mrow></math> entries, 000 to 111.</li>
+<li>Each bucket has a <em class="t">local depth</em> <math><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></math>, the number of bits its own rows actually agree on. Always <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>≤</mo><mi>d</mi></mrow></math>. If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, then <math><msup><mn>2</mn><mrow><mi>d</mi><mo>−</mo><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></mrow></msup></math> directory entries share that bucket.</li>
+<li>A bucket holds a fixed number of rows, for example one disk block's worth.</li>
+</ul>
+<p>The name comes from the directory, which extends (doubles) as the file grows. The slides spell it "extendable" in one place and "extendible" in another. Both mean the same thing.</p>
+<figure class="slide"><img src="../../assets/slides/L07/p06.webp" alt="Slide: keys 8 to 15 in binary and four stages A to D of an extendible hash directory growing from 2 to 8 entries" loading="lazy">
+<figcaption>L07, slide 6. Keys 8, 9, 10, 15, 14, 13, 12, 11 inserted in that order, two rows per bucket. The small numbers 1 to 5 mark the steps. The directory doubles three times in all, and the slide leaves out the empty bucket shared by the entries that start with 0.</figcaption></figure>
+
+<h3>The two insert rules</h3>
+<p>To insert key <math><mi>K</mi></math>, read its first <math><mi>d</mi></math> bits, follow that directory entry and put the row in the bucket. If the bucket is full, there are two cases.</p>
+<ol>
+<li><strong>Local depth less than global depth</strong> (<math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>). Several directory entries point at this bucket, so it can be split without touching the directory size. Make a second bucket, give both local depth <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>+</mo><mn>1</mn></mrow></math>, and move each row to the one that matches its first <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>+</mo><mn>1</mn></mrow></math> bits. Repoint half of the directory entries to the new bucket.</li>
+<li><strong>Local depth equal to global depth</strong> (<math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math>). Only one entry points here, so there is no spare entry for a new bucket. First double the directory (<math><mi>d</mi></math> becomes <math><mrow><mi>d</mi><mo>+</mo><mn>1</mn></mrow></math>). Each old entry <math><mi>b</mi></math> becomes two entries, <math><mrow><mi>b</mi><mn>0</mn></mrow></math> and <math><mrow><mi>b</mi><mn>1</mn></mrow></math>, both pointing where <math><mi>b</mi></math> pointed. Now <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, so apply rule 1.</li>
+</ol>
+<p>After a split, try the insert again. If every row still lands on the same side, the bucket is still too full and the process repeats. That is what happens with the keys on the slide, because 8, 9 and 10 all start with the bits 10.</p>
+<div class="card goal"><span class="tag">Reading the rules</span>
+<p>A directory entry is cheap (one pointer), and a bucket is expensive (a disk block). Doubling the directory only copies pointers. No rows move during a doubling. Rows move only when one bucket splits, and only the rows of that bucket.</p>
+<p>A lookup costs one directory read (often already in memory, because the directory is small) and one bucket read. There are no overflow chains to walk as long as no more than a bucket's worth of rows share the same bits.</p>
+</div>
+
+<h3>The slide example, step by step</h3>
+<p>Keys arrive in the order 8, 9, 10, 15, 14, 13, 12, 11. Each bucket holds 2 rows. The keys as 4-bit binary are</p>
+<table class="tbl">
+<tr><th>Key</th><td>8</td><td>9</td><td>10</td><td>15</td><td>14</td><td>13</td><td>12</td><td>11</td></tr>
+<tr><th>Binary</th><td>1000</td><td>1001</td><td>1010</td><td>1111</td><td>1110</td><td>1101</td><td>1100</td><td>1011</td></tr>
+</table>
+<p>The slide's note says the directory doubles three times, so start with global depth 0. That is a directory of <math><mrow><msup><mn>2</mn><mn>0</mn></msup><mo>=</mo><mn>1</mn></mrow></math> entry pointing at one bucket of local depth 0, which takes every key.</p>
+<ol class="steps">
+<li><strong>Insert 8 and 9.</strong> The single bucket now holds [8, 9]. It is full.</li>
+<li><strong>Insert 10.</strong> The bucket is full and <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>0</mn></mrow></math>, so rule 2 applies. Double the directory to <math><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math> (entries 0 and 1). Split the bucket into bucket "0" and bucket "1", both local depth 1. The first bits of 8, 9 and 10 are all 1, so all three want bucket "1". It can hold only 2.</li>
+<li>Bucket "1" is still overflowing, and <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math>. Double again to <math><mrow><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math> (entries 00, 01, 10, 11). Entries 00 and 01 both point to bucket "0" (local depth 1). Split bucket "1" into "10" and "11" (local depth 2). The first two bits of 8, 9 and 10 are all 10, so all three want bucket "10". Still overflowing.</li>
+<li><math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math> for bucket "10", so double a third time to <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math>. Split "10" into "100" and "101" (local depth 3). Now 8 = 100·0 and 9 = 100·1 go to "100", and 10 = 101·0 goes to "101". It fits.</li>
+<li><strong>Insert 15</strong> (1111). Entries 110 and 111 both point to bucket "11" (local depth 2), which is empty. It now holds [15].</li>
+<li><strong>Insert 14</strong> (1110). Same bucket, now [15, 14]. Full.</li>
+<li><strong>Insert 13</strong> (1101). Its first three bits 110 lead to bucket "11", which is full. Its local depth is 2 and <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math>, so rule 1 applies with no doubling. Split it into "110" and "111" (local depth 3). 15 and 14 start with 111, and 13 starts with 110. Bucket "110" = [13], bucket "111" = [15, 14].</li>
+<li><strong>Insert 12</strong> (1100). Bucket "110" becomes [13, 12].</li>
+<li><strong>Insert 11</strong> (1011). Bucket "101" becomes [10, 11].</li>
+</ol>
+<p>The final file matches picture D on the slide.</p>
+<table class="tbl">
+<tr><th>Directory entries</th><th>Bucket</th><th>Local depth</th><th>Rows</th></tr>
+<tr><td>000, 001, 010, 011</td><td>"0"</td><td>1</td><td>empty</td></tr>
+<tr><td>100</td><td>"100"</td><td>3</td><td>8, 9</td></tr>
+<tr><td>101</td><td>"101"</td><td>3</td><td>10, 11</td></tr>
+<tr><td>110</td><td>"110"</td><td>3</td><td>13, 12</td></tr>
+<tr><td>111</td><td>"111"</td><td>3</td><td>15, 14</td></tr>
+</table>
+<p>The global depth is 3, so the directory has 8 entries. There are 5 buckets. Look up 12 by reading its first three bits, 110, and following entry 110 to bucket "110". One directory read and one bucket read.</p>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Mixing up leading and trailing bits. The slide uses the leading (leftmost) bits of a 4-bit key. Some textbooks use the trailing bits (the key mod <math><msup><mn>2</mn><mi>d</mi></msup></math>). Both work, but you must use one consistently. If a question does not say which, state the choice in your answer. With leading bits, this example wastes half the directory, because all of the keys 8 to 15 start with 1. With trailing bits the same keys would spread more evenly.</p></div>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Insert a list of keys into an extendible hash file</h4>
+<ol class="steps lines">
+<li>Write every key in binary with the same number of bits, and say whether you use leading or trailing bits.</li>
+<li>Insert the keys one at a time. For each, read its first <math><mi>d</mi></math> bits and put it in the bucket that entry points to.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The directory entry is the bit string itself, so no hash table lookup is needed beyond reading bits.</li>
+<li>Several entries may point to one bucket. That bucket has local depth less than <math><mi>d</mi></math>.</li>
+</ol></details></li>
+<li>If the bucket is full and its local depth is less than <math><mi>d</mi></math>, split it into two buckets of local depth one higher and redistribute its rows by that extra bit.</li>
+<li>If the bucket is full and its local depth equals <math><mi>d</mi></math>, double the directory first (<math><mrow><mi>d</mi><mo>→</mo><mi>d</mi><mo>+</mo><mn>1</mn></mrow></math>, each entry copied into two), then split as in line 3.
+<details class="linewhy"><summary>Why <span>(covers lines 3 and 4, 4 steps)</span></summary>
+<ol class="steps">
+<li>A split needs a directory entry for the new bucket.</li>
+<li>If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, the bucket already has at least two entries, so one of them can be given to the new bucket.</li>
+<li>If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math>, the bucket has exactly one entry, so the directory must double to create spares.</li>
+<li>Doubling copies pointers only. No rows move until the split.</li>
+</ol></details></li>
+<li>If after a split all the rows still land in one bucket, repeat lines 3 and 4 until the new row fits.</li>
+<li>Draw the final directory with each entry's bucket, each bucket's local depth and its rows. State the global depth.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Directory of <math><msup><mn>2</mn><mi>d</mi></msup></math> entries. <math><mi>d</mi></math> is the global depth. Each bucket has local depth <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>≤</mo><mi>d</mi></mrow></math>.</li>
+<li>Full bucket with <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math> means split only. Full bucket with <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math> means double, then split.</li>
+<li>Doubling moves pointers, splitting moves the rows of one bucket.</li>
+<li>Lookup is one directory read plus one bucket read.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Insert 4, 12, 6, 14, 5 (4-bit keys, leading bits, 2 rows per bucket) into an empty extendible hash file that starts with global depth 0. Give the final global depth and the buckets.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Bucket of <math><mi>K</mi></math> = the bucket its first <math><mi>d</mi></math> bits point to. Split when full, and double first if <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#extendible">2.1</a>, box "Insert a list of keys into an extendible hash file", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>In binary, 4 = 0100, 12 = 1100, 6 = 0110, 14 = 1110, 5 = 0101.</li>
+<li>Insert 4 and 12. The single bucket holds [4, 12] and is full.</li>
+<li>Insert 6. Full and <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>0</mn></mrow></math>, so double to <math><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math> and split by the first bit. 4 and 6 start with 0, and 12 starts with 1. Bucket "0" = [4, 6], bucket "1" = [12]. Both have local depth 1.</li>
+<li>Insert 14 (first bit 1). Bucket "1" = [12, 14].</li>
+<li>Insert 5 (first bit 0). Bucket "0" = [4, 6] is full, and <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>1</mn></mrow></math>. Double to <math><mrow><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math>. Entries 10 and 11 both point to bucket "1" (local depth 1).</li>
+<li>Split bucket "0" by the first two bits. 4 = 01·00, 6 = 01·10 and 5 = 01·01 all start with 01. Bucket "00" is empty and bucket "01" would need 3 rows. Still too full.</li>
+<li>Bucket "01" has <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi><mo>=</mo><mn>2</mn></mrow></math>, so double to <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math> and split it by the first three bits. 4 = 010·0 and 5 = 010·1 go to "010", and 6 = 011·0 goes to "011".</li>
+<li>Final file. <math><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow></math>. Entries 000 and 001 point to bucket "00" (empty, local depth 2). 010 points to [4, 5] and 011 points to [6] (local depth 3 each). 100, 101, 110 and 111 all point to bucket "1" = [12, 14] (local depth 1).</li>
+<li>Check. Every key is in exactly one bucket (2 + 1 + 2 = 5 keys), and each bucket's rows agree on its local depth's worth of bits. 12 and 14 agree on 1, while 4 and 5 agree on 010.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="dynamic"><span class="num">2.2</span>Dynamic hashing</h2>
+<p class="slides">Lecture L07, slides 4, 5 and 7</p>
+<p class="oneline">The same idea as extendible hashing, with a binary tree of bits in place of the directory array.</p>
+<p>Dynamic hashing also reads keys bit by bit. Instead of an array of <math><msup><mn>2</mn><mi>d</mi></msup></math> entries, it keeps a binary tree (a <em class="t">trie</em>, from "retrieval"). Each internal node tests one bit. Its left pointer is for a 0 and its right pointer is for a 1. Each leaf points to a bucket. When a bucket fills up, its leaf becomes an internal node that tests the next bit, and the bucket's rows are split between two new buckets.</p>
+<p>The advantage is that the tree only grows where keys actually are. In the slide 6 example all keys start with 1, so the extendible directory wasted four entries on keys starting with 0. A trie for the same keys has an empty left branch at the root and grows only on the right.</p>
+<table class="tbl">
+<tr><th>Path of bits</th><th>Bucket</th></tr>
+<tr><td>0</td><td>empty</td></tr>
+<tr><td>1, 0, 0</td><td>8, 9</td></tr>
+<tr><td>1, 0, 1</td><td>10, 11</td></tr>
+<tr><td>1, 1, 0</td><td>13, 12</td></tr>
+<tr><td>1, 1, 1</td><td>15, 14</td></tr>
+</table>
+<p>The cost is that a lookup now walks down the tree, one node per bit, instead of reading one array entry. The tree is small, so it is usually kept in memory.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Dynamic hashing replaces the directory array with a trie. Left means bit 0, right means bit 1, and leaves point to buckets.</li>
+<li>A full bucket splits by the next bit, and only that leaf of the tree grows.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="linear"><span class="num">2.3</span>Linear hashing</h2>
+<p class="slides">Lecture L07, slides 8 to 11</p>
+<p class="oneline">Grow the file one bucket at a time, splitting buckets in a fixed order 0, 1, 2, … no matter which bucket overflowed.</p>
+<p>Linear hashing has no directory at all. It starts with <math><mi>M</mi></math> buckets numbered 0 to <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> and the hash function <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi></mrow></math>. (Here mod is the remainder after division. See <a href="../basics/#binary">B.3</a>.) A full bucket gets an <em class="t">overflow chain</em>, extra blocks linked to it. Every time an overflow happens anywhere, the file grows by splitting one bucket, the one the <em class="t">split pointer</em> <math><mi>n</mi></math> names. Then <math><mi>n</mi></math> moves on by one. The name comes from this. The number of buckets grows linearly, one at a time, instead of doubling.</p>
+
+<h3>The hash functions</h3>
+<p>The slides use a family of functions, each with twice the range of the one before.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo separator="true">,</mo><mspace width="1em"></mspace><mi>j</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo separator="true">,</mo><mn>2</mn><mo separator="true">,</mo><mo>…</mo></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mi>M</mi></math> is the number of buckets the file started with, and <math><mi>j</mi></math> counts how many times the whole file has doubled. With <math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>, <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn></mrow></math>, <math><mrow><msub><mi>h</mi><mn>1</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math> and <math><mrow><msub><mi>h</mi><mn>2</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. (The slide numbers them <math><mrow><msub><mi>h</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>h</mi><mn>2</mn></msub><mo separator="true">,</mo><msub><mi>h</mi><mn>3</mn></msub></mrow></math>. The idea is the same.)</p>
+<p>The useful property is that a key in bucket <math><mi>b</mi></math> under <math><msub><mi>h</mi><mi>j</mi></msub></math> lands in either bucket <math><mi>b</mi></math> or bucket <math><mrow><mi>b</mi><mo>+</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math> under <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>. <strong>Example.</strong> With <math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>, key 13 has <math><mrow><mn>13</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math> and <math><mrow><mn>13</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>1</mn></mrow></math>, and key 7 has <math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math> and <math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn><mo>=</mo><mn>1</mn><mo>+</mo><mn>2</mn></mrow></math>. So splitting bucket 1 only ever sends rows to bucket 1 or bucket 3. That is why a split touches one bucket and creates one bucket.</p>
+</div>
+
+<h3>Insert, split and search</h3>
+<ol>
+<li>Compute the bucket with the rule in the next box and put the row there. If the bucket is full, add the row to its overflow chain.</li>
+<li>If that insert caused an overflow, split bucket <math><mi>n</mi></math>. Rehash the rows of bucket <math><mi>n</mi></math> (and its overflow chain) with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>. Each goes to bucket <math><mi>n</mi></math> or bucket <math><mrow><mi>n</mi><mo>+</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>. Then add 1 to <math><mi>n</mi></math>.</li>
+<li>When <math><mi>n</mi></math> reaches <math><mrow><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>, every bucket of this round has been split. The file now has twice as many buckets. Set <math><mi>n</mi></math> back to 0 and move to the next function (<math><mrow><mi>j</mi><mo>→</mo><mi>j</mi><mo>+</mo><mn>1</mn></mrow></math>).</li>
+</ol>
+<p>The bucket that split is usually not the one that overflowed. The overflowing bucket keeps its chain until its turn comes. In the long run every bucket gets split, so chains stay short on average.</p>
+<div class="card goal"><span class="tag">Reading the search rule (slide 10)</span>
+<p>To find the bucket of key <math><mi>K</mi></math>, first compute <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. If <math><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow></math>, bucket <math><mi>m</mi></math> has already been split in this round, so its rows were moved with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>. Then use <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> instead. Otherwise keep <math><mi>m</mi></math>. Search bucket <math><mi>m</mi></math> and its overflow chain.</p>
+<p><strong>Example.</strong> With <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math> (after one doubling) and <math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math>, key 22 has <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math>. Since <math><mrow><mn>2</mn><mo>&lt;</mo><mn>3</mn></mrow></math>, bucket 2 was already split, so use <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>6</mn></mrow></math>. Key 51 has <math><mrow><mn>51</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow></math>, and 3 is not less than 3, so it stays in bucket 3.</p>
+</div>
+<figure class="slide"><img src="../../assets/slides/L07/p11.webp" alt="Slide: linear hashing example with M equal 2 and keys 1, 2, 5, 7, 10, 13, 22, 27, 29, 51 shown in stages A to F" loading="lazy">
+<figcaption>L07, slide 11. The keys in red cause overflows. Pictures A to D follow the rule. In E and F the slide places 29 and 51 a little differently from the rule on slide 9, so use the trace below.</figcaption></figure>
+
+<h3>The slide example, traced with the rule</h3>
+<p><math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, each bucket holds 2 rows, and the keys arrive as 1, 2, 5, 7, 10, 13, 22, 27, 29, 51. Start with <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn></mrow></math>. The table lists each insert, what happened, and the file afterwards. A row written as [1, 5]+[7] means the bucket holds 1 and 5 and its overflow chain holds 7.</p>
+<table class="tbl">
+<tr><th>Insert</th><th>Bucket</th><th>What happens</th><th>File after (<math><mi>n</mi></math>, round size)</th></tr>
+<tr><td>1, 2, 5</td><td>1, 0, 1</td><td>No overflow</td><td>b0 [2], b1 [1, 5]. <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, size 2</td></tr>
+<tr><td>7</td><td><math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math></td><td>b1 is full, so 7 goes to its overflow chain. Overflow, so split b0 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>. 2 goes to b2.</td><td>b0 [ ], b1 [1, 5]+[7], b2 [2]. <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math></td></tr>
+<tr><td>10</td><td><math><mrow><mn>10</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>0</mn></mrow></math>, and <math><mrow><mn>0</mn><mo>&lt;</mo><mi>n</mi></mrow></math>, so <math><mrow><mn>10</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math></td><td>b2 has room</td><td>b2 [2, 10]. <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math></td></tr>
+<tr><td>13</td><td><math><mrow><mn>13</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mo>=</mo><mn>1</mn></mrow></math>, not less than <math><mi>n</mi></math></td><td>b1 is full, overflow chain [7, 13]. Split b1 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>. 1, 5 and 13 stay (remainder 1), and 7 goes to b3.</td><td>b1 [1, 5]+[13], b3 [7]. <math><mrow><mi>n</mi><mo>=</mo><mn>2</mn></mrow></math> reaches 2, so the round ends. Now 4 buckets, <math><mrow><mi>h</mi><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math></td></tr>
+<tr><td>22</td><td><math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math></td><td>b2 [2, 10] is full, overflow [22]. Split b0 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. It is empty, so b0 and the new b4 are both empty.</td><td>b0 [ ], b2 [2, 10]+[22], b4 [ ]. <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math></td></tr>
+<tr><td>27</td><td><math><mrow><mn>27</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow></math>, not less than 1</td><td>b3 has room</td><td>b3 [7, 27]. <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math></td></tr>
+<tr><td>29</td><td><math><mrow><mn>29</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>1</mn></mrow></math>, not less than 1</td><td>b1 is full, overflow chain [13, 29]. Split b1 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. 1 stays (remainder 1). 5, 13 and 29 have remainder 5 and go to b5.</td><td>b1 [1], b5 [5, 13]+[29]. <math><mrow><mi>n</mi><mo>=</mo><mn>2</mn></mrow></math></td></tr>
+<tr><td>51</td><td><math><mrow><mn>51</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow></math>, not less than 2</td><td>b3 [7, 27] is full, overflow [51]. Split b2 with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. 2 and 10 stay (remainder 2), and 22 goes to b6.</td><td>b2 [2, 10], b3 [7, 27]+[51], b6 [22]. <math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math></td></tr>
+</table>
+<p>The final file has 7 buckets.</p>
+<table class="tbl">
+<tr><th>Bucket</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><th>Rows</th><td></td><td>1</td><td>2, 10</td><td>7, 27 + [51]</td><td></td><td>5, 13 + [29]</td><td>22</td></tr>
+</table>
+<p>Check with the search rule (<math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math>). Key 29 has <math><mrow><mn>29</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>1</mn><mo>&lt;</mo><mn>3</mn></mrow></math>, so use <math><mrow><mn>29</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>5</mn></mrow></math>. It is in bucket 5. Key 27 has <math><mrow><mn>27</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow></math>, not less than 3, so it is in bucket 3. Both agree with the table.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Insert a list of keys into a linear hash file</h4>
+<ol class="steps lines">
+<li>Write down <math><mi>M</mi></math>, the bucket capacity, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, and the functions <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>M</mi></mrow></math>, <math><mrow><msub><mi>h</mi><mn>1</mn></msub><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mi>M</mi></mrow></math>, and so on.</li>
+<li>For each key, compute <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. If <math><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow></math>, use <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> instead.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Buckets numbered below <math><mi>n</mi></math> have already been split in this round.</li>
+<li>Their rows were redistributed with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>, so a new key must be placed with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math> too, or it would never be found.</li>
+</ol></details></li>
+<li>Put the key in bucket <math><mi>m</mi></math>. If it is full, add the key to bucket <math><mi>m</mi></math>'s overflow chain.</li>
+<li>If line 3 used an overflow chain, split bucket <math><mi>n</mi></math>. Rehash its rows and its chain with <math><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub></math>, into bucket <math><mi>n</mi></math> and bucket <math><mrow><mi>n</mi><mo>+</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>. Then add 1 to <math><mi>n</mi></math>.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The split is always of bucket <math><mi>n</mi></math>, not of the bucket that overflowed. That keeps the order of splits fixed, so the search rule in line 2 always works.</li>
+<li><math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><msup><mn>2</mn><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msup><mi>M</mi></mrow></math> is either <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math> or that plus <math><mrow><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>, so the rows go to exactly two places.</li>
+<li>The overflowing bucket's chain shrinks later, when <math><mi>n</mi></math> reaches it.</li>
+</ol></details></li>
+<li>When <math><mi>n</mi></math> reaches <math><mrow><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>, set <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math> and move to the next function (<math><mrow><mi>j</mi><mo>→</mo><mi>j</mi><mo>+</mo><mn>1</mn></mrow></math>).</li>
+<li>Show the file after each overflow, and the final file with <math><mi>n</mi></math> and the current function. Check two keys with the search rule.</li>
+</ol>
+</div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li><math><mrow><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>. Bucket <math><mi>b</mi></math> splits into <math><mi>b</mi></math> and <math><mrow><mi>b</mi><mo>+</mo><msup><mn>2</mn><mi>j</mi></msup><mi>M</mi></mrow></math>.</li>
+<li>Any overflow splits bucket <math><mi>n</mi></math>, then <math><mi>n</mi></math> goes up by 1. The overflowing bucket waits its turn.</li>
+<li>To search, compute <math><mrow><mi>m</mi><mo>=</mo><msub><mi>h</mi><mi>j</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and if <math><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow></math> use <math><mrow><msub><mi>h</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>No directory. The file grows by one bucket per overflow.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Linear hashing with <math><mrow><mi>M</mi><mo>=</mo><mn>3</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, 2 rows per bucket. Insert 3, 6, 9, 4, 12, 7. Give the final buckets, <math><mi>n</mi></math>, and the bucket where a search for 12 looks.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn></mrow></math>, <math><mrow><msub><mi>h</mi><mn>1</mn></msub><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn></mrow></math>. Use <math><msub><mi>h</mi><mn>1</mn></msub></math> when <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><mi>n</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#linear">2.3</a>, box "Insert a list of keys into a linear hash file", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>3 and 6 have remainder 0 mod 3, so b0 = [3, 6].</li>
+<li>9 also has remainder 0. b0 is full, so 9 goes to b0's overflow chain. Overflow, so split bucket <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math> with <math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn></mrow></math>.</li>
+<li><math><mrow><mn>3</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn><mo>=</mo><mn>3</mn></mrow></math>, <math><mrow><mn>6</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn><mo>=</mo><mn>0</mn></mrow></math>, <math><mrow><mn>9</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn><mo>=</mo><mn>3</mn></mrow></math>. So b0 = [6] and the new b3 = [3, 9]. Now <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>.</li>
+<li>4 has <math><mrow><mn>4</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn><mo>=</mo><mn>1</mn></mrow></math>, not less than <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>, so b1 = [4].</li>
+<li>12 has <math><mrow><mn>12</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn><mo>=</mo><mn>0</mn><mo>&lt;</mo><mn>1</mn></mrow></math>, so use <math><mrow><mn>12</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn><mo>=</mo><mn>0</mn></mrow></math>. b0 = [6, 12].</li>
+<li>7 has <math><mrow><mn>7</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn><mo>=</mo><mn>1</mn></mrow></math>, so b1 = [4, 7]. No overflow.</li>
+<li>Final file. b0 [6, 12], b1 [4, 7], b2 [ ], b3 [3, 9], with <math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math> and <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn></mrow></math> still the base function.</li>
+<li>Search for 12. <math><mrow><mn>12</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>3</mn><mo>=</mo><mn>0</mn></mrow></math>, and <math><mrow><mn>0</mn><mo>&lt;</mo><mn>1</mn></mrow></math>, so look in bucket <math><mrow><mn>12</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>6</mn><mo>=</mo><mn>0</mn></mrow></math>. It is there.</li>
+<li>Check. Six keys inserted, and the buckets hold 2 + 2 + 0 + 2 = 6.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">L07 slide</span><span>In the slide 11 example, after all ten keys are in, which bucket does a search for 22 read, and which does a search for 5 read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mrow><mi>m</mi><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math>, and if <math><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow></math>, <math><mrow><mi>m</mi><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn></mrow></math>. Here <math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#linear">2.3</a>, Reading the search rule, and the trace table above.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>After the last split, the file uses <math><mrow><mi>h</mi><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn></mrow></math> with <math><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow></math>.</li>
+<li>For 22, <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow></math>. Since <math><mrow><mn>2</mn><mo>&lt;</mo><mn>3</mn></mrow></math>, use <math><mrow><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>6</mn></mrow></math>. Read bucket 6.</li>
+<li>For 5, <math><mrow><mn>5</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>4</mn><mo>=</mo><mn>1</mn></mrow></math>. Since <math><mrow><mn>1</mn><mo>&lt;</mo><mn>3</mn></mrow></math>, use <math><mrow><mn>5</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>8</mn><mo>=</mo><mn>5</mn></mrow></math>. Read bucket 5 (and its overflow chain, which holds 29).</li>
+<li>Check against the final table. Bucket 6 holds 22 and bucket 5 holds 5. Both match.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 2<span>L08 · Indices, and the class-notes calculations</span></div>
+
+<section>
+<h2 id="index-types"><span class="num">2.4</span>What an index is, and its four kinds</h2>
+<p class="slides">Lecture L08, slides 2 to 9</p>
+<p class="oneline">An index is a small sorted file of (value, pointer) pairs that you binary-search instead of the data.</p>
+<p>Searching a big data file is slow because each block holds only a few rows. An <em class="t">index</em> is a second file, sorted on one attribute (the <em class="t">indexing field</em>). Each of its rows is a pair</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><mspace width="0.1667em"></mspace><mtext>attribute value</mtext><mo separator="true">,</mo><mtext> </mtext><mtext>pointer</mtext><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mi>.</mi></mrow></math></div>
+<p>The pointer is either a <em class="t">block pointer</em> (the address of a data block) or a <em class="t">row pointer</em> (a block address plus the row's position inside the block, also called a record pointer). Index rows are short, because they hold one value and one pointer instead of a whole row. So many more of them fit in a block, the index file has far fewer blocks than the data file, and a binary search over it is quick.</p>
+
+<h3>Two questions decide the kind of index</h3>
+<ol>
+<li>Is the data file sorted on the indexing field, or not?</li>
+<li>Is the indexing field a <a href="../storage/#relations">key</a> (every row has a different value) or a non-key (a value can repeat)?</li>
+</ol>
+<p>That gives four combinations, and L08 names each one.</p>
+<table class="tbl">
+<tr><th>Index</th><th>Data file sorted on</th><th>Index on</th><th>One index row per</th><th>Pointer</th><th>Dense or sparse</th></tr>
+<tr><td><em class="t">Primary index</em></td><td>the key</td><td>the same key</td><td>data block</td><td>block pointer</td><td>sparse</td></tr>
+<tr><td><em class="t">Clustering index</em></td><td>a non-key <math><mi>S</mi></math></td><td>the same <math><mi>S</mi></math></td><td>distinct value of <math><mi>S</mi></math></td><td>block pointer</td><td>sparse</td></tr>
+<tr><td><em class="t">Secondary index on a key</em></td><td>not sorted on it</td><td>a key</td><td>row</td><td>row pointer</td><td>dense</td></tr>
+<tr><td><em class="t">Secondary index on a non-key</em></td><td>not sorted on it</td><td>a non-key <math><mi>S</mi></math></td><td>distinct value of <math><mi>S</mi></math></td><td>block pointer to an indirection block of row pointers</td><td>dense</td></tr>
+</table>
+<p>A <em class="t">dense</em> index has an entry for every value that appears in the file, so it can say whether a value exists without touching the data. A <em class="t">sparse</em> index has an entry for only some values (one per block), which works only because the data file is sorted. The slides use "non-dense" for sparse.</p>
+
+<h3>Primary index</h3>
+<p>The data file is sorted on the key. The index has one entry per data block, holding the key of one row in that block and a pointer to the block. These entries are called <em class="t">anchor</em> entries.</p>
+<figure class="slide"><img src="../../assets/slides/L08/p06.webp" alt="Slide: primary index with the index entry holding the first row's key (A) or the last row's key (B) of each data block" loading="lazy">
+<figcaption>L08, slide 6. In version A each entry holds the first key of its block (1, 8, 12, …). In version B it holds the last key (5, 10, 18, …).</figcaption></figure>
+<p>The search rule depends on which key the entry holds. In version A (first key), key <math><mi>x</mi></math> is in the block whose entry is the largest value <math><mrow><mo>≤</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, the entries are 1, 8, 12, so 9 is in the block of entry 8. In version B (last key), <math><mi>x</mi></math> is in the block whose entry is the smallest value <math><mrow><mo>≥</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, entries 5, 10, 18 give the block of entry 10. Either way, binary search the index, follow one pointer and read one data block.</p>
+
+<h3>Clustering index</h3>
+<p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In one, rows run on continuously and two values can share a block. In the other, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
+
+<h3>Secondary index on a key</h3>
+<p>The data file is not sorted on this key (it may be sorted on something else, or a heap). So rows with neighbouring keys are scattered. The index needs an entry for every row, each with a row pointer straight to that row. Binary search the index, then read the one data block the pointer names.</p>
+
+<h3>Secondary index on a non-key</h3>
+<p>The file is not sorted on <math><mi>S</mi></math>, and a value of <math><mi>S</mi></math> can appear in many rows, spread over many blocks. The index has one entry per distinct value, but its pointer goes to an <em class="t">indirection block</em>. That block holds the row pointers of every row with that value. If they do not fit in one block, the indirection blocks are chained. Search the index, read the indirection blocks, then read each row's data block.</p>
+<figure class="slide"><img src="../../assets/slides/L08/p09.webp" alt="Slide: secondary index on a non-key attribute, each value points to an indirection block of row pointers that fan out to rows in many data blocks" loading="lazy">
+<figcaption>L08, slide 9. Value 1 points to an indirection block, whose row pointers lead to rows with value 1 in four different data blocks.</figcaption></figure>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>A file sorted on the indexed field gets a primary index (on a key) or a clustering index (on a non-key). Both are sparse.</li>
+<li>A file not sorted on the field gets a secondary index, which is dense. On a key it points to rows, on a non-key it goes through indirection blocks.</li>
+<li>A file can have at most one primary or clustering index (it can be sorted only one way), and any number of secondary indexes.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Employee(Eno, Name, Dno, Salary) is stored sorted on Eno, the key. Name the kind of index (a) on Eno, (b) on Dno, (c) on Salary, assuming salaries can repeat.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Sorted on it and a key gives primary. Sorted on it and a non-key gives clustering. Not sorted on it gives secondary, on a key or on a non-key.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-types">2.4</a>, the table of four kinds.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>(a) The file is sorted on Eno and Eno is the key. <strong>Primary index</strong>, one entry per data block.</li>
+<li>(b) The file is not sorted on Dno, and many employees share a department. <strong>Secondary index on a non-key</strong>, with indirection blocks.</li>
+<li>(c) Not sorted on Salary, and salaries can repeat. Also a <strong>secondary index on a non-key</strong>.</li>
+<li>Check. A clustering index would need the file sorted on Dno or Salary, and it is sorted on Eno, so neither (b) nor (c) can be clustering.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="index-costs"><span class="num">2.5</span>Block accesses with each kind of index</h2>
+<p class="slides">Class notes, pages 13 to 30 (board work after L08)</p>
+<p class="oneline">Every retrieval cost is the number of blocks you must read, and that comes from how many rows fit in a block.</p>
+<p>The instructor worked one long example on the board. It is the clearest guide to the kind of calculation the course expects, so this section follows it line by line. The board's starting point was this.</p>
+<figure class="slide"><img src="../../assets/slides/CN/p15.webp" alt="Class notes: determine number of blocks to check, from number of blocks to store rows, from number of rows per block, for the relation, the primary index, the clustering index, the secondary index on key and the secondary index on non-key" loading="lazy">
+<figcaption>Class notes, page 15. Every cost starts from "how many rows per block", for the data file and for each kind of index.</figcaption></figure>
+
+<h3>The setting</h3>
+<p>A relation <math><mrow><mi>R</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo separator="true">,</mo><mi>A</mi><mo separator="true">,</mo><mo>…</mo><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> where <math><mi>K</mi></math> is the key and <math><mi>A</mi></math> is a non-key attribute. The numbers on the board were</p>
+<table class="tbl">
+<tr><th>Symbol</th><th>Meaning</th><th>Value</th></tr>
+<tr><td><math><mi>N</mi></math></td><td>number of rows of <math><mi>R</mi></math></td><td>40,000</td></tr>
+<tr><td><math><mi>l</mi></math></td><td>length of one row in bytes</td><td>100</td></tr>
+<tr><td><math><mi>B</mi></math></td><td>block size in bytes</td><td>1024</td></tr>
+<tr><td><math><msub><mi>l</mi><mi>K</mi></msub></math>, <math><msub><mi>l</mi><mi>A</mi></msub></math></td><td>length of a value of <math><mi>K</mi></math>, of <math><mi>A</mi></math></td><td>10, 15</td></tr>
+<tr><td><math><msub><mi>l</mi><mtext>blkptr</mtext></msub></math></td><td>length of a block pointer</td><td>10</td></tr>
+<tr><td><math><msub><mi>l</mi><mtext>recptr</mtext></msub></math></td><td>length of a row (record) pointer</td><td>15</td></tr>
+<tr><td><math><msub><mi>f</mi><mi>A</mi></msub></math></td><td>number of distinct values of <math><mi>A</mi></math></td><td>200</td></tr>
+</table>
+<p>Rows are unspanned (a row never crosses a block boundary), and values of <math><mi>A</mi></math> are spread evenly, so each value appears in <math><mrow><mn>40000</mn><mi>/</mi><mn>200</mn><mo>=</mo><mn>200</mn></mrow></math> rows.</p>
+
+<h3>Step 1, the data file</h3>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>bfr</mtext><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌊</mo><mfrac><mi>B</mi><mi>l</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌋</mo></mrow><mo separator="true">,</mo><mspace width="2em"></mspace><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>N</mi><mtext>bfr</mtext></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mtext>bfr</mtext></math> is the <em class="t">blocking factor</em>, the number of whole rows that fit in one block. The floor <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math> rounds down, because a part of a row cannot be stored (rows are unspanned). <math><msub><mi>n</mi><mi>r</mi></msub></math> is the number of blocks the file needs. The ceiling <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mspace width="0.1667em"></mspace><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> rounds up, because a half-full last block still counts as a block. Both come from <a href="../storage/#file-costs">1.10</a>.</p>
+<p>Here <math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>100</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>10.24</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10</mn></mrow></math> and <math><msub><mi>n</mi><mi>r</mi></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>40000</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4000</mn></mrow></math> blocks.</p>
+</div>
+<p>Without any index, the costs from Page 1 apply.</p>
+<ul>
+<li><math><mrow><msub><mi>σ</mi><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> on a heap file reads <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>/</mi><mn>2</mn><mo>=</mo><mn>2000</mn></mrow></math> blocks on average. The key is unique, so the scan stops when it finds the row, halfway on average.</li>
+<li><math><mrow><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> on a heap file reads all <math><mn>4000</mn></math> blocks. <math><mi>A</mi></math> is not a key, so there may be more matching rows anywhere, and the scan cannot stop early.</li>
+<li>If the file is sorted on <math><mi>K</mi></math>, binary search reads <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>12</mn></mrow></math> blocks (<math><msup><mn>2</mn><mn>11</mn></msup></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2048</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mn>4000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>4096</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mn>2</mn><mn>12</mn></msup></mrow></math>).</li>
+<li>If the file is sorted on <math><mi>A</mi></math>, binary search finds the first block with <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> in 12 reads, then the 200 matching rows fill <math><mrow><mn>200</mn><mi>/</mi><mn>10</mn><mo>=</mo><mn>20</mn></mrow></math> consecutive blocks. The board wrote this as <math><mrow><mn>12</mn><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>|</mi><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>12</mn><mo>+</mo><mn>20</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>32</mn></mrow></math>.</li>
+</ul>
+<p>Here <math><mrow><mi>|</mi><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi></mrow></math> means the number of rows the selection returns. The bars mean "size of".</p>
+
+<h3>Step 2, the same pattern for each index</h3>
+<p>An index is just another file, so the same two formulas give its size. Only three things change. The row length is the length of one index entry. The number of rows is the number of index entries. And the cost adds whatever has to be read after the index.</p>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Block accesses for a lookup through an index</h4>
+<ol class="steps lines">
+<li>For the data file, <math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, <math><msub><mi>n</mi><mi>r</mi></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>.</li>
+<li>The index entry length is <math><mrow><msub><mi>l</mi><mi>I</mi></msub><mo>=</mo></mrow></math> (length of the indexed value) <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></math> (length of the pointer it holds).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Primary and clustering entries hold a block pointer, because they point to a data block.</li>
+<li>A secondary entry on a key holds a row pointer, because it points to one row.</li>
+<li>A secondary entry on a non-key holds a block pointer, to its indirection block.</li>
+</ol></details></li>
+<li>Index blocking factor <math><msub><mtext>bfr</mtext><mi>I</mi></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><msub><mi>l</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>.</li>
+<li>The number of index entries <math><msub><mi>N</mi><mi>I</mi></msub></math> is <math><msub><mi>n</mi><mi>r</mi></msub></math> for primary, <math><msub><mi>f</mi><mi>A</mi></msub></math> for clustering and for secondary on a non-key, <math><mi>N</mi></math> for secondary on a key.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>A primary index is sparse with one entry per data block, so there are as many entries as data blocks.</li>
+<li>A clustering index has one entry per distinct value.</li>
+<li>A secondary index on a key is dense with one entry per row, and the key is different in every row.</li>
+<li>A secondary index on a non-key has one entry per distinct value. The many rows per value are handled by the indirection blocks.</li>
+</ol></details></li>
+<li>Index blocks <math><msub><mi>n</mi><mi>I</mi></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>N</mi><mi>I</mi></msub><mi>/</mi><msub><mtext>bfr</mtext><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>. Binary search costs <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>.</li>
+<li>Add the reads after the index. That is 1 data block (primary, secondary on a key), the matching data blocks (clustering), or indirection blocks plus one block per matching row (secondary on a non-key).
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>A key matches one row, which is in one block.</li>
+<li>With clustering, the matching rows are packed together, so they fill <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>rows per value</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> blocks.</li>
+<li>With a secondary non-key index, the matching rows are scattered, so assume each one is in a different block. That is the worst case and the one the board used.</li>
+</ol></details></li>
+</ol>
+</div>
+
+<h3>Primary index on <math><mi>K</mi></math></h3>
+<p>Entry length <math><msub><mi>l</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10</mn><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>20</mn></mrow></math>. Then</p>
+<ol class="steps">
+<li><math><msub><mtext>bfr</mtext><mrow><mi>P</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>20</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>51.2</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>51</mn></mrow></math>. (The board wrote 50 here. 51 is the exact value, and the final answer is the same.)</li>
+<li>One entry per data block, so <math><mrow><msub><mi>N</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub><mo>=</mo><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>4000</mn></mrow></math>.</li>
+<li><math><msub><mi>n</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>4000</mn><mi>/</mi><mn>51</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>78.4</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>79</mn></mrow></math> blocks. (The board, with 50, got 80.)</li>
+<li>Binary search on the index costs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>79</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>7</mn></mrow></math>, because <math><mrow><msup><mn>2</mn><mn>6</mn></msup><mo>=</mo><mn>64</mn><mo>&lt;</mo><mn>79</mn><mo>≤</mo><mn>128</mn><mo>=</mo><msup><mn>2</mn><mn>7</mn></msup></mrow></math>. With 80 it is also 7.</li>
+<li>Then read the one data block the entry points to. Total <math><mrow><mn>7</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>8</mn></mrow></math> block accesses.</li>
+</ol>
+<figure class="slide"><img src="../../assets/slides/CN/p22.webp" alt="Class notes: clustered index, l_CI equals 15 plus 10 equals 25, bfr 40, 200 entries, 5 blocks" loading="lazy">
+<figcaption>Class notes, page 22. The clustering index on <math><mi>A</mi></math> has 25-byte entries, 40 to a block, 200 entries in 5 blocks.</figcaption></figure>
+
+<h3>Clustering index on <math><mi>A</mi></math> (file sorted on <math><mi>A</mi></math>)</h3>
+<ol class="steps">
+<li><math><msub><mi>l</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>l</mi><mi>A</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>15</mn><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>25</mn></mrow></math>.</li>
+<li><math><msub><mtext>bfr</mtext><mrow><mi>C</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>25</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>40.96</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>40</mn></mrow></math>.</li>
+<li>One entry per distinct value, so <math><mrow><msub><mi>N</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub><mo>=</mo><msub><mi>f</mi><mi>A</mi></msub><mo>=</mo><mn>200</mn></mrow></math>.</li>
+<li><math><msub><mi>n</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks. Binary search costs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math>.</li>
+<li>The 200 rows with <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> are stored together, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> blocks.</li>
+<li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>20</mn><mo>=</mo><mn>23</mn></mrow></math> block accesses. This assumes the value's rows start at a block boundary (each new value in a new block, layout B on L08 slide 7). If they start partway through a block, they can spread over 21 blocks.</li>
+</ol>
+
+<h3>Secondary index on the key <math><mi>K</mi></math> (file not sorted on <math><mi>K</mi></math>)</h3>
+<ol class="steps">
+<li><math><msub><mi>l</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10</mn><mo>+</mo><mn>15</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>25</mn></mrow></math>, so <math><mrow><msub><mtext>bfr</mtext><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>40</mn></mrow></math>.</li>
+<li>One entry per row, so <math><mrow><msub><mi>N</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub><mo>=</mo><mn>40000</mn></mrow></math>.</li>
+<li><math><msub><mi>n</mi><mrow><mi>S</mi><mi>K</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>40000</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1000</mn></mrow></math> blocks. Binary search costs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>1000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> (<math><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn></mrow></math>).</li>
+<li>Follow the row pointer to one data block. Total <math><mrow><mn>10</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>11</mn></mrow></math>.</li>
+</ol>
+<p>The secondary index is 1000 blocks against the primary index's 79, because it needs an entry for every row instead of every block. It still beats the 2000-block average scan by a wide margin.</p>
+
+<h3>Secondary index on the non-key <math><mi>A</mi></math> (file not sorted on <math><mi>A</mi></math>)</h3>
+<figure class="slide"><img src="../../assets/slides/CN/p28.webp" alt="Class notes: secondary index on non-key, 5 index blocks, 3 indirection blocks, 200 rows, total lg2 5 plus 3 plus 200 equals 206" loading="lazy">
+<figcaption>Class notes, page 28. Binary search 5 index blocks, read the indirection blocks, then one block per row.</figcaption></figure>
+<ol class="steps">
+<li>The index entries are (value of <math><mi>A</mi></math>, block pointer to an indirection block), so <math><mrow><mi>l</mi><mo>=</mo><mn>15</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>25</mn></mrow></math> and <math><mrow><mtext>bfr</mtext><mo>=</mo><mn>40</mn></mrow></math>.</li>
+<li>One entry per distinct value, 200 entries, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks. Binary search costs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math>.</li>
+<li>An indirection block holds row pointers of 15 bytes, so <math><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>1024</mn><mi>/</mi><mn>15</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>68.3</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>68</mn></mrow></math> of them.</li>
+<li>The value has 200 rows, so it needs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>68</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math> indirection blocks (<math><mrow><mn>68</mn><mo>×</mo><mn>2</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>136</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mn>200</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>204</mn></mrow></math>).</li>
+<li>The 200 rows are scattered, so read up to 200 data blocks.</li>
+<li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>200</mn><mo>=</mo><mn>206</mn></mrow></math> block accesses.</li>
+</ol>
+
+<h3>A hash index</h3>
+<p>The board also sketched a hash index, <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>A</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>7</mn></mrow></math>, with values 14, 28, 35, 42 and 70. All five are multiples of 7, so all land in bucket 0 and the other six buckets stay empty. A hash lookup costs one bucket read (plus its overflow blocks) when the values spread out. A badly chosen hash function piles everything into one bucket and the lookup turns into a scan of a long chain.</p>
+
+<h3>All the answers together</h3>
+<table class="tbl">
+<tr><th>Access path</th><th>Query</th><th>Block accesses</th></tr>
+<tr><td>Heap file, no index</td><td><math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>2000 on average</td></tr>
+<tr><td>Heap file, no index</td><td><math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>4000</td></tr>
+<tr><td>File sorted on <math><mi>K</mi></math>, binary search</td><td><math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>12</td></tr>
+<tr><td>File sorted on <math><mi>A</mi></math>, binary search</td><td><math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>12 + 20 = 32</td></tr>
+<tr><td>Primary index on <math><mi>K</mi></math></td><td><math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>7 + 1 = 8</td></tr>
+<tr><td>Clustering index on <math><mi>A</mi></math></td><td><math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>3 + 20 = 23</td></tr>
+<tr><td>Secondary index on <math><mi>K</mi></math></td><td><math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>10 + 1 = 11</td></tr>
+<tr><td>Secondary index on <math><mi>A</mi></math></td><td><math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math></td><td>3 + 3 + 200 = 206</td></tr>
+</table>
+<div class="card watch"><span class="tag">Common mistakes</span>
+<ul>
+<li>Using the data row length for the index. The index blocking factor uses the entry length, value plus pointer.</li>
+<li>Rounding the wrong way. Rows per block round down. Blocks needed round up. <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> rounds up.</li>
+<li>Counting a primary index as one entry per row. It has one entry per data block, which is the whole point of a sparse index.</li>
+<li>Forgetting the last data block read. The index search gives a pointer, and following it is one more access.</li>
+</ul></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>bfr <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, blocks <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, binary search <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mtext>blocks</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>.</li>
+<li>Number of entries is <math><msub><mi>n</mi><mi>r</mi></msub></math> for primary, <math><msub><mi>f</mi><mi>A</mi></msub></math> for clustering, <math><mi>N</mi></math> for secondary on a key and <math><msub><mi>f</mi><mi>A</mi></msub></math> for secondary on a non-key.</li>
+<li>The board's answers were 2000, 12, 8, 23, 11 and 206.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mrow><mi>N</mi><mo>=</mo><mn>30000</mn></mrow></math> rows of 120 bytes, <math><mrow><mi>B</mi><mo>=</mo><mn>2048</mn></mrow></math>, <math><mrow><msub><mi>l</mi><mi>K</mi></msub><mo>=</mo><mn>8</mn></mrow></math>, <math><mrow><msub><mi>l</mi><mi>A</mi></msub><mo>=</mo><mn>12</mn></mrow></math>, block pointer 6 bytes, row pointer 8 bytes, <math><mi>A</mi></math> has 1000 distinct values spread evenly. Find the block accesses for <math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math> (a) with no index, (b) with a primary index, (c) with a secondary index on <math><mi>K</mi></math>, and for <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> (d) with a secondary index on <math><mi>A</mi></math>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, cost <math><mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo></mrow></math> the reads after the index.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-costs">2.5</a>, box "Block accesses for a lookup through an index", lines 1 to 6.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Data file. <math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>120</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>17.07</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>17</mn></mrow></math>. <math><msub><mi>n</mi><mi>r</mi></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>17</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1764.7</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1765</mn></mrow></math>.</li>
+<li>(a) No index, heap file. About <math><mrow><mn>1765</mn><mi>/</mi><mn>2</mn><mo>≈</mo><mn>883</mn></mrow></math> blocks on average.</li>
+<li>(b) Primary index. Entry <math><mrow><mn>8</mn><mo>+</mo><mn>6</mn><mo>=</mo><mn>14</mn></mrow></math> bytes, <math><msub><mtext>bfr</mtext><mrow><mi>P</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>14</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>146</mn></mrow></math>. Entries <math><mrow><mo>=</mo><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>1765</mn></mrow></math>, so <math><msub><mi>n</mi><mrow><mi>P</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1765</mn><mi>/</mi><mn>146</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>13</mn></mrow></math> (<math><mrow><mn>146</mn><mo>×</mo><mn>12</mn><mo>=</mo><mn>1752</mn></mrow></math>). Cost <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>13</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mn>1</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4</mn><mo>+</mo><mn>1</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn></mrow></math>.</li>
+<li>(c) Secondary on <math><mi>K</mi></math>. Entry <math><mrow><mn>8</mn><mo>+</mo><mn>8</mn><mo>=</mo><mn>16</mn></mrow></math> bytes, <math><mrow><mtext>bfr</mtext><mo>=</mo><mn>128</mn></mrow></math>. Entries <math><mrow><mo>=</mo><mn>30000</mn></mrow></math>, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>30000</mn><mi>/</mi><mn>128</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>235</mn></mrow></math> blocks (<math><mrow><mn>128</mn><mo>×</mo><mn>234</mn><mo>=</mo><mn>29952</mn></mrow></math>). Cost <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>235</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mn>1</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>8</mn><mo>+</mo><mn>1</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>9</mn></mrow></math>.</li>
+<li>(d) Secondary on <math><mi>A</mi></math>. Entry <math><mrow><mn>12</mn><mo>+</mo><mn>6</mn><mo>=</mo><mn>18</mn></mrow></math> bytes, <math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>18</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>113</mn></mrow></math>. 1000 entries need <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>113</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>9</mn></mrow></math> blocks. Binary search <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>9</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>4</mn></mrow></math>.</li>
+<li>Each value has <math><mrow><mn>30000</mn><mi>/</mi><mn>1000</mn><mo>=</mo><mn>30</mn></mrow></math> rows. An indirection block holds <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mn>2048</mn><mi>/</mi><mn>8</mn><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow><mo>=</mo><mn>256</mn></mrow></math> row pointers, so 1 indirection block.</li>
+<li>Then up to 30 data blocks. Total <math><mrow><mn>4</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>30</mn><mo>=</mo><mn>35</mn></mrow></math>.</li>
+<li>Check the ordering. Primary (5) beats secondary on the key (9), because the primary index is 13 blocks and the secondary is 235. Both are far below the 883-block scan.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Class notes</span><span>For the board example (<math><mrow><mi>N</mi><mo>=</mo><mn>40000</mn></mrow></math>, <math><mrow><mi>l</mi><mo>=</mo><mn>100</mn></mrow></math>, <math><mrow><mi>B</mi><mo>=</mo><mn>1024</mn></mrow></math>, <math><mrow><msub><mi>f</mi><mi>A</mi></msub><mo>=</mo><mn>200</mn></mrow></math>), use a clustering index on <math><mi>A</mi></math> to answer <math><mrow><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. Then compare it with a secondary index on <math><mi>A</mi></math>. Why is one ten times cheaper?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">For clustering, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>. For secondary on a non-key, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>indirection blocks</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>rows</mtext><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#index-costs">2.5</a>, line 6 of the box, and the clustering and secondary non-key calculations.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Clustering. 5 index blocks, so 3 reads. 200 rows at 10 per block in consecutive blocks, so 20 reads. Total 23.</li>
+<li>Secondary. 5 index blocks, so 3 reads. 3 indirection blocks. 200 scattered rows, so 200 reads. Total 206.</li>
+<li>The difference is in the last term. With a clustering index the file is sorted on <math><mi>A</mi></math>, so the 200 rows sit together, 10 to a block. With a secondary index the rows are scattered, so each one can cost its own block read.</li>
+<li>Check. <math><mrow><mn>206</mn><mi>/</mi><mn>23</mn><mo>≈</mo><mn>9</mn></mrow></math>, about ten times. The ratio is close to bfr = 10, which is exactly the "10 rows per block read" that sorting buys.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 3<span>L09 · Sorting</span></div>
+
+<section>
+<h2 id="sorting"><span class="num">2.6</span>External sorting</h2>
+<p class="slides">Lecture L09, slides 2 to 5</p>
+<p class="oneline">Sort memory-sized pieces, write them out, then merge the pieces.</p>
+<p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost that matters is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let <math><mi>b</mi></math> be the number of blocks of the relation and <math><mi>M</mi></math> the number of block-sized buffers in memory.</p>
+<p>L09 lists three cases. If the relation fits in memory (<math><mrow><mi>b</mi><mo>≤</mo><mi>M</mi></mrow></math>), read it, sort it and write it. If there is an index on the sort attribute, read the rows in index order and they come out sorted (sort-scan). Otherwise use the two-pass algorithm.</p>
+
+<h3>Two-pass sorting</h3>
+<ol>
+<li><strong>Phase 1, make runs.</strong> Fill all <math><mi>M</mi></math> buffers with rows, sort them in memory, and write them out as one sorted <em class="t">run</em> (the slides say "sorted sublist") of <math><mi>M</mi></math> blocks. Repeat until the relation is used up. This gives <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> runs.</li>
+<li><strong>Phase 2, merge.</strong> Give one buffer to each run and keep one buffer for the output. Repeatedly move the smallest of the front rows of the runs to the output buffer, and write it out when it fills. When a run's buffer is used up, read that run's next block.</li>
+</ol>
+<p>Phase 2 needs one input buffer per run plus one output buffer, so there can be at most <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs. That limits what two passes can sort.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>b</mi><mi>M</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mspace width="1em"></mspace><mtext>roughly </mtext><mi>b</mi><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>The left side is the number of runs from phase 1. The right side is how many runs phase 2 can merge at once. <strong>Example.</strong> With <math><mrow><mi>M</mi><mo>=</mo><mn>11</mn></mrow></math> buffers, phase 2 can merge 10 runs of 11 blocks, so two passes sort up to <math><mrow><mn>11</mn><mo>×</mo><mn>10</mn><mo>=</mo><mn>110</mn></mrow></math> blocks. With <math><mrow><mi>M</mi><mo>=</mo><mn>101</mn></mrow></math>, up to <math><mrow><mn>101</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>10100</mn></mrow></math> blocks. Memory grows linearly, but what can be sorted grows with its square, which is why the slide says two passes are enough in most cases.</p>
+</div>
+<p>The cost of two passes is this. Phase 1 reads every block and writes every block (<math><mrow><mn>2</mn><mi>b</mi></mrow></math>). Phase 2 reads every block again (<math><mi>b</mi></math>) and writes the sorted result (<math><mi>b</mi></math>). That is <math><mrow><mn>4</mn><mi>b</mi></mrow></math> in all, or <math><mrow><mn>3</mn><mi>b</mi></mrow></math> if the sorted rows are passed straight to the next operation without being written. (The slides describe the algorithm. These cost counts are the standard textbook ones, added here.)</p>
+
+<h3>More than two passes</h3>
+<p>If there are more than <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs, merge them in groups of <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> to make longer runs, and repeat. Each pass reads and writes every block. With <math><mrow><mi>r</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math> initial runs, the number of merge passes is <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>r</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>, so the total cost including the final write is</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mn>2</mn><mi>b</mi><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><msub><mi>log</mi><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⁡</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mrow></math></div>
+<div class="card ex"><span class="tag">Example</span>
+<p><math><mrow><mi>b</mi><mo>=</mo><mn>1000</mn></mrow></math> blocks, <math><mrow><mi>M</mi><mo>=</mo><mn>11</mn></mrow></math>.</p>
+<ol class="steps">
+<li>Phase 1 makes <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>11</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>91</mn></mrow></math> runs.</li>
+<li>Merge pass 1 merges 10 at a time, giving <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>91</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>10</mn></mrow></math> runs.</li>
+<li>Merge pass 2 merges those 10 into 1.</li>
+<li>So there are 3 passes in all, each reading and writing 1000 blocks. Cost <math><mrow><mn>3</mn><mo>×</mo><mn>2000</mn><mo>=</mo><mn>6000</mn></mrow></math> block accesses.</li>
+<li>Check with the formula. <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>10</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>91</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math> (since <math><mrow><mn>10</mn><mo>&lt;</mo><mn>91</mn><mo>≤</mo><mn>100</mn></mrow></math>), and <math><mrow><mn>2</mn><mo>×</mo><mn>1000</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>6000</mn></mrow></math>.</li>
+</ol></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Phase 1 makes <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> sorted runs. Phase 2 merges at most <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> at once.</li>
+<li>Two passes sort up to about <math><mrow><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> blocks, at a cost of <math><mrow><mn>4</mn><mi>b</mi></mrow></math> (or <math><mrow><mn>3</mn><mi>b</mi></mrow></math> without writing the result).</li>
+<li>Each extra merge pass costs another <math><mrow><mn>2</mn><mi>b</mi></mrow></math>.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has 5000 blocks and there are 50 buffers. Can it be sorted in two passes? What does the sort cost, including writing the result?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Two passes work if <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>. Cost <math><mrow><mn>4</mn><mi>b</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sorting">2.6</a>, Reading the formula and the cost paragraph after it.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Phase 1 makes <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>5000</mn><mi>/</mi><mn>50</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>100</mn></mrow></math> runs.</li>
+<li>Phase 2 can merge at most <math><mrow><mn>50</mn><mo>−</mo><mn>1</mn><mo>=</mo><mn>49</mn></mrow></math> runs. <math><mrow><mn>100</mn><mo>&gt;</mo><mn>49</mn></mrow></math>, so two passes are not enough.</li>
+<li>Add a merge pass. Pass 2 merges 49 at a time into <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>100</mn><mi>/</mi><mn>49</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math> runs, and pass 3 merges those 3 into 1.</li>
+<li>Three passes, each reading and writing 5000 blocks. Cost <math><mrow><mn>3</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>5000</mn><mo>=</mo><mn>30000</mn></mrow></math>.</li>
+<li>Check with the formula. <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>49</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>100</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2</mn></mrow></math> (since <math><mrow><mn>49</mn><mo>&lt;</mo><mn>100</mn><mo>≤</mo><mn>2401</mn></mrow></math>), and <math><mrow><mn>2</mn><mo>×</mo><mn>5000</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>30000</mn></mrow></math>.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 4<span>L10 · Trees</span></div>
+
+<section>
+<h2 id="multilevel"><span class="num">2.7</span>Multi-level indexes and search trees</h2>
+<p class="slides">Lecture L10, slides 2 to 6</p>
+<p class="oneline">An index is itself a sorted file, so it can have an index of its own, and so on until the top fits in one block.</p>
+<p>Binary search on an index of <math><msub><mi>n</mi><mi>I</mi></msub></math> blocks costs <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> reads. Each read cuts the search space in half. But a block holds dozens of index entries, so a single read could cut it by a factor of dozens, if there were something to tell us which block to read next. That something is a second-level index, built on the first-level index exactly as the first was built on the data.</p>
+<ul>
+<li>The first level is the ordinary index, <math><msub><mi>n</mi><mn>1</mn></msub></math> blocks.</li>
+<li>The second level has one entry per first-level block (a primary index on a sorted file), so it has <math><msub><mi>n</mi><mn>2</mn></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>n</mi><mn>1</mn></msub><mi>/</mi><mtext>fo</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math> blocks.</li>
+<li>Keep going, <math><msub><mi>n</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>n</mi><mi>i</mi></msub><mi>/</mi><mtext>fo</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, until a level fits in one block. That block is the top.</li>
+</ul>
+<p>Here <math><mtext>fo</mtext></math> is the <em class="t">fan-out</em>, the number of entries in an index block, which is the index blocking factor <math><msub><mtext>bfr</mtext><mi>I</mi></msub></math>. A lookup reads one block per level and then the data block.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>t</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>N</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo separator="true">,</mo><mspace width="2em"></mspace><mtext>cost</mtext><mo>=</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p><math><mi>t</mi></math> is the number of levels and <math><msub><mi>N</mi><mi>I</mi></msub></math> is the number of first-level entries. <math><mrow><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> asks "how many times can I divide <math><msub><mi>N</mi><mi>I</mi></msub></math> by fo before reaching 1?" (see <a href="../basics/#logs">B.1</a>). Each level divides the number of candidates by fo, so that many levels are needed. The <math><mrow><mo form="prefix" stretchy="false">+</mo><mn>1</mn></mrow></math> is the final data block.</p>
+<p><strong>Example.</strong> The primary index of 2.5 has <math><mrow><msub><mi>N</mi><mi>I</mi></msub><mo>=</mo><mn>4000</mn></mrow></math> entries and <math><mrow><mtext>fo</mtext><mo>=</mo><mn>51</mn></mrow></math>. Level by level, 79 blocks, then <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>79</mn><mi>/</mi><mn>51</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>2</mn></mrow></math>, then 1. So <math><mrow><mi>t</mi><mo>=</mo><mn>3</mn></mrow></math>, and <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>51</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>4000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn></mrow></math> agrees (<math><msup><mn>51</mn><mn>2</mn></msup></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>2601</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mn>4000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>132651</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mn>51</mn><mn>3</mn></msup></mrow></math>). Cost <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math>, down from 8 with binary search.</p>
+</div>
+<figure class="slide"><img src="../../assets/slides/L10/p04.webp" alt="Slide: multi-level index drawn as a tree, index C on index B on index A on the data" loading="lazy">
+<figcaption>L10, slide 4. The three levels C, B and A drawn as a tree. Each node is one block.</figcaption></figure>
+
+<h3>Search trees</h3>
+<p>Drawn this way, a multi-level index is a tree in which every node is one disk block. L10 defines a <em class="t">search tree of order <math><mi>p</mi></math></em>. Each node holds at most <math><mi>p</mi></math> pointers and one fewer keys,</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>K</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mi>q</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mo separator="true">,</mo><mspace width="1em"></mspace><mi>q</mi><mo>≤</mo><mi>p</mi><mo separator="true">,</mo></mrow></math></div>
+<p>with <math><msub><mi>K</mi><mn>1</mn></msub></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mn>2</mn></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mo>…</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></math>. Pointer <math><msub><mi>P</mi><mi>i</mi></msub></math> leads to the subtree of values <math><mi>X</mi></math> with <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mi>X</mi><mo>&lt;</mo><msub><mi>K</mi><mi>i</mi></msub></mrow></math>. <math><msub><mi>P</mi><mn>1</mn></msub></math> covers everything below <math><msub><mi>K</mi><mn>1</mn></msub></math> and <math><msub><mi>P</mi><mi>q</mi></msub></math> everything above <math><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></math>. The order <math><mi>p</mi></math> counts pointers, not keys.</p>
+<p>For the tree to be fast, it must be <em class="t">balanced</em>, meaning every leaf is at the same depth. An unbalanced tree can degrade into a long chain, and then a lookup reads many blocks. Inserting and deleting should also not require rebuilding large parts of the tree. A plain multi-level index fails this second test, because it is a set of sorted files and an insert into a sorted file shifts everything after it. B-trees and B+-trees solve both problems.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Levels <math><mi>t</mi></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>N</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, lookup cost <math><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math>, with fo the entries per index block.</li>
+<li>Order <math><mi>p</mi></math> means at most <math><mi>p</mi></math> pointers and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> keys per node.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Turn the secondary index on <math><mi>K</mi></math> from 2.5 (40,000 entries, 40 per block) into a multi-level index. How many levels, and how many block accesses for <math><mrow><mi>K</mi><mo>=</mo><mtext>val</mtext></mrow></math>?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb"><math><msub><mi>n</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>n</mi><mi>i</mi></msub><mi>/</mi><mtext>fo</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math> until 1 block, then cost <math><mrow><mo>=</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#multilevel">2.7</a>, Reading the formula for <math><mi>t</mi></math>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Level 1 is the index itself, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>40000</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1000</mn></mrow></math> blocks.</li>
+<li>Level 2 has one entry per level-1 block, so <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>25</mn></mrow></math> blocks.</li>
+<li>Level 3 has <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>25</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1</mn></mrow></math> block. Stop.</li>
+<li><math><mrow><mi>t</mi><mo>=</mo><mn>3</mn></mrow></math> levels, plus 1 data block. Cost 4, down from 11.</li>
+<li>Check. <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>40</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>40000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn></mrow></math>, because <math><msup><mn>40</mn><mn>2</mn></msup></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1600</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mn>40000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>64000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mn>40</mn><mn>3</mn></msup></mrow></math>.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="btree"><span class="num">2.8</span>B-trees, their order and their height</h2>
+<p class="slides">Lecture L10, slides 7 to 10 · Class notes, pages 31 to 34</p>
+<p class="oneline">A balanced search tree whose nodes are blocks, with a data pointer stored beside every key.</p>
+<p>A <em class="t">B-tree</em> keeps itself balanced as rows are inserted and deleted. Inserts and deletes are easy while a node has room. When a node is full it splits in two and passes a key up to its parent, and when a node becomes nearly empty it merges with a neighbour. These are the "complex" cases on slide 8. Because splits pass keys upward, the tree grows at the root, which keeps every leaf at the same depth.</p>
+<p>In a B-tree every node has the same form. Next to each key <math><msub><mi>K</mi><mi>i</mi></msub></math> sits a <em class="t">data pointer</em> <math><mrow><mi>P</mi><msub><mi>r</mi><mi>i</mi></msub></mrow></math> to the row (or block) with that key. Write <math><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>K</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>P</mi><msub><mi>r</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math> for a key with its data pointer. A node is</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>E</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo><msub><mi>E</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>E</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mi>q</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mi>.</mi></mrow></math></div>
+<p>The slide lists seven rules for a B-tree of order <math><mi>p</mi></math>.</p>
+<ol>
+<li>Each node has the form above, with <math><mrow><mi>q</mi><mo>≤</mo><mi>p</mi></mrow></math>.</li>
+<li>Keys in a node are in increasing order.</li>
+<li><math><msub><mi>P</mi><mi>i</mi></msub></math> leads to values between <math><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></math> and <math><msub><mi>K</mi><mi>i</mi></msub></math>, as in any search tree.</li>
+<li>A node has at most <math><mi>p</mi></math> tree pointers.</li>
+<li>Every node except the root and the leaves has at least <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>p</mi><mi>/</mi><mn>2</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> tree pointers. The root has at least 2 unless it is the only node.</li>
+<li>A node with <math><mi>q</mi></math> tree pointers has <math><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></math> keys.</li>
+<li>All leaves are at the same level, and their tree pointers are empty.</li>
+</ol>
+<p>Rule 5 is what keeps the tree short. Every node is at least half full, so the tree cannot become thin and deep.</p>
+<figure class="slide"><img src="../../assets/slides/L10/p09.webp" alt="Slide: B-tree node with tree pointers alternating with key and data pointer pairs" loading="lazy">
+<figcaption>L10, slide 9. A B-tree node. Tree pointers alternate with (key, data pointer) pairs.</figcaption></figure>
+
+<h3>The order of a B-tree from the block size</h3>
+<p>A node is one block, so the order <math><mi>p</mi></math> is the largest number of pointers whose node still fits in <math><mi>B</mi></math> bytes. A node with <math><mi>p</mi></math> tree pointers has <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> keys and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> data pointers.</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>p</mi><mo>⋅</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mi>B</mi></mrow></math></div>
+<figure class="slide"><img src="../../assets/slides/CN/p31.webp" alt="Class notes: with block pointer and key both 10 bytes and B equal 1024, 30p minus 20 at most 1024, p at most 34.8" loading="lazy">
+<figcaption>Class notes, page 31. The board's working. It ends with <math><mrow><mi>p</mi><mo>=</mo><mn>33</mn></mrow></math>, but <math><mrow><mi>p</mi><mo>≤</mo><mn>34.8</mn></mrow></math> gives <math><mrow><mi>p</mi><mo>=</mo><mn>34</mn></mrow></math>. Two-thirds of either is 22.</figcaption></figure>
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Order and height of a B-tree</h4>
+<ol class="steps lines">
+<li>A node holds <math><mi>p</mi></math> tree pointers, <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> keys and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> data pointers, and must fit in one block. <math><mrow><mi>p</mi><mo>⋅</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>.</li>
+<li>Board numbers, <math><msub><mi>l</mi><mtext>blkptr</mtext></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>l</mi><mtext>recptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10</mn></mrow></math> and <math><mrow><mi>B</mi><mo>=</mo><mn>1024</mn></mrow></math>. <math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>20</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mn>30</mn><mi>p</mi><mo>−</mo><mn>20</mn><mo>≤</mo><mn>1024</mn></mrow></math>.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>The tree pointers take <math><mrow><mn>10</mn><mi>p</mi></mrow></math> bytes.</li>
+<li>Each of the <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> (key, data pointer) pairs takes <math><mrow><mn>10</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>20</mn></mrow></math> bytes, so <math><mrow><mn>20</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</li>
+<li>Expand, <math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>20</mn><mi>p</mi><mo>−</mo><mn>20</mn><mo>=</mo><mn>30</mn><mi>p</mi><mo>−</mo><mn>20</mn></mrow></math>. The board used 10 bytes for the data pointer in this example, not the 15 of 2.5.</li>
+</ol></details></li>
+<li><math><mrow><mn>30</mn><mi>p</mi><mo>≤</mo><mn>1044</mn></mrow></math>, so <math><mrow><mi>p</mi><mo>≤</mo><mn>34.8</mn></mrow></math>, and <math><mrow><mi>p</mi><mo>=</mo><mn>34</mn></mrow></math>.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li>Add 20 to both sides. <math><mrow><mn>30</mn><mi>p</mi><mo>≤</mo><mn>1044</mn></mrow></math>.</li>
+<li>Divide by 30. <math><mrow><mi>p</mi><mo>≤</mo><mn>34.8</mn></mrow></math>.</li>
+<li><math><mi>p</mi></math> is a whole number of pointers and the node must fit, so round down to 34. Check, <math><mrow><mn>30</mn><mo>×</mo><mn>34</mn><mo>−</mo><mn>20</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, while <math><mrow><mn>30</mn><mo>×</mo><mn>35</mn><mo>−</mo><mn>20</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1030</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&gt;</mo><mn>1024</mn></mrow></math>.</li>
+</ol></details></li>
+<li>Nodes are about two-thirds full on average, so about <math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>34</mn><mo>≈</mo><mn>22</mn></mrow></math> pointers (21 keys) per node.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Rule 5 guarantees at least half full. After many random inserts and splits, nodes settle at about two-thirds full, the rule of thumb the board used.</li>
+<li><math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>34</mn><mo>=</mo><mn>22.7</mn></mrow></math>, rounded down to 22. The board had <math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>33</mn><mo>=</mo><mn>22</mn></mrow></math>. Same answer.</li>
+</ol></details></li>
+<li>With 22 pointers per node, <math><mi>t</mi></math> levels hold <math><mrow><msup><mn>22</mn><mi>t</mi></msup><mo>−</mo><mn>1</mn></mrow></math> keys. For 40,000 keys, <math><mrow><msup><mn>22</mn><mn>3</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>10647</mn></mrow></math> is too few and <math><mrow><msup><mn>22</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>234255</mn></mrow></math> is enough. So 4 levels.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>Level 1 (the root) has 1 node, level 2 has 22, level 3 has <math><mrow><msup><mn>22</mn><mn>2</mn></msup><mo>=</mo><mn>484</mn></mrow></math>, level 4 has <math><mrow><msup><mn>22</mn><mn>3</mn></msup><mo>=</mo><mn>10648</mn></mrow></math>.</li>
+<li>Each node holds 21 keys. So 3 levels hold <math><mrow><mn>21</mn><mo>×</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>22</mn><mo>+</mo><mn>484</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>21</mn><mo>×</mo><mn>507</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10647</mn></mrow></math>.</li>
+<li>That is <math><mrow><msup><mn>22</mn><mn>3</mn></msup><mo>−</mo><mn>1</mn></mrow></math>. In general <math><mrow><mn>21</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>22</mn><mo>+</mo><mo>⋯</mo><mo>+</mo><msup><mn>22</mn><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mn>22</mn><mi>t</mi></msup><mo>−</mo><mn>1</mn></mrow></math>, a geometric sum.</li>
+<li>4 levels hold <math><mrow><msup><mn>22</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>234255</mn><mo>≥</mo><mn>40000</mn></mrow></math>. The board's shortcut <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>22</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>40000</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>3.43</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4</mn></mrow></math> gives the same.</li>
+</ol></details></li>
+<li>A search reads at most one node per level and then the data block. At most <math><mrow><mn>4</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>5</mn></mrow></math> block accesses.</li>
+</ol>
+</div>
+<p>A B-tree search can stop early. If the key is found in an internal node, its data pointer is right there. But most keys live in the bottom level (there are 10,648 nodes at level 4 against 507 above it), so plan for the worst case.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>B-tree node, <math><mi>p</mi></math> tree pointers and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> (key, data pointer) pairs in one block.</li>
+<li>Every non-root internal node is at least half full. In practice about two-thirds.</li>
+<li>Board example, <math><mrow><mi>p</mi><mo>=</mo><mn>34</mn></mrow></math>, about 22 in use, 4 levels for 40,000 keys, 5 block accesses.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="bplustree"><span class="num">2.9</span>B+-trees, their order and their height</h2>
+<p class="slides">Lecture L10, slides 10 to 13 · Class notes, pages 35 to 40</p>
+<p class="oneline">Keep data pointers only in the leaves, chain the leaves together, and the internal nodes get a bigger fan-out.</p>
+<p>A <em class="t">B+-tree</em> changes two things.</p>
+<ul>
+<li>Internal nodes hold only keys and tree pointers. There are no data pointers in them, so each internal entry is shorter and more fit in a block. More pointers per node means a shorter tree.</li>
+<li>Every key appears in a leaf, with its data pointer. The leaves are linked left to right by a pointer <math><msub><mi>P</mi><mtext>next</mtext></msub></math>, so a range query (all keys from 100 to 250) finds the first key and then walks along the leaves.</li>
+</ul>
+<p>The two node types have different forms.</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>internal: </mtext><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>K</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mi>q</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math></div>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>leaf: </mtext><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>E</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>E</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>E</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mtext>next</mtext></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math></div>
+<p>As in 2.8, <math><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>K</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>P</mi><msub><mi>r</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math> is a key with its data pointer.</p>
+<p>In an internal node, <math><msub><mi>P</mi><mi>i</mi></msub></math> leads to values with <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mi>X</mi><mo>≤</mo><msub><mi>K</mi><mi>i</mi></msub></mrow></math>. A value equal to a separator key goes to the left. (Slide 11 states it this way.)</p>
+<figure class="slide"><img src="../../assets/slides/L10/p13.webp" alt="Slide: B+-tree internal node with only tree pointers and keys, and a leaf node with key and data pointer pairs and a pointer to the next leaf" loading="lazy">
+<figcaption>L10, slide 13. Internal node above, leaf node below. Data pointers appear only in the leaf, which also points to the next leaf.</figcaption></figure>
+
+<h3>The two orders</h3>
+<p>Because the nodes differ, a B+-tree has two orders, <math><mi>p</mi></math> for internal nodes and <math><msub><mi>p</mi><mtext>leaf</mtext></msub></math> for leaves. The board called both "<math><mi>q</mi></math>".</p>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>p</mi><mo>⋅</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msub><mi>l</mi><mi>K</mi></msub><mo>≤</mo><mi>B</mi></mrow></math></div>
+<div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>≤</mo><mi>B</mi></mrow></math></div>
+<div class="card goal"><span class="tag">Reading the formulas</span>
+<p>The internal node has <math><mi>p</mi></math> tree pointers and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> keys, as in any search tree, but no data pointers. The leaf has <math><msub><mi>p</mi><mtext>leaf</mtext></msub></math> (key, data pointer) pairs plus one block pointer to the next leaf.</p>
+<p>With the board's numbers (all 10 bytes, <math><mrow><mi>B</mi><mo>=</mo><mn>1024</mn></mrow></math>), internal <math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>10</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mn>20</mn><mi>p</mi><mo>≤</mo><mn>1034</mn></mrow></math> and <math><mrow><mi>p</mi><mo>≤</mo><mn>51.7</mn></mrow></math>, giving <math><mrow><mi>p</mi><mo>=</mo><mn>51</mn></mrow></math>. Leaf <math><mrow><mn>20</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mn>20</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>1014</mn></mrow></math> and <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>50.7</mn></mrow></math>, giving <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>=</mo><mn>50</mn></mrow></math>.</p>
+<p>Compare with the B-tree's <math><mrow><mi>p</mi><mo>=</mo><mn>34</mn></mrow></math> from the same block. Dropping the data pointers from internal nodes raised the fan-out from 34 to 51.</p>
+</div>
+<figure class="slide"><img src="../../assets/slides/CN/p35.webp" alt="Class notes: B+ tree leaf node, q times 10 plus 10 plus 10 at most 1024, 20q at most 1014, q at most 50 plus 1, at most 51" loading="lazy">
+<figcaption>Class notes, page 35. The leaf calculation. <math><mrow><mn>20</mn><mi>q</mi><mo>≤</mo><mn>1014</mn></mrow></math> gives 50 pairs. The board wrote "<math><mrow><mi>q</mi><mo>≤</mo><mn>50</mn><mo>+</mo><mn>1</mn><mo>≤</mo><mn>51</mn></mrow></math>", counting the next-leaf pointer as a 51st pointer.</figcaption></figure>
+
+<div class="card exam"><span class="tag">Write this in the exam</span>
+<h4>Order and height of a B+-tree</h4>
+<ol class="steps lines">
+<li>For an internal node, <math><mrow><mi>p</mi><mo>⋅</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Board numbers <math><mrow><mn>20</mn><mi>p</mi><mo>−</mo><mn>10</mn><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mi>p</mi><mo>=</mo><mn>51</mn></mrow></math>.
+<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
+<ol class="steps">
+<li><math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>10</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>20</mn><mi>p</mi><mo>−</mo><mn>10</mn></mrow></math>.</li>
+<li>Add 10 to both sides. <math><mrow><mn>20</mn><mi>p</mi><mo>≤</mo><mn>1034</mn></mrow></math>.</li>
+<li>Divide by 20. <math><mrow><mi>p</mi><mo>≤</mo><mn>51.7</mn></mrow></math>, round down to 51. Check, <math><mrow><mn>20</mn><mo>×</mo><mn>51</mn><mo>−</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1010</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>.</li>
+</ol></details></li>
+<li>For a leaf, <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Board numbers <math><mrow><mn>20</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>=</mo><mn>50</mn></mrow></math>.
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Subtract 10 from both sides. <math><mrow><mn>20</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>1014</mn></mrow></math>, so <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>50.7</mn></mrow></math>.</li>
+<li>Round down to 50 pairs. Check, <math><mrow><mn>20</mn><mo>×</mo><mn>50</mn><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>1010</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>.</li>
+</ol></details></li>
+<li>At two-thirds full, internal nodes have about <math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>51</mn><mo>=</mo><mn>34</mn></mrow></math> pointers and leaves about 34 entries (the board's figure, <math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>51</mn></mrow></math>). Strictly <math><mrow><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>×</mo><mn>50</mn><mo>≈</mo><mn>33</mn></mrow></math>.</li>
+<li>Count the nodes bottom up. Leaves <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>40000</mn><mi>/</mi><mn>34</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>1177</mn></mrow></math>. Parents of leaves <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1177</mn><mi>/</mi><mn>34</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>35</mn></mrow></math>. These 35 fit under one root, since a node can hold up to 51 pointers.
+<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<ol class="steps">
+<li>Each leaf holds about 34 keys, so 40,000 keys need about 1177 leaves.</li>
+<li>Each internal node above them points to about 34 leaves, so about 35 such nodes.</li>
+<li>At exactly 34 per node, 35 nodes would need 2 nodes above them and then a root, which is 4 levels. But "two-thirds full" is an average, not a limit.</li>
+<li>A root may hold up to 51 pointers, and <math><mrow><mn>35</mn><mo>≤</mo><mn>51</mn></mrow></math>, so a single root can point to all 35. That gives root, 35 internal nodes, 1177 leaves.</li>
+</ol></details></li>
+<li>So the tree has 3 levels. The board checked it as <math><mrow><mn>34</mn><mo>×</mo><mn>34</mn><mo>×</mo><mn>34</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>39304</mn><mo>≈</mo><mn>40000</mn></mrow></math>. A full tree of 3 levels holds up to <math><mrow><mn>51</mn><mo>×</mo><mn>51</mn><mo>×</mo><mn>50</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>130050</mn></mrow></math>.</li>
+<li>A search reads one node per level and then the data block. <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math> block accesses, against 5 for the B-tree.</li>
+</ol>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Using the B-tree node formula for a B+-tree internal node. A B+-tree internal node has no data pointers, so its entries are shorter and its order is higher. A B+-tree also always needs a leaf read, because the data pointers live only in the leaves.</p></div>
+
+<h3>Inserting into a B+-tree</h3>
+<p>The slides do not work an insertion, so this follows the standard method. Find the leaf where the key belongs and put it there in order. If the leaf now has too many entries, split it into two leaves and copy the largest key of the left half up into the parent as a separator. If the parent now has too many pointers, split it too, but this time move its middle key up (it does not stay in either half). If the root splits, make a new root above it. This is the only way the tree gets taller, so all leaves stay at the same depth.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Order <math><mrow><mi>p</mi><mo>=</mo><mn>3</mn></mrow></math> (at most 3 pointers in an internal node) and at most 2 keys in a leaf. Insert 10, 20, 30, 40, 50, 60, 70.</p>
+<ol class="steps">
+<li>10 and 20 go into one leaf, [10, 20].</li>
+<li>30 makes [10, 20, 30], too many. Split into [10, 20] and [30]. Copy 20 up. The root is [20].</li>
+<li>40 goes right (<math><mrow><mn>40</mn><mo>&gt;</mo><mn>20</mn></mrow></math>), making [30, 40].</li>
+<li>50 makes [30, 40, 50]. Split into [30, 40] and [50], copy 40 up. Root [20, 40].</li>
+<li>60 joins [50], making [50, 60].</li>
+<li>70 makes [50, 60, 70]. Split into [50, 60] and [70], copy 60 up. The root would be [20, 40, 60] with 4 pointers, more than 3.</li>
+<li>Split the root. Move the middle key 40 up into a new root. Left internal node [20], right internal node [60].</li>
+<li>Final tree. Root [40]. Under it, [20] with leaves [10, 20] and [30, 40], and [60] with leaves [50, 60] and [70]. All leaves are at depth 3.</li>
+<li>Check by searching 40. At the root, <math><mrow><mn>40</mn><mo>≤</mo><mn>40</mn></mrow></math>, go left. At [20], <math><mrow><mn>40</mn><mo>&gt;</mo><mn>20</mn></mrow></math>, go right. Leaf [30, 40] holds it.</li>
+</ol></div>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>In a B+-tree the data pointers are only in the leaves, the leaves are chained, and internal nodes only steer the search.</li>
+<li>Internal order from <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Leaf order from <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>.</li>
+<li>Board example, 51 and 50, about 34 in use, 3 levels for 40,000 keys, 4 block accesses.</li>
+<li>Leaf split copies a key up. Internal split moves a key up. The tree grows only at the root.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Class notes</span><span>Block size 1024 bytes, key 10 bytes, block pointer 10 bytes, record pointer 10 bytes. Find the order of a B-tree and of a B+-tree (internal and leaf), and the number of levels each needs for 40,000 keys if nodes are two-thirds full.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">B-tree <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. B+-tree internal <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>, leaf <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#btree">2.8</a>, box "Order and height of a B-tree", and <a href="#bplustree">2.9</a>, box "Order and height of a B+-tree".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>B-tree. <math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>20</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mn>30</mn><mi>p</mi><mo>≤</mo><mn>1044</mn></mrow></math>, <math><mrow><mi>p</mi><mo>=</mo><mn>34</mn></mrow></math>.</li>
+<li>Two-thirds full gives about 22 pointers. <math><mrow><msup><mn>22</mn><mn>3</mn></msup><mo>−</mo><mn>1</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>10647</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mn>40000</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>234255</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mn>22</mn><mn>4</mn></msup><mo>−</mo><mn>1</mn></mrow></math>, so 4 levels.</li>
+<li>B+-tree internal. <math><mrow><mn>10</mn><mi>p</mi><mo>+</mo><mn>10</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><mn>20</mn><mi>p</mi><mo>≤</mo><mn>1034</mn></mrow></math>, <math><mrow><mi>p</mi><mo>=</mo><mn>51</mn></mrow></math>.</li>
+<li>B+-tree leaf. <math><mrow><mn>20</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>+</mo><mn>10</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>1024</mn></mrow></math>, so <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>=</mo><mn>50</mn></mrow></math>.</li>
+<li>Two-thirds full gives about 34 for both. 1177 leaves, about 35 parents, one root. 3 levels.</li>
+<li>Check. <math><mrow><msup><mn>34</mn><mn>3</mn></msup><mo>=</mo><mn>39304</mn></mrow></math>, close to 40,000, which is the board's check. The B+-tree is one level shorter because its internal nodes have a higher fan-out.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span><math><mrow><mi>B</mi><mo>=</mo><mn>4096</mn></mrow></math>, key 16 bytes, block pointer 8 bytes, record pointer 12 bytes. Find the B+-tree orders, and the most keys a full 3-level B+-tree can index.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Internal <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Leaf <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Full 3 levels hold <math><mrow><mi>p</mi><mo>⋅</mo><mi>p</mi><mo>⋅</mo><msub><mi>p</mi><mtext>leaf</mtext></msub></mrow></math> keys.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#bplustree">2.9</a>, box "Order and height of a B+-tree", lines 1, 2 and 5.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Internal. <math><mrow><mn>8</mn><mi>p</mi><mo>+</mo><mn>16</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>≤</mo><mn>4096</mn></mrow></math>, so <math><mrow><mn>24</mn><mi>p</mi><mo>−</mo><mn>16</mn><mo>≤</mo><mn>4096</mn></mrow></math>.</li>
+<li>Add 16. <math><mrow><mn>24</mn><mi>p</mi><mo>≤</mo><mn>4112</mn></mrow></math>, so <math><mrow><mi>p</mi><mo>≤</mo><mn>171.3</mn></mrow></math>, and <math><mrow><mi>p</mi><mo>=</mo><mn>171</mn></mrow></math>.</li>
+<li>Leaf. <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>16</mn><mo>+</mo><mn>12</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mn>8</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>4096</mn></mrow></math>, so <math><mrow><mn>28</mn><mspace width="0.1667em"></mspace><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>4088</mn></mrow></math>, <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>≤</mo><mn>146</mn></mrow></math>. So <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mo>=</mo><mn>146</mn></mrow></math>.</li>
+<li>A full 3-level tree has a root with 171 children, each with 171 leaves, each with 146 keys. <math><mrow><mn>171</mn><mo>×</mo><mn>171</mn><mo>×</mo><mn>146</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>29241</mn><mo>×</mo><mn>146</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4269186</mn></mrow></math>.</li>
+<li>Check the orders fit. <math><mrow><mn>24</mn><mo>×</mo><mn>171</mn><mo>−</mo><mn>16</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4088</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>4096</mn></mrow></math>, and <math><mrow><mn>28</mn><mo>×</mo><mn>146</mn><mo>+</mo><mn>8</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>4096</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mn>4096</mn></mrow></math>.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<div class="part">Part 5<span>L16 · Bitmap indices</span></div>
+
+<section>
+<h2 id="bitmap"><span class="num">2.10</span>Bitmap indexes</h2>
+<p class="slides">Lecture L16, slides 2 to 5</p>
+<p class="oneline">For each value of a column, store one bit per row saying whether the row has that value.</p>
+<p>Take a relation with <math><mi>n</mi></math> rows and an attribute <math><msub><mi>A</mi><mi>i</mi></msub></math> that takes <math><mi>l</mi></math> distinct values <math><mrow><msub><mi>v</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>v</mi><mi>l</mi></msub></mrow></math>. A <em class="t">bitmap index</em> on <math><msub><mi>A</mi><mi>i</mi></msub></math> is <math><mi>l</mi></math> bit vectors, one per value, each <math><mi>n</mi></math> bits long. Bit <math><mi>k</mi></math> of the vector for <math><msub><mi>v</mi><mi>j</mi></msub></math> is 1 if row <math><mi>k</mi></math> has <math><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><msub><mi>v</mi><mi>j</mi></msub></mrow></math>, and 0 otherwise.</p>
+<figure class="slide"><img src="../../assets/slides/L16/p03.webp" alt="Slide: eight cars with make and colour, and the bitmaps for Maruti, Tata, Mahindra and for five colours" loading="lazy">
+<figcaption>L16, slide 3. Eight cars. Each make and each colour gets its own column of bits.</figcaption></figure>
+<p>Queries become bit operations, which a processor does 64 bits at a time.</p>
+<ul>
+<li><math><mrow><mi>A</mi><mo>=</mo><mi>v</mi></mrow></math> reads the one vector for <math><mi>v</mi></math> and returns the rows with a 1.</li>
+<li>Conditions joined by AND combine their vectors with a bitwise AND. Conditions joined by OR use a bitwise OR. NOT flips every bit.</li>
+<li>Counting rows (COUNT(*)) just counts the 1s, without reading any data.</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>From the slide, Make = Maruti AND Color = red.</p>
+<ol class="steps">
+<li>Maruti is 1 1 0 0 1 0 0 1 (rows 1, 2, 5, 8).</li>
+<li>red is 1 0 0 0 0 0 0 1 (rows 1 and 8).</li>
+<li>AND bit by bit gives 1 0 0 0 0 0 0 1. The answer is cars 1 and 8, both red Marutis.</li>
+<li>Color = white OR Color = blue. white is 0 0 1 0 1 0 0 0 and blue is 0 1 0 0 0 1 0 0. OR gives 0 1 1 0 1 1 0 0, cars 2, 3, 5 and 6.</li>
+</ol></div>
+<div class="card watch"><span class="tag">Slide slip</span>
+<p>Slide 4 writes the AND example as <math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>=</mo><msub><mtext>val</mtext><mn>1</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math> and <math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>=</mo><msub><mtext>val</mtext><mn>2</mn></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math>, on the same attribute. A row has only one value of <math><mi>A</mi></math>, so that query is always empty. It means two conditions on two different attributes, as in the example above. The OR example on the same slide also says "logical and" where it means "logical or".</p></div>
+<p>L16 lists why bitmaps are useful. They are built in one scan of the relation. They answer AND, OR and range queries (a range is an OR of the values in it). They can be built when needed and dropped afterwards, even on intermediate results. This makes them a good fit for analytical and dashboard queries over columns with few distinct values, such as gender, state or product category. The size is <math><mrow><mi>l</mi><mo>×</mo><mi>n</mi></mrow></math> bits, so a column with many distinct values (a key) makes a huge, mostly-zero bitmap.</p>
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>One bit vector of length <math><mi>n</mi></math> per distinct value, <math><mrow><mi>l</mi><mo>×</mo><mi>n</mi></mrow></math> bits in all.</li>
+<li>AND, OR and NOT of conditions become bitwise AND, OR and NOT of vectors.</li>
+<li>Good for few distinct values and read-mostly analytical queries.</li>
+</ul></div>
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has 40,000 rows and attribute <math><mi>A</mi></math> has 200 distinct values. How big is a bitmap index on <math><mi>A</mi></math> in bytes, and in 1024-byte blocks? How many blocks does the query <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> read from it?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Size <math><mrow><mo>=</mo><mi>l</mi><mo>×</mo><mi>n</mi></mrow></math> bits, with 8 bits per byte.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#bitmap">2.10</a>, the definition and the Remember box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>One vector is 40,000 bits, which is <math><mrow><mn>40000</mn><mi>/</mi><mn>8</mn><mo>=</mo><mn>5000</mn></mrow></math> bytes.</li>
+<li>That is <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>5000</mn><mi>/</mi><mn>1024</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks per vector.</li>
+<li>200 vectors take <math><mrow><mn>200</mn><mo>×</mo><mn>5000</mn><mo>=</mo><mn>1000000</mn></mrow></math> bytes, about <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>1000000</mn><mi>/</mi><mn>1024</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>977</mn></mrow></math> blocks if packed tightly, or 1000 blocks if each vector starts a new block.</li>
+<li><math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> reads only its own vector, 5 blocks. Then the 200 matching rows are fetched from the data file as with any secondary index.</li>
+<li>Check. The data file of 2.5 was 4000 blocks, so the whole bitmap index is about a quarter of the data. A vector per value is 5 blocks, comparable to the 5-block secondary index of 2.5.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="exam-hall"><span class="num">2.11</span>In the exam hall</h2>
+<p class="oneline">Match the question to a box on this page, write the formula first, then put the numbers in.</p>
+<table class="tbl">
+<tr><th>If the question says</th><th>Go to</th></tr>
+<tr><td>"insert these keys", "global depth", "directory doubles"</td><td><a href="#extendible">2.1</a>, extendible hashing box</td></tr>
+<tr><td>"split pointer", "<math><mrow><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn><mi>M</mi></mrow></math>", "which bucket splits next"</td><td><a href="#linear">2.3</a>, linear hashing box</td></tr>
+<tr><td>"primary, clustering or secondary"</td><td><a href="#index-types">2.4</a></td></tr>
+<tr><td>"how many block accesses", "row length, block size, pointer size"</td><td><a href="#index-costs">2.5</a>, the index box</td></tr>
+<tr><td>"<math><mi>M</mi></math> buffers", "runs", "merge"</td><td><a href="#sorting">2.6</a></td></tr>
+<tr><td>"index on the index", "levels"</td><td><a href="#multilevel">2.7</a></td></tr>
+<tr><td>"order of a B-tree", "height"</td><td><a href="#btree">2.8</a> or <a href="#bplustree">2.9</a></td></tr>
+<tr><td>"bit vectors", "AND of two conditions"</td><td><a href="#bitmap">2.10</a></td></tr>
+</table>
+<h3>What to write first</h3>
+<ul>
+<li>For any cost question, start with <math><mtext>bfr</mtext></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><mi>l</mi><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mrow></math> and <math><mrow><mi>n</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>N</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, for the data file and then for the index. Most of the marks are in getting these two lines right.</li>
+<li>Write which pointer an index entry holds (block or row) before computing its length.</li>
+<li>For hashing traces, draw the file after every split, not just at the end. A marker can then give credit for the steps that are right.</li>
+<li>State any choice the question leaves open, such as leading or trailing bits, or first-key or last-key anchors.</li>
+</ul>
+<h3>Quick checks on an answer</h3>
+<ul>
+<li>A blocking factor is a whole number, and <math><mrow><mtext>bfr</mtext><mo>×</mo><mi>l</mi></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mtext>bfr</mtext><mo>+</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>×</mo><mi>l</mi></mrow></math>.</li>
+<li>An index lookup costs far less than a scan. If your index answer is near <math><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>/</mi><mn>2</mn></mrow></math>, something is wrong.</li>
+<li>A primary index is smaller than a secondary index on the same key (one entry per block against one per row).</li>
+<li>A tree order must fit. Put it back into the inequality and check the bytes come to at most <math><mi>B</mi></math>, and that one more pointer would not fit.</li>
+<li>B+-tree height is at most the B-tree height for the same block size, because its internal fan-out is larger.</li>
+<li>In a linear hashing trace, the number of buckets equals the starting <math><mi>M</mi></math> plus the number of overflows so far.</li>
+</ul>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a href="../storage/"><small>Previous</small>Storage</a><a class="nx" href="../execution/"><small>Next</small>Operators and buffers</a></nav>
+<p class="small credit">Built from the Spring 2026 offering of the course (slides and class notes by Kamal Karlapalem, IIIT Hyderabad. Part of L11 reuses slides by Matthias Boehm, TU Graz, and by Pulkit Singhal and Sheldon Tauro, Databricks). The slides, notes and assignments belong to their authors and are used here for study. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</p>
+</main>
+</div>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+<script>
+(function(){
+  // Colour theme: auto, light, dark (remembered in this browser if storage works)
+  var btn=document.getElementById('themebtn');
+  var ico=btn.querySelector('.ico'), lbl=btn.querySelector('.lbl');
+  var ICONS={auto:'◐',light:'☀',dark:'☾'}, ORDER=['auto','light','dark'];
+  function apply(mode){
+    if(mode==='light'||mode==='dark') document.documentElement.setAttribute('data-theme',mode);
+    else { document.documentElement.removeAttribute('data-theme'); mode='auto'; }
+    ico.textContent=ICONS[mode]; lbl.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);
+    return mode;
+  }
+  var saved='auto'; try{ saved=localStorage.getItem('smai-theme')||'auto'; }catch(e){}
+  var current=apply(saved);
+  btn.addEventListener('click',function(){
+    current=apply(ORDER[(ORDER.indexOf(current)+1)%ORDER.length]);
+    try{ current==='auto' ? localStorage.removeItem('smai-theme') : localStorage.setItem('smai-theme',current); }catch(e){}
+  });
+
+  // Highlight the section being read in the sidebar
+  var links=[].slice.call(document.querySelectorAll('#tocnav a'));
+  var map={}; links.forEach(function(a){ map[a.getAttribute('href').slice(1)]=a; });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){ if(en.isIntersecting){
+        links.forEach(function(l){l.classList.remove('active');});
+        var a=map[en.target.id]; if(a){a.classList.add('active'); a.scrollIntoView({block:'nearest'});}
+      }});
+    },{rootMargin:'-8% 0px -80% 0px',threshold:0});
+    document.querySelectorAll('main h2[id]').forEach(function(el){ if(map[el.id]) obs.observe(el); });
+  }
+
+  // Close the phone menu after a jump
+  var mt=document.querySelector('details.mtoc');
+  if(mt) mt.addEventListener('click',function(e){ if(e.target.closest('a')) mt.open=false; });
+
+  // "Close all explanations" in each exam box, shown only while one is open
+  document.querySelectorAll('.card.exam').forEach(function(card){
+    var whys=card.querySelectorAll('details.linewhy');
+    if(!whys.length) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='closeall'; b.textContent='Close all explanations';
+    card.appendChild(b);
+    function update(){ b.classList.toggle('show',[].some.call(whys,function(d){return d.open;})); }
+    whys.forEach(function(d){ d.addEventListener('toggle',update); });
+    b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
+  });
+
+  // Back to top
+  var top=document.getElementById('totop');
+  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+})();
+
+</script>
+</body>
+</html>

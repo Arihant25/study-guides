@@ -1,0 +1,467 @@
+<!--desc: The background for Data Systems from zero: logarithms, ceilings and floors, bytes and blocks, block accesses as the cost, binary numbers and mod, sets and bags, keys, relational algebra symbols and counting.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Basics</div>
+  <h1>Basics</h1>
+  <p class="lead">Everything the later pages assume, taught from school maths. Logarithms and rounding, bytes and blocks, why the course counts block accesses, binary numbers and remainders, sets and bags, the symbols of relational algebra, and a little counting. Budget about 3 hours with pen and paper.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<p>Data Systems is mostly about one question. When a database answers a query, how many blocks does it have to read from disk? Almost every calculation in the course (indexes, hashing, sorting, joins, query plans) comes down to that count. The arithmetic is simple, but it uses logarithms, rounding up and down, binary numbers and remainders all the time. This page teaches those tools once, so the later pages can use them without stopping.</p>
+<p>Each section explains one idea with a tiny example, then ends with two or three questions. The questions on this page were written for this guide and are labelled "Practice". Try each one on paper before opening the answer. Every answer has three rows. They give the formula to use, the place on this page it comes from, and the working with a check at the end.</p>
+<table class="tbl">
+<tr><th>Section</th><th>Used later in</th><th>Time</th></tr>
+<tr><td>B.1 Logarithms, ceilings and floors</td><td>binary search, index costs, tree heights</td><td>30 min</td></tr>
+<tr><td>B.2 Bytes, blocks and block accesses</td><td>every cost question</td><td>35 min</td></tr>
+<tr><td>B.3 Binary numbers and mod</td><td>extendible and linear hashing</td><td>30 min</td></tr>
+<tr><td>B.4 Sets, bags and keys</td><td>SQL results, size estimates</td><td>20 min</td></tr>
+<tr><td>B.5 Relational algebra</td><td>operators, query trees, optimisation</td><td>45 min</td></tr>
+<tr><td>B.6 Counting</td><td>join orders, schedules</td><td>20 min</td></tr>
+</table>
+<p>The times add up to 3 hours. If you are short of time, do B.1 and B.2 properly. They are behind most of the numbers in the course.</p>
+</section>
+
+<section>
+<h2 id="logs"><span class="num">B.1</span>Logarithms, ceilings and floors</h2>
+<p class="slides">Used in L06 (sorted files), L08 to L10 (indexes and trees)</p>
+<p class="oneline">\(\log_2 n\) is how many times you can halve \(n\) before you reach 1.</p>
+
+<h3>Logarithms</h3>
+<p>The <em class="t">logarithm base 2</em> of a number \(n\), written \(\log_2 n\) (the course often writes \(\lg_2 n\) or \(\lg n\)), is the power you must raise 2 to in order to get \(n\).</p>
+<div class="eq boxed">\[ \log_2 n = x \quad\text{means}\quad 2^x = n. \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(2^x\) means 2 multiplied by itself \(x\) times. So \(\log_2 8 = 3\) because \(2 \times 2 \times 2 = 8\), and \(\log_2 1024 = 10\) because \(2^{10} = 1024\).</p>
+<p><strong>Why the course cares.</strong> Binary search looks at the middle of a sorted list and throws away the half that cannot hold the answer. Each look halves what is left. Starting from \(n\) blocks, after one look \(n/2\) remain, after two looks \(n/4\), and after \(x\) looks \(n/2^x\). The search ends when one block is left, so \(n/2^x = 1\), which means \(2^x = n\) and \(x = \log_2 n\).</p>
+<p><strong>Example.</strong> A sorted file with 8 blocks. Halving gives 8, 4, 2, 1. That is 3 halvings, and \(\log_2 8 = 3\).</p>
+</div>
+<p>Most numbers are not exact powers of 2. To estimate \(\log_2 n\), find the two powers of 2 around \(n\). Keep this table nearby.</p>
+<table class="tbl">
+<tr><th>\(x\)</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+<tr><th>\(2^x\)</th><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>64</td><td>128</td><td>256</td><td>512</td><td>1024</td><td>2048</td><td>4096</td></tr>
+</table>
+<p>For example, 4000 lies between \(2^{11} = 2048\) and \(2^{12} = 4096\), so \(\log_2 4000\) is between 11 and 12 (it is about 11.97).</p>
+
+<h3>Other bases</h3>
+<p>A tree whose nodes each have up to 22 children shrinks the search by a factor of 22 at each level instead of 2. Then we need the logarithm base 22. In general \(\log_b n = x\) means \(b^x = n\). A calculator only has \(\ln\) (natural log) or \(\log_{10}\), so use</p>
+<div class="eq boxed">\[ \log_b n = \frac{\ln n}{\ln b}. \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Any base works on the top and bottom as long as both use the same one. The ratio says how many factors of \(b\) fit into \(n\).</p>
+<p><strong>Example.</strong> \(\log_{22} 40000 = \ln 40000 / \ln 22\)<wbr>\({}\approx 10.597 / 3.091\)<wbr>\({}\approx 3.43\). Check with powers: \(22^3 = 10648\) is less than 40000 and \(22^4 = 234256\) is more, so the answer must lie between 3 and 4. Page 2 uses exactly this number for the height of a B-tree (<a href="../indexing/#btree">2.8</a>).</p>
+</div>
+<p>In an exam without a calculator, the power check is enough. Multiply \(b\) by itself until you pass \(n\), and count the multiplications.</p>
+
+<h3>Ceilings and floors</h3>
+<p>Block counts must be whole numbers. Two symbols do the rounding.</p>
+<ul>
+<li>The <em class="t">floor</em> \(\lfloor x \rfloor\) rounds down to the whole number at or below \(x\). \(\lfloor 10.24 \rfloor = 10\).</li>
+<li>The <em class="t">ceiling</em> \(\lceil x \rceil\) rounds up to the whole number at or above \(x\). \(\lceil 10.24 \rceil = 11\). A whole number stays as it is, so \(\lceil 7 \rceil = 7\).</li>
+</ul>
+<p>Which one to use depends on the question being asked, and the choice is not arbitrary.</p>
+<div class="card goal"><span class="tag">Reading the rule</span>
+<p><strong>"How many fit?"</strong> rounds down. If a block has 1024 bytes and a row needs 100 bytes, then 10 rows fit and 24 bytes are left over. A part of a row cannot be stored (when rows are unspanned, see <a href="../storage/#rows">1.9</a>), so the answer is \(\lfloor 1024/100 \rfloor = 10\), not 10.24.</p>
+<p><strong>"How many are needed?"</strong> rounds up. To store 4005 rows at 10 per block, 400 blocks hold 4000 rows and the last 5 rows still need a block. The answer is \(\lceil 4005/10 \rceil = \lceil 400.5 \rceil = 401\).</p>
+<p><strong>"How many halvings?"</strong> rounds up too. A binary search over 4000 blocks needs \(\lceil \log_2 4000 \rceil = \lceil 11.97 \rceil = 12\) block reads in the worst case. Eleven halvings leave about two blocks, and one more look is needed.</p>
+</div>
+<div class="card watch"><span class="tag">Common mistake</span>
+<p>Rounding at the wrong moment. Compute \(\lfloor B/l \rfloor\) first, then use that whole number in the next division. With \(B = 1024\), \(l = 100\) and 4000 rows, \(\lceil 4000 / 10 \rceil = 400\) blocks. Using 10.24 instead would give \(\lceil 390.6 \rceil = 391\), which is wrong because no block can hold 10.24 rows.</p></div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\log_2 n = x\) means \(2^x = n\). It counts halvings, which is the number of steps of binary search.</li>
+<li>\(\log_b n = \ln n / \ln b\). Check it by multiplying \(b\) by itself.</li>
+<li>Round down for "how many fit", round up for "how many are needed" and "how many halvings".</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Find \(\lceil \log_2 79 \rceil\) and \(\lceil \log_2 1000 \rceil\) without a calculator.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\log_2 n = x\) means \(2^x = n\). Then round up.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, the table of powers of 2 and the rounding rule for halvings.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>79 lies between \(2^6 = 64\) and \(2^7 = 128\).</li>
+<li>So \(\log_2 79\) is between 6 and 7, and rounding up gives \(\lceil \log_2 79 \rceil = 7\).</li>
+<li>1000 lies between \(2^9 = 512\) and \(2^{10} = 1024\).</li>
+<li>So \(\lceil \log_2 1000 \rceil = 10\).</li>
+<li>Check: halving 79 gives 39.5, 19.75, 9.9, 4.9, 2.5, 1.2, 0.6. It drops below 1 on the 7th halving, so 7 looks are needed.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A tree has 22 children per node. How many levels are needed so that the leaves can reach 40,000 keys? That is, find \(\lceil \log_{22} 40000 \rceil\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\log_b n = \ln n / \ln b\), or find the smallest \(x\) with \(b^x \ge n\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, "Other bases". Page 2 uses this in <a href="../indexing/#btree">2.8</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>One level reaches 22 keys.</li>
+<li>Two levels reach \(22 \times 22 = 484\).</li>
+<li>Three levels reach \(484 \times 22 = 10648\). That is still less than 40,000.</li>
+<li>Four levels reach \(10648 \times 22 = 234256\), which is at least 40,000.</li>
+<li>So \(\lceil \log_{22} 40000 \rceil = 4\).</li>
+<li>Check with logs: \(\ln 40000 / \ln 22\)<wbr>\({}\approx 10.597/3.091\)<wbr>\({}\approx 3.43\), and rounding up gives 4.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A block holds 1024 bytes and each row is 25 bytes. How many rows fit in a block? How many blocks hold 200 rows?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Rows per block \(= \lfloor B/l \rfloor\). Blocks needed \(= \lceil N / \text{rows per block} \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#logs">B.1</a>, the rounding rule. <a href="#units">B.2</a> names these quantities.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(1024 / 25 = 40.96\).</li>
+<li>Round down because this asks how many fit. \(\lfloor 40.96 \rfloor = 40\) rows per block.</li>
+<li>\(200 / 40 = 5\), a whole number, so \(\lceil 5 \rceil = 5\) blocks.</li>
+<li>Check: 40 rows take \(40 \times 25 = 1000\) bytes, which fits in 1024. 41 rows would take 1025 bytes, which does not.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="units"><span class="num">B.2</span>Bytes, blocks and block accesses</h2>
+<p class="slides">Used from L02 (data types) onwards, especially L06 (file costs)</p>
+<p class="oneline">The cost of a query is the number of disk blocks it reads or writes.</p>
+
+<h3>Units of storage</h3>
+<p>A <em class="t">bit</em> is a single 0 or 1. A <em class="t">byte</em> is 8 bits, enough for one character of plain English text or a whole number from 0 to 255. Sizes in this course use powers of 2.</p>
+<table class="tbl">
+<tr><th>Name</th><th>Bytes</th><th>As a power of 2</th></tr>
+<tr><td>1 KB (kilobyte)</td><td>1,024</td><td>\(2^{10}\)</td></tr>
+<tr><td>4 KB</td><td>4,096</td><td>\(2^{12}\)</td></tr>
+<tr><td>16 KB</td><td>16,384</td><td>\(2^{14}\)</td></tr>
+<tr><td>1 MB (megabyte)</td><td>1,048,576</td><td>\(2^{20}\)</td></tr>
+</table>
+
+<h3>Blocks and pages</h3>
+<p>A disk does not hand over single bytes. It reads and writes fixed-size chunks called <em class="t">blocks</em>. A database groups its data into <em class="t">pages</em> of a fixed size (4 KB to 16 KB in common systems), and one page is read or written as a unit. This course uses "block" and "page" for the same thing. To read one row, the system must read the whole block that holds it.</p>
+
+<h3>Rows, fields and pointers</h3>
+<p>A row (also called a <em class="t">record</em> or <em class="t">tuple</em>) is stored as its fields one after another. Its length \(l\) is the sum of the field lengths. A row with a 10-byte roll number, a 30-byte name and a 4-byte year has \(l = 10 + 30 + 4 = 44\) bytes.</p>
+<p>Indexes store <em class="t">pointers</em>. A <em class="t">block pointer</em> is the address of a block on disk. A <em class="t">record pointer</em> (or row pointer) is the address of one row, so it holds a block address plus the row's position inside the block. That is why a record pointer is usually a little longer than a block pointer. Questions always give these lengths, for example "\(l_{\text{blkptr}} = 10\) bytes, \(l_{\text{recptr}} = 15\) bytes".</p>
+
+<h3>Why the course counts block accesses</h3>
+<p>Reading a block from a hard disk takes a few milliseconds, because the disk has to move its arm and wait for the platter to spin to the right place. Working on data already in main memory takes nanoseconds, about a million times faster. So the time a query takes is almost entirely the time spent fetching blocks. The course therefore measures the cost of a method by the number of <em class="t">block accesses</em> (reads plus writes) and ignores the work done in memory. L06 turns block accesses into time by assuming 10 ms (0.01 seconds) per access.</p>
+
+<h3>The two numbers behind every cost</h3>
+<p>Given a relation with \(N\) rows, each \(l\) bytes long, stored in blocks of \(B\) bytes, with no row split across two blocks (this is called <em class="t">unspanned</em> storage, see <a href="../storage/#rows">1.9</a>):</p>
+<div class="eq boxed">\[ \mathit{bfr} = \left\lfloor \frac{B}{l} \right\rfloor, \qquad n_r = \left\lceil \frac{N}{\mathit{bfr}} \right\rceil. \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>\(\mathit{bfr}\) is the <em class="t">blocking factor</em>, the number of rows that fit in one block. It rounds down because a partial row cannot be stored. \(n_r\) is the number of blocks needed for all \(N\) rows. It rounds up because the last, partly filled block still counts.</p>
+<p><strong>Example.</strong> \(N = 1000\), \(B = 512\), \(l = 50\). Then \(\mathit{bfr} = \lfloor 512/50 \rfloor = \lfloor 10.24 \rfloor = 10\), and \(n_r = \lceil 1000/10 \rceil = 100\) blocks. Each block wastes \(512 - 10 \times 50 = 12\) bytes.</p>
+<p><strong>Where it goes next.</strong> Scanning the whole relation reads \(n_r\) blocks. Searching an unsorted file for one row reads \(n_r/2\) blocks on average, and a binary search on a sorted file reads \(\lceil \log_2 n_r \rceil\). Page 1 builds these in <a href="../storage/#file-costs">1.10</a>, and page 2 does the same for indexes in <a href="../indexing/#index-costs">2.5</a>.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>1 KB = 1024 bytes. Block and page mean the same thing here.</li>
+<li>Cost means block accesses. L06 converts them to time at 10 ms each.</li>
+<li>\(\mathit{bfr} = \lfloor B/l \rfloor\) and \(n_r = \lceil N/\mathit{bfr} \rceil\).</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>A Student row has RollNo (10 bytes), Name (30), Degree (5), Major (20) and YearOfStudy (1). Blocks are 1 KB. How many blocks hold 4000 students?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(l\) = sum of field lengths, \(\mathit{bfr} = \lfloor B/l \rfloor\), \(n_r = \lceil N/\mathit{bfr} \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, "Rows, fields and pointers" and Reading the formula for \(\mathit{bfr}\) and \(n_r\).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Row length \(l = 10 + 30 + 5 + 20 + 1 = 66\) bytes.</li>
+<li>\(B = 1\) KB \(= 1024\) bytes.</li>
+<li>\(1024/66 \approx 15.5\), so \(\mathit{bfr} = 15\) rows per block.</li>
+<li>\(4000/15 \approx 266.7\), so \(n_r = 267\) blocks.</li>
+<li>Check: 266 blocks hold \(266 \times 15 = 3990\) rows, so 10 rows are left over and need the 267th block.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A relation has \(10^9\) rows of 50 bytes in 1 MB blocks. How many blocks does it take, and how long does it take to scan half of them at 10 ms per block?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\mathit{bfr} = \lfloor B/l \rfloor\), \(n_r = \lceil N/\mathit{bfr} \rceil\), time = blocks \(\times\) 0.01 s.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, Reading the formula and "Why the course counts block accesses". This is one row of the L06 table in <a href="../storage/#file-costs">1.10</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(B = 1\) MB \(= 1048576\) bytes.</li>
+<li>\(1048576/50 = 20971.52\), so \(\mathit{bfr} = 20971\).</li>
+<li>\(10^9 / 20971 \approx 47684.9\), so \(n_r = 47685\) blocks.</li>
+<li>Half of them is \(47685/2 = 23842.5\), which L06 rounds to 23843 blocks.</li>
+<li>Time \(= 23843 \times 0.01 = 238.43\) seconds.</li>
+<li>In minutes, \(238.43/60 \approx 3.97\) minutes.</li>
+<li>Check: this matches the last row of the L06 heap-file table (23843 blocks, 3.97 minutes).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>An index entry is a 10-byte key followed by a 10-byte block pointer. How many entries fit in a 1024-byte block, and how many bytes are wasted?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\mathit{bfr} = \lfloor B/l \rfloor\) with \(l = l_K + l_{\text{blkptr}}\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#units">B.2</a>, Reading the formula. The same numbers appear in the primary index example of <a href="../indexing/#index-costs">2.5</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Entry length \(l = 10 + 10 = 20\) bytes.</li>
+<li>\(1024/20 = 51.2\), so 51 entries fit.</li>
+<li>They use \(51 \times 20 = 1020\) bytes.</li>
+<li>Wasted space is \(1024 - 1020 = 4\) bytes.</li>
+<li>Check: 52 entries would need 1040 bytes, more than 1024.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="binary"><span class="num">B.3</span>Binary numbers and mod</h2>
+<p class="slides">Used in L06 (static hashing) and L07 (extendible, dynamic and linear hashing)</p>
+<p class="oneline">Hashing places a row by looking at some bits of its key, or at the remainder after dividing the key.</p>
+
+<h3>Binary numbers</h3>
+<p>In decimal, each place is worth 10 times the one to its right (ones, tens, hundreds). In <em class="t">binary</em>, each place is worth 2 times the one to its right, and each digit (a bit) is 0 or 1. From the right, the places are worth 1, 2, 4, 8, 16 and so on.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Convert 13 to binary. Take the largest powers of 2 that fit, from the top.</p>
+<ol class="steps">
+<li>8 fits into 13. Write 1 in the 8s place. \(13 - 8 = 5\) is left.</li>
+<li>4 fits into 5. Write 1 in the 4s place. \(5 - 4 = 1\) is left.</li>
+<li>2 does not fit into 1. Write 0 in the 2s place.</li>
+<li>1 fits into 1. Write 1 in the 1s place. Nothing is left.</li>
+<li>So 13 is 1101. Check: \(8 + 4 + 0 + 1 = 13\).</li>
+</ol>
+</div>
+<p>The keys in the L07 examples are written with 4 bits. 8 is 1000, 9 is 1001, 10 is 1010, 11 is 1011, 12 is 1100, 13 is 1101, 14 is 1110 and 15 is 1111.</p>
+
+<h3>Leading and trailing bits</h3>
+<p>The <em class="t">leading bits</em> of a binary number are the ones on the left (the most significant, worth the most). The <em class="t">trailing bits</em> are on the right (the least significant). For 1011, the first two bits are 10 and the last two bits are 11. Extendible hashing uses the first \(d\) bits of a key to choose a directory entry. In the L07 example the key's leading bits are used, so with \(d = 3\) the key 13 = 1101 goes to entry 110. Page 2 works through it in <a href="../indexing/#extendible">2.1</a>.</p>
+
+<h3>The remainder, mod</h3>
+<p>\(K \bmod M\) (read "K mod M") is the remainder when \(K\) is divided by \(M\). It is always a whole number from 0 to \(M - 1\). For example \(27 \bmod 4 = 3\), because \(27 = 6 \times 4 + 3\). A static hash file with \(M\) buckets puts the row with key \(K\) in bucket \(K \bmod M\), so every row lands in one of buckets \(0, 1, \dots, M-1\).</p>
+<p>Two facts about mod are used by linear hashing (<a href="../indexing/#linear">2.3</a>). The first links mod to binary.</p>
+<div class="eq boxed">\[ K \bmod 2^j = \text{the last } j \text{ bits of } K. \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Dividing by \(2^j\) shifts the binary number \(j\) places to the right, and the \(j\) bits that fall off are the remainder. <strong>Example.</strong> 51 is 110011. Its last 3 bits are 011, which is 3, and \(51 = 6 \times 8 + 3\), so \(51 \bmod 8 = 3\).</p>
+</div>
+<p>The second fact is about splitting a bucket. If \(K \bmod M = r\), then</p>
+<div class="eq boxed">\[ K \bmod 2M \in \{\, r,\; r + M \,\}. \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Write \(K = qM + r\), where \(q\) is the whole number of times \(M\) fits into \(K\).</p>
+<ol class="steps">
+<li>If \(q\) is even, write \(q = 2t\). Then \(K = t(2M) + r\), and since \(r \lt M \lt 2M\), the remainder by \(2M\) is \(r\).</li>
+<li>If \(q\) is odd, write \(q = 2t + 1\). Then \(K = t(2M) + M + r\), and since \(M + r \lt 2M\), the remainder by \(2M\) is \(r + M\).</li>
+</ol>
+<p><strong>Example.</strong> \(M = 2\). The key 7 has \(7 \bmod 2 = 1\), and \(7 \bmod 4 = 3 = 1 + 2\). The key 5 has \(5 \bmod 2 = 1\) and \(5 \bmod 4 = 1\). Both started in bucket 1, and after the bucket is split with \(K \bmod 4\) each one lands in bucket 1 or bucket 3. That is why linear hashing can split one bucket without moving rows from any other bucket.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Binary places are worth 1, 2, 4, 8, 16, … from the right.</li>
+<li>Leading bits are on the left, trailing bits on the right.</li>
+<li>\(K \bmod M\) is the remainder, from 0 to \(M - 1\). Splitting with \(2M\) sends bucket \(r\) to \(r\) or \(r + M\).</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Write 14 and 11 in 4-bit binary. Which directory entry does each go to if the first 3 bits are used?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Place values 8, 4, 2, 1. The entry is the first \(d\) bits, here \(d = 3\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#binary">B.3</a>, the conversion example and "Leading and trailing bits".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>14: 8 fits (6 left), 4 fits (2 left), 2 fits (0 left), 1 does not. So 14 is 1110.</li>
+<li>Its first 3 bits are 111, so it goes to entry 111.</li>
+<li>11: 8 fits (3 left), 4 does not, 2 fits (1 left), 1 fits (0 left). So 11 is 1011.</li>
+<li>Its first 3 bits are 101, so it goes to entry 101.</li>
+<li>Check: \(8+4+2 = 14\) and \(8+2+1 = 11\). In the L07 example 14 does sit with 15 under 111, and 11 sits with 10 under 101.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Find \(22 \bmod 4\) and \(22 \bmod 8\). Does the second follow the rule "\(r\) or \(r + M\)"?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(K = qM + r\) with \(0 \le r \lt M\). Splitting with \(2M\) gives \(r\) or \(r + M\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#binary">B.3</a>, the second Reading the formula box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(22 = 5 \times 4 + 2\), so \(22 \bmod 4 = 2\).</li>
+<li>\(22 = 2 \times 8 + 6\), so \(22 \bmod 8 = 6\).</li>
+<li>Here \(M = 4\) and \(r = 2\). The rule allows 2 or \(2 + 4 = 6\), and the answer is 6.</li>
+<li>Check with bits: 22 is 10110. The last 2 bits are 10 = 2 and the last 3 bits are 110 = 6.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="sets"><span class="num">B.4</span>Sets, bags and keys</h2>
+<p class="slides">Used in L01 (relations and SQL) and L24 (operations on bags)</p>
+<p class="oneline">A set has no repeats. A bag may have repeats. SQL returns bags unless you ask for DISTINCT.</p>
+
+<h3>Sets and bags</h3>
+<p>A <em class="t">set</em> is a collection where each item appears at most once and the order does not matter. A <em class="t">bag</em> (or multiset) also ignores order but allows an item to appear several times. In theory a relation is a set of rows. In practice a database table, and the result of most SQL queries, is a bag. The query <code>SELECT Name FROM Employee</code> lists a name once for every employee with that name. <code>SELECT DISTINCT Name</code> removes the repeats and gives a set. Removing repeats is called <em class="t">duplicate elimination</em>, written \(\delta\) (delta).</p>
+<p>Union, intersection and difference work on bags by counting copies. Suppose a row \(t\) appears \(n\) times in \(R\) and \(m\) times in \(S\).</p>
+<table class="tbl">
+<tr><th>Operation</th><th>Copies of \(t\) in the result</th><th>\(n = 3\), \(m = 1\)</th></tr>
+<tr><td>Bag union \(R \cup_B S\)</td><td>\(n + m\)</td><td>4</td></tr>
+<tr><td>Bag intersection \(R \cap_B S\)</td><td>\(\min(n, m)\)</td><td>1</td></tr>
+<tr><td>Bag difference \(R -_B S\)</td><td>\(\max(0, n - m)\)</td><td>2</td></tr>
+</table>
+<p>The \(\max(0, \cdot)\) stops the count going negative. If \(t\) appears once in \(R\) and three times in \(S\), \(R -_B S\) has no copies of it. Page 5 shows that some rules true for sets fail for bags (<a href="../queries/#bags">5.4</a>).</p>
+
+<h3>Keys and distinct values</h3>
+<p>A <em class="t">key</em> of a relation is a smallest set of attributes whose values are different in every row. RollNo is a key of Student, because no two students share a roll number. Name is not, because two students can share a name. Keys and foreign keys are defined fully in <a href="../storage/#relations">1.1</a>.</p>
+<p>The number of different values an attribute takes is written \(V(R, a)\), read "the number of distinct values of \(a\) in \(R\)". For a key, \(V(R, K)\) equals the number of rows \(T(R)\). For an attribute like Dno with 5 departments, \(V(R, \text{Dno}) = 5\) however many employees there are. Size estimates on page 5 (<a href="../queries/#estimation">5.5</a>) and index costs on page 2 depend on this number. If rows are spread evenly, each value of \(a\) appears in about \(T(R)/V(R,a)\) rows.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee has 40,000 rows and attribute A takes 200 distinct values, evenly spread. Then each value of A appears in \(40000/200 = 200\) rows. The clustering index example in <a href="../indexing/#index-costs">2.5</a> uses exactly these numbers.</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>Set: no repeats. Bag: repeats allowed. SQL gives bags unless DISTINCT.</li>
+<li>Bag union adds counts, intersection takes the smaller, difference subtracts and stops at 0.</li>
+<li>\(V(R, a)\) is the number of distinct values. Each value appears in about \(T(R)/V(R,a)\) rows.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>\(R = \{a, a, a, b, c\}\) and \(S = \{a, b, b, d\}\) are bags. Find \(R \cup_B S\), \(R \cap_B S\), \(R -_B S\) and \(S -_B R\).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Copies in union \(n + m\), in intersection \(\min(n, m)\), in difference \(\max(0, n - m)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sets">B.4</a>, the table of bag operations.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Count copies. In \(R\): a 3, b 1, c 1, d 0. In \(S\): a 1, b 2, c 0, d 1.</li>
+<li>Union adds. a 4, b 3, c 1, d 1, so \(\{a,a,a,a,b,b,b,c,d\}\).</li>
+<li>Intersection takes the minimum. a 1, b 1, c 0, d 0, so \(\{a, b\}\).</li>
+<li>\(R -_B S\). a \(\max(0, 3-1) = 2\), b \(\max(0, 1-2) = 0\), c 1, d 0, so \(\{a, a, c\}\).</li>
+<li>\(S -_B R\). a \(\max(0, 1-3) = 0\), b \(\max(0, 2-1) = 1\), c 0, d 1, so \(\{b, d\}\).</li>
+<li>Check: the union has \(5 + 4 = 9\) items, the sizes of \(R\) and \(S\) added.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A table Allot(RoomId, RollNo, StartDate) records which student stayed in which room from which date. A student can move rooms and a room holds different students over time. Is RollNo a key? Is (RoomId, RollNo)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A key is a smallest set of attributes whose values differ in every row.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#sets">B.4</a>, "Keys and distinct values". L01 uses this Allot table.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>A student who moves rooms has two rows with the same RollNo. So RollNo alone is not a key.</li>
+<li>A student can leave room 112 and come back to it later. That gives two rows with the same (RoomId, RollNo) and different StartDate. So (RoomId, RollNo) is not a key either.</li>
+<li>A student cannot start two stays on the same date, so (RollNo, StartDate) has a different value in every row.</li>
+<li>Neither RollNo nor StartDate alone is enough, so (RollNo, StartDate) is a smallest such set, and it is a key.</li>
+<li>Check: (RoomId, RollNo, StartDate) is also unique, but it is not a key because it is not the smallest. Dropping RoomId still leaves a unique set.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="algebra"><span class="num">B.5</span>Relational algebra</h2>
+<p class="slides">Used in L01 (operators), L12 (implementing them) and L23 to L25 (query processing)</p>
+<p class="oneline">A small set of operators, each taking tables and giving a table, describes every query.</p>
+<p>SQL says what result is wanted. <em class="t">Relational algebra</em> writes the same query as a combination of operators, which is the form the database optimises and runs. Each operator takes one or two relations and returns a relation, so operators can be stacked.</p>
+<table class="tbl">
+<tr><th>Symbol</th><th>Name</th><th>What it does</th></tr>
+<tr><td>\(\sigma_c(R)\)</td><td>Select (sigma)</td><td>keeps the rows of \(R\) that satisfy condition \(c\)</td></tr>
+<tr><td>\(\pi_L(R)\)</td><td>Project (pi)</td><td>keeps only the columns in list \(L\)</td></tr>
+<tr><td>\(R \times S\)</td><td>Cartesian product</td><td>pairs every row of \(R\) with every row of \(S\)</td></tr>
+<tr><td>\(R \join_{c} S\)</td><td>Join (bowtie)</td><td>pairs rows of \(R\) and \(S\) that satisfy \(c\), same as \(\sigma_c(R \times S)\)</td></tr>
+<tr><td>\(R \cup S\), \(R \cap S\), \(R - S\)</td><td>Union, intersection, difference</td><td>as for sets or bags (<a href="#sets">B.4</a>)</td></tr>
+<tr><td>\(\delta(R)\)</td><td>Duplicate elimination (delta)</td><td>removes repeated rows</td></tr>
+<tr><td>\(\gamma_{L}(R)\)</td><td>Grouping (gamma)</td><td>groups rows and computes aggregates such as COUNT, like GROUP BY</td></tr>
+</table>
+<p>A join whose condition is an equality, such as \(R.A = S.B\), is an <em class="t">equijoin</em>, the most common kind. Union, intersection and difference need <em class="t">union-compatible</em> relations, meaning the same number of columns with matching domains (<a href="../storage/#spj">1.2</a>).</p>
+
+<div class="card ex"><span class="tag">Example</span>
+<p>Employee(Eno, Ename, Dno, Salary), written E below, has rows (1, Asha, 5, 120000), (2, Ravi, 4, 60000), (3, Asha, 5, 90000). Department(Dnumber, Dname), written D, has rows (4, Sales), (5, Research).</p>
+<ol class="steps">
+<li>\(\sigma_{\text{Salary} > 80000}(E)\) keeps rows 1 and 3.</li>
+<li>\(\pi_{\text{Ename}}(E)\) gives {Asha, Ravi} as a set. As a bag (plain SQL SELECT) it gives Asha, Ravi, Asha.</li>
+<li>\(E \join_{\text{Dno} = \text{Dnumber}} D\) gives three rows. Each employee row is joined to its department row, for example (1, Asha, 5, 120000, 5, Research).</li>
+<li>The expression below gives (Asha, Research), from row 1 only. \[\pi_{\text{Ename},\text{Dname}}\big(\sigma_{\text{Sal} > 100000}(E \join D)\big)\] Here Sal is short for Salary and the join condition Dno = Dnumber is left off the \(\join\) to save space.</li>
+</ol>
+</div>
+
+<h3>Reading an expression as a tree</h3>
+<p>An expression with several operators is read from the inside out. Draw it as a tree with the relations at the leaves and each operator as a node above its inputs. The last example becomes this tree, read from bottom to top.</p>
+<table class="tbl">
+<tr><th>Level</th><th>Node</th><th>Its input</th></tr>
+<tr><td>top</td><td>\(\pi_{\text{Ename},\text{Dname}}\)</td><td>the select below it</td></tr>
+<tr><td>middle</td><td>\(\sigma_{\text{Salary} > 100000}\)</td><td>the join below it</td></tr>
+<tr><td>bottom</td><td>\(\join_{\text{Dno}=\text{Dnumber}}\)</td><td>E and D (the leaves)</td></tr>
+</table>
+<p>Data flows upward. Page 5 changes trees like this one to make them cheaper, for example by moving the select below the join so that fewer rows are joined (<a href="../queries/#heuristic">5.2</a>).</p>
+
+<h3>SPJ queries</h3>
+<p>Most queries are <em class="t">select-project-join</em> (SPJ) queries. Their general form over relations \(R_1, \dots, R_n\) is</p>
+<div class="eq boxed">\[ \pi_{L}\big(\sigma_{c}(R_1 \join R_2 \join \cdots \join R_n)\big). \]</div>
+<div class="card goal"><span class="tag">Reading the formula</span>
+<p>Join the relations, keep the rows that pass the condition \(c\) (which may combine several conditions with AND and OR), then keep the columns in \(L\). An SQL query <code>SELECT L FROM R1, …, Rn WHERE c</code> means exactly this. FROM lists the relations, WHERE gives \(\sigma_c\) (including the join conditions), and SELECT gives \(\pi_L\).</p>
+</div>
+<h3>Sizes to keep in mind</h3>
+<ul>
+<li>\(\sigma\) never adds rows. \(|\sigma_c(R)| \le |R|\), where \(|R|\) means the number of rows of \(R\).</li>
+<li>\(R \times S\) has exactly \(|R| \times |S|\) rows.</li>
+<li>\(R \join S\) has between 0 and \(|R| \times |S|\) rows.</li>
+<li>\(\pi\) keeps the number of rows as a bag. As a set it can only shrink them.</li>
+</ul>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(\sigma\) picks rows, \(\pi\) picks columns, \(\join\) combines tables, \(\delta\) removes repeats, \(\gamma\) groups.</li>
+<li>A join is a product followed by a select: \(R \join_c S = \sigma_c(R \times S)\).</li>
+<li>Read expressions from the inside out, as a tree with relations at the leaves.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>Write in relational algebra: <code>SELECT Ename, Dname FROM Employee E, Department D WHERE E.Dno = D.Dnumber AND D.Location = 'Hyderabad'</code>.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\pi_L(\sigma_c(R \times S))\), or with the join condition inside the join, \(\pi_L(\sigma_{c'}(R \join_{j} S))\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, "SPJ queries" and Reading the formula.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>FROM lists Employee (E) and Department (D), so start from the product \(E \times D\).</li>
+<li>The condition E.Dno = D.Dnumber links the two tables, so it is the join condition. That turns the product into \(E \join_{\text{Dno}=\text{Dnumber}} D\).</li>
+<li>The condition on Location is an ordinary select. Apply \(\sigma_{\text{Location}=\text{'Hyderabad'}}\) to the join.</li>
+<li>SELECT keeps Ename and Dname, so apply \(\pi_{\text{Ename},\text{Dname}}\) last.</li>
+<li>The result is \[\pi_{\text{Ename},\text{Dname}}\big(\sigma_{\text{Loc}=\text{'Hyd'}}(E \join D)\big),\] where Loc = 'Hyd' is short for Location = 'Hyderabad' and the join condition is Dno = Dnumber.</li>
+<li>Check: reading the tree bottom-up gives join, then filter by Hyderabad, then keep two columns, which is what the SQL asks.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>\(R\) has 1000 rows and \(S\) has 50 rows. What are the smallest and largest possible sizes of \(R \times S\), \(R \join S\) and \(\sigma_c(R)\)?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(|R \times S| = |R||S|\), \(0 \le |R \join S| \le |R||S|\), \(0 \le |\sigma_c(R)| \le |R|\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, "Sizes to keep in mind".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>The product pairs every row with every row, so it has exactly \(1000 \times 50 = 50000\) rows. Smallest and largest are both 50,000.</li>
+<li>A join keeps only the pairs that match. If none match it has 0 rows.</li>
+<li>If every pair matches (for example every row has the same join value) it has all 50,000.</li>
+<li>A select keeps some of the 1000 rows of \(R\), so its size is between 0 and 1000.</li>
+<li>Check: the join is a select applied to the product, so it can never be larger than the product.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Using the Employee table of the example above, what does \(\delta(\pi_{\text{Ename}, \text{Dno}}(E))\) return?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\pi\) keeps columns (as a bag), \(\delta\) removes repeated rows.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#algebra">B.5</a>, the operator table, and <a href="#sets">B.4</a> for duplicate elimination.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Project the three rows onto (Ename, Dno). That gives (Asha, 5), (Ravi, 4), (Asha, 5).</li>
+<li>Rows 1 and 3 are now identical.</li>
+<li>\(\delta\) keeps one copy, giving (Asha, 5) and (Ravi, 4).</li>
+<li>Check: this is the L01 point that two employees with the same name, department (and salary, in the slide) appear only once in a set result.</li>
+</ol></div></div>
+</div></details>
+</section>
+
+<section>
+<h2 id="counting"><span class="num">B.6</span>Counting</h2>
+<p class="slides">Used in L21 (serial schedules) and L25 (join orders and the dynamic programming table)</p>
+<p class="oneline">A few counting formulas tell you how many orders, pairs or groups there are to consider.</p>
+<table class="tbl">
+<tr><th>Question</th><th>Count</th><th>Example</th></tr>
+<tr><td>Orders of \(n\) different things</td><td>\(n! = n \times (n-1) \times \cdots \times 1\)</td><td>\(4! = 24\)</td></tr>
+<tr><td>Ordered pairs \((i, j)\) with \(i \ne j\)</td><td>\(n(n-1)\)</td><td>101 nodes: 10,100</td></tr>
+<tr><td>Unordered pairs</td><td>\(\binom{n}{2} = \frac{n(n-1)}{2}\)</td><td>4 relations: 6</td></tr>
+<tr><td>Groups of \(k\) out of \(n\)</td><td>\(\binom{n}{k} = \frac{n!}{k!\,(n-k)!}\)</td><td>\(\binom{4}{3} = 4\)</td></tr>
+<tr><td>All subsets, including the empty one</td><td>\(2^n\)</td><td>\(2^4 = 16\)</td></tr>
+</table>
+<div class="card goal"><span class="tag">Reading the formulas</span>
+<p>\(n!\) is read "\(n\) factorial". The first place can hold any of \(n\) things, the second any of the \(n-1\) left, and so on, so the choices multiply. \(\binom{n}{k}\) is read "\(n\) choose \(k\)". It counts groups where order does not matter, so it divides the \(n!\) orders by the \(k!\) orders inside the group and the \((n-k)!\) orders of the rest. For subsets, each of the \(n\) things is either in or out, which gives \(2 \times 2 \times \cdots = 2^n\) choices.</p>
+<p><strong>Where it is used.</strong> Three transactions can run one after another in \(3! = 6\) serial orders (<a href="../transactions/#schedules">4.4</a>). Four relations can be joined in \(4! = 24\) orders of a left-deep tree, and the dynamic programming method on page 5 keeps one table entry for each non-empty subset of the relations, \(2^4 - 1 = 15\) entries for four (<a href="../queries/#join-order">5.7</a>).</p>
+</div>
+
+<div class="card remember"><span class="tag">Remember</span><ul>
+<li>\(n!\) orders, \(n(n-1)\) ordered pairs, \(n(n-1)/2\) unordered pairs.</li>
+<li>\(\binom{n}{k}\) groups of \(k\), and \(2^n\) subsets in all.</li>
+</ul></div>
+
+<div class="checkrow">Try it</div>
+<details class="q"><summary><span class="qt">Practice</span><span>How many entries does the dynamic programming table have for joining four relations R, S, T, U, counting one entry for every subset of one or more relations? How many are pairs?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Subsets of size \(k\): \(\binom{n}{k}\). Non-empty subsets: \(2^n - 1\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#counting">B.6</a>, the table and Reading the formulas.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Single relations: \(\binom41 = 4\).</li>
+<li>Pairs: \(\binom42 = \frac{4 \times 3}{2} = 6\). They are RS, RT, RU, ST, SU, TU.</li>
+<li>Triples: \(\binom43 = 4\).</li>
+<li>All four: \(\binom44 = 1\).</li>
+<li>Total \(4 + 6 + 4 + 1 = 15\).</li>
+<li>Check: \(2^4 - 1 = 16 - 1 = 15\). The L25 example table has 4, 6 and 4 columns in its three steps, then the final row.</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A graph has 101 nodes and an edge from every node to every other node. How many edges are there? How many 2-hop paths \(v_i \to v_j \to v_k\) are there if nodes may repeat but no edge goes from a node to itself?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Ordered pairs with \(i \ne j\): \(n(n-1)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#counting">B.6</a>, the table. The query processing assignment in <a href="../queries/#qp-assignment">5.9</a> starts from this count.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>An edge is an ordered pair of different nodes, so there are \(101 \times 100 = 10100\) edges.</li>
+<li>For a 2-hop path, choose the first edge in 10,100 ways.</li>
+<li>The second edge must start where the first ended and go to any of the other 100 nodes.</li>
+<li>So there are \(10100 \times 100 = 1{,}010{,}000\) two-hop paths.</li>
+<li>Check: the path may return to its start (\(v_k = v_i\)) because nodes can repeat, so the second step really has all 100 choices.</li>
+</ol></div></div>
+</div></details>
+</section>

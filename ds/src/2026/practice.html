@@ -1,0 +1,348 @@
+<!--desc: A mock mid-sem and a mock end-sem for Data Systems, written for this guide in the style of the 2026 board examples, Quiz 2 and the assignment, with every answer worked step by step.-->
+<header class="hero">
+  <div class="kicker">DS 2026 prep · Practice papers</div>
+  <h1>Practice papers</h1>
+  <p class="lead">Two mock papers built from the calculations the 2026 course worked on the board. Do each one timed, on paper, after the pages it covers. Budget about 5 hours, including checking your answers.</p>
+</header>
+
+<section>
+<h2 id="read-first">Read this first</h2>
+<div class="notice">
+<p><strong>These are not real papers.</strong> No 2026 mid-sem or end-sem was in the course folder, and the question format is not known. Every question here was written for this guide. They copy the kinds of calculation the instructor did on the board and in the two graded tasks, which are the best evidence of what gets asked. The marks are a suggestion, scaled to the 2027 weights (mid-sem 20, end-sem 30).</p>
+</div>
+<table class="tbl">
+<tr><th>Paper</th><th>Covers</th><th>Time</th><th>Marks</th></tr>
+<tr><td><a href="#mock-mid">Mock mid-sem</a></td><td>Pages 1 and 2 (storage, hashing, indexes, sorting, trees)</td><td>90 min, then 45 min checking</td><td>40</td></tr>
+<tr><td><a href="#mock-end">Mock end-sem</a></td><td>Everything, weighted to Pages 3 to 5</td><td>2 h, then 1 h checking</td><td>60</td></tr>
+</table>
+<p>The times add up to about 5 hours. Every answer has three rows. They give the formula or rule to use, the section that teaches it, and the working with a check at the end. Mark yourself honestly. A correct number with no working should count for little, because in the exam the working is where the marks are.</p>
+</section>
+
+<section>
+<h2 id="mock-mid"><span class="num">P.1</span>Mock mid-sem</h2>
+<p class="oneline">90 minutes, 40 marks. Answer all questions. Use 1 KB = 1024 bytes and unspanned records unless a question says otherwise.</p>
+<p>Questions 1 to 3 share one relation. EMPLOYEE has \(N = 30{,}000\) rows of fixed length \(l = 120\) bytes, stored in blocks of \(B = 2048\) bytes. The key Eno is 9 bytes. A block pointer is 6 bytes and a record pointer is 7 bytes. The attribute Dept is 9 bytes and takes 400 distinct values, spread evenly over the rows.</p>
+
+<div class="pyq" id="pyq-mid-1">
+<details class="q"><summary><span class="qt">Practice</span><span>Q1 (5 marks). Find the blocking factor and the number of blocks of EMPLOYEE. How many block accesses does it take on average to find the row with a given Eno (a) if the file is a heap, (b) if the file is sorted on Eno?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\mathit{bfr} = \lfloor B/l \rfloor\), \(n_r = \lceil N/\mathit{bfr} \rceil\). Heap search on a key costs \(n_r/2\) on average. Binary search on a sorted file costs \(\lceil \log_2 n_r \rceil\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../storage/#file-costs">1.10</a>, and <a href="../basics/#logs">B.1</a> for the rounding.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(\mathit{bfr} = \lfloor 2048/120 \rfloor = \lfloor 17.07 \rfloor = 17\) rows per block. Round down, because a partial row does not fit.</li>
+<li>\(n_r = \lceil 30000/17 \rceil \)<wbr>\({}= \lceil 1764.7 \rceil \)<wbr>\({}= 1765\) blocks. Round up, because the last block holds the leftover rows.</li>
+<li>(a) Heap. The row is equally likely to be in any block, and the search stops when it finds it, so on average it reads half the file. \(1765/2 = 882.5\), about 883 block accesses.</li>
+<li>(b) Sorted. Binary search halves the blocks each step. \(2^{10} = 1024 < 1765 \le 2048 = 2^{11}\), so \(\lceil \log_2 1765 \rceil = 11\) block accesses.</li>
+<li>Check: \(17 \times 1764 = 29{,}988\), which is 12 rows short of 30,000, so a 1765th block is needed. And \(17 \times 120 = 2040 \le 2048\) while \(18 \times 120 = 2160 > 2048\).</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-2">
+<details class="q"><summary><span class="qt">Practice</span><span>Q2 (6 marks). The file is sorted on Eno and has a primary index on Eno. Find the number of index blocks and the block accesses to fetch one employee by Eno. Then suppose instead the file is a heap with a secondary index on Eno. Find the index blocks and the cost again.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Index entry length \(l_I = l_{\text{value}} + l_{\text{ptr}}\), \(\mathit{bfr}_I = \lfloor B/l_I \rfloor\). A primary index has one entry per data block, a secondary index on a key has one entry per row. Cost \(\lceil \log_2 n_I \rceil + 1\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#index-costs">2.5</a>, the primary index and the secondary index on a key, and its recipe box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Primary index entry = key + block pointer \(= 9 + 6 = 15\) bytes.</li>
+<li>\(\mathit{bfr}_{PI} = \lfloor 2048/15 \rfloor = 136\) entries per block (\(136 \times 15 = 2040\)).</li>
+<li>One entry per data block, so \(N_{PI} = n_r = 1765\) entries.</li>
+<li>\(n_{PI} = \lceil 1765/136 \rceil = 13\) index blocks (\(12 \times 136 = 1632\) is too few, \(13 \times 136 = 1768\) is enough).</li>
+<li>Cost: binary search on 13 index blocks, \(\lceil \log_2 13 \rceil = 4\), plus 1 for the data block. <strong>5 block accesses.</strong></li>
+<li>Secondary index entry = key + record pointer \(= 9 + 7 = 16\) bytes, so \(\mathit{bfr}_{SK} = \lfloor 2048/16 \rfloor = 128\).</li>
+<li>The heap is in no order, so every row needs its own entry. \(N_{SK} = 30{,}000\).</li>
+<li>\(n_{SK} = \lceil 30000/128 \rceil = 235\) blocks (\(234 \times 128 = 29{,}952\) is 48 short).</li>
+<li>Cost: \(\lceil \log_2 235 \rceil = 8\) (since \(128 < 235 \le 256\)), plus 1 for the data block. <strong>9 block accesses.</strong></li>
+<li>Check: both are far below the 883 of a heap scan, and the secondary index is larger (235 against 13 blocks) because it is dense.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-3">
+<details class="q"><summary><span class="qt">Practice</span><span>Q3 (6 marks). Now consider Dept = 'D17'. (a) The file is sorted on Dept and has a clustering index on Dept. (b) The file is a heap with a secondary index on Dept that uses blocks of record pointers (indirection blocks). Find the block accesses to fetch all rows of one department in each case.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Clustering: \(\lceil \log_2 n_{CI} \rceil + \lceil s/\mathit{bfr} \rceil\). Secondary on a non-key: \(\lceil \log_2 n_I \rceil + \lceil s/\lfloor B/l_{\text{recptr}} \rfloor \rceil + s\). Here \(s = N/f_A\) is the number of matching rows.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#index-costs">2.5</a>, the clustering index and the secondary index on a non-key (the class example that gave 23 and 206).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Rows per department \(s = 30000/400 = 75\).</li>
+<li>Both indexes have one entry per distinct value, 400 entries of \(9 + 6 = 15\) bytes, so 136 per block.</li>
+<li>Index blocks \(= \lceil 400/136 \rceil = 3\), and \(\lceil \log_2 3 \rceil = 2\).</li>
+<li>(a) Sorted on Dept, so the 75 rows sit together. They fill \(\lceil 75/17 \rceil = 5\) blocks.</li>
+<li>Cost (a) \(= 2 + 5 =\) <strong>7 block accesses</strong>. (If the department's rows start part way through a block they can touch a sixth block. Say so in one line.)</li>
+<li>(b) An indirection block holds \(\lfloor 2048/7 \rfloor = 292\) record pointers, so 75 pointers fit in 1 block.</li>
+<li>In a heap the 75 rows are scattered, so assume each is in a different block: 75 data block accesses.</li>
+<li>Cost (b) \(= 2 + 1 + 75 =\) <strong>78 block accesses</strong>.</li>
+<li>Check: (b) is about ten times (a) because sorting puts the rows of a department together. The class example (23 against 206) shows the same gap.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-4">
+<details class="q"><summary><span class="qt">Practice</span><span>Q4 (6 marks). Insert keys with these 4-bit hash values into an extendible hash file, in this order: 0101, 1100, 0011, 1110, 0111, 1001, 0100. A bucket holds 2 entries, the directory uses the leading bits, and it starts with global depth 1 and two buckets. Show the directory and buckets after each split, and give the final global depth and number of buckets.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Insert into the bucket named by the first \(d\) bits. On overflow, if the bucket's local depth \(d' < d\), split it and repoint half its directory entries. If \(d' = d\), double the directory first (\(d \to d+1\)), then split.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#extendible">2.1</a>, its insertion box and the L07 trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Start \(d = 1\). Bucket "0" and bucket "1", local depth 1 each.</li>
+<li>0101 → "0" = [0101]. 1100 → "1" = [1100]. 0011 → "0" = [0101, 0011]. 1110 → "1" = [1100, 1110].</li>
+<li>0111 → "0", which is full, and its local depth 1 equals \(d = 1\). Double the directory to \(d = 2\) (entries 00, 01, 10, 11).</li>
+<li>Split bucket "0" on the second bit. 0011 goes to "00". 0101 and 0111 go to "01". The new key 0111 is already counted, so "00" = [0011] and "01" = [0101, 0111], local depth 2 each. Entries 10 and 11 both still point to the old bucket "1" = [1100, 1110], local depth 1.</li>
+<li>1001 → entry 10 → bucket [1100, 1110], full. Its local depth 1 is less than \(d = 2\), so split without doubling. 1100 and 1110 start with 11, 1001 starts with 10. Now "10" = [1001] and "11" = [1100, 1110], local depth 2.</li>
+<li>0100 → "01" = [0101, 0111], full, local depth 2 = \(d\). Double to \(d = 3\).</li>
+<li>Split "01" on the third bit. 0101 and 0100 start with 010, 0111 starts with 011. So "010" = [0101, 0100] and "011" = [0111], local depth 3.</li>
+<li>The other buckets keep local depth 2 and each gets two directory entries: 000 and 001 → [0011], 100 and 101 → [1001], 110 and 111 → [1100, 1110].</li>
+<li>Final: global depth 3, 8 directory entries, <strong>5 buckets</strong>.</li>
+<li>Check: 7 keys are stored (1 + 2 + 1 + 1 + 2), no bucket has more than 2, and every key sits in the bucket its leading bits name.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-5">
+<details class="q"><summary><span class="qt">Practice</span><span>Q5 (5 marks). Linear hashing with \(M = 2\), \(n = 0\), 2 keys per bucket, \(h_0(K) = K \bmod 2\), and a split each time a key goes to an overflow chain. Insert 4, 9, 6, 11, 15, 8, 3, 10. Show the buckets at the end and the values of \(M\) and \(n\). Which bucket would a search for 3 read?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Bucket \(m = h_j(K)\). If \(m < n\), use \(m = h_{j+1}(K)\) instead. An overflow splits bucket \(n\) with \(h_{j+1}\), then \(n\) goes up by 1. When \(n\) reaches \(M\), set \(M \to 2M\), \(n \to 0\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#linear">2.3</a>, the rule and its search box.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>4 → b0 = [4]. 9 → b1 = [9]. 6 → b0 = [4, 6]. 11 → b1 = [9, 11].</li>
+<li>15 → b1, full, so 15 goes to b1's overflow chain. This overflow splits bucket \(n = 0\) with \(K \bmod 4\). 4 stays in b0, 6 moves to b2. Now \(n = 1\).</li>
+<li>8: \(8 \bmod 2 = 0 < n = 1\), so use \(8 \bmod 4 = 0\). b0 = [4, 8].</li>
+<li>3: \(3 \bmod 2 = 1\), not less than \(n = 1\), so b1 = [9, 11] + overflow [15, 3]. The overflow splits bucket 1 with \(K \bmod 4\). 9 stays in b1. 11, 15 and 3 go to b3. So b1 = [9], b3 = [11, 15] + overflow [3]. Now \(n = 2 = M\), so \(M = 4\) and \(n = 0\).</li>
+<li>10: \(10 \bmod 4 = 2\), and \(2 \ge n = 0\), so b2 = [6, 10].</li>
+<li>Final: b0 = [4, 8], b1 = [9], b2 = [6, 10], b3 = [11, 15] + [3]. <strong>\(M = 4\), \(n = 0\).</strong></li>
+<li>Search for 3: \(3 \bmod 4 = 3 \ge n\), so read bucket 3 and its overflow block.</li>
+<li>Check: 8 keys are stored (2 + 1 + 2 + 3), and each key mod 4 matches its bucket number.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-6">
+<details class="q"><summary><span class="qt">Practice</span><span>Q6 (7 marks). A B+-tree is built on a 12-byte key. Blocks are 4096 bytes, a block pointer is 8 bytes and a record pointer is 10 bytes. Find the order of internal nodes and of leaves. Assuming nodes are two-thirds full, how many levels does the tree need for 1,000,000 records, and how many block accesses does fetching one record take?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Internal: \(p\,l_{\text{blkptr}} + (p-1)\,l_K \le B\). Leaf: \(p_{\text{leaf}}(l_K + l_{\text{recptr}}) + l_{\text{blkptr}} \le B\). Then count nodes level by level with the two-thirds fill.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../indexing/#bplustree">2.9</a>, both order boxes and the height calculation.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Internal: \(8p + 12(p - 1) \le 4096\), so \(20p - 12 \le 4096\), so \(20p \le 4108\), so \(p \le 205.4\). Order \(p = 205\).</li>
+<li>Leaf: \(22\,p_{\text{leaf}} + 8 \le 4096\), so \(22\,p_{\text{leaf}} \le 4088\), so \(p_{\text{leaf}} \le 185.8\). Order \(p_{\text{leaf}} = 185\).</li>
+<li>Two-thirds full: internal nodes have about \(\lfloor \tfrac23 \times 205 \rfloor = 136\) pointers and leaves about \(\lfloor \tfrac23 \times 185 \rfloor = 123\) records.</li>
+<li>Leaves needed \(= \lceil 1000000/123 \rceil = 8131\).</li>
+<li>Nodes above the leaves \(= \lceil 8131/136 \rceil = 60\).</li>
+<li>Above those, \(\lceil 60/136 \rceil = 1\), the root.</li>
+<li>So the tree has <strong>3 levels</strong> (root, 60 internal nodes, 8131 leaves).</li>
+<li>Fetching a record reads one node per level and then the data block, \(3 + 1 =\) <strong>4 block accesses</strong>.</li>
+<li>Check: \(136 \times 136 \times 123 \)<wbr>\({}= 2{,}275{,}008\)<wbr>\({}\ge 1{,}000{,}000\), while two levels hold only \(136 \times 123 = 16{,}728\). So 3 levels is right.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-mid-7">
+<details class="q"><summary><span class="qt">Practice</span><span>Q7 (5 marks). A 500-page relation is hashed externally with \(M = 11\) buffer pages, and every partition comes out the same size. How many page I/Os does it take? What is the largest relation that 11 buffers can hash without recursive partitioning? With the same 11 buffers, can a 100-page relation be sorted in two passes, and at what cost?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Each partitioning pass and the conquer pass read and write every page, \(2N\) I/Os each. No recursion if \(N \le M(M-1)\). Two-pass sort needs \(\lceil b/M \rceil \le M - 1\) runs and costs \(4b\) with the final write.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../storage/#external-hashing">1.11</a> (the two L06 problems) and <a href="../indexing/#sorting">2.6</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Pass 1 splits 500 pages into \(M - 1 = 10\) partitions of 50 pages. That costs 500 reads and 500 writes, 1000 I/Os.</li>
+<li>50 pages is more than \(M = 11\), so each partition is split again into 10 parts of 5 pages. Another 1000 I/Os.</li>
+<li>5 pages fit in memory, so the conquer pass reads each partition, builds its table and writes it back. Another 1000 I/Os.</li>
+<li>Total \(= 3 \times 1000 =\) <strong>3000 I/Os</strong>.</li>
+<li>Largest without recursion \(= M(M-1) = 11 \times 10 =\) <strong>110 pages</strong>.</li>
+<li>Sorting 100 pages: phase 1 makes runs of 11 pages, \(\lceil 100/11 \rceil = 10\) runs, and \(10 \le M - 1 = 10\). So <strong>two passes are enough</strong>.</li>
+<li>Cost: phase 1 reads and writes 100 pages (200), phase 2 reads 100 and writes the sorted result (200). <strong>400 I/Os</strong>, or 300 if the result is passed on without writing it.</li>
+<li>Check: this matches the L06 pattern, 100 pages with \(M = 6\) gave 600 because it needed three passes of 200.</li>
+</ol></div></div>
+</div></details>
+</div>
+</section>
+
+<section>
+<h2 id="mock-end"><span class="num">P.2</span>Mock end-sem</h2>
+<p class="oneline">2 hours, 60 marks. Answer all questions.</p>
+
+<div class="pyq" id="pyq-end-1">
+<details class="q"><summary><span class="qt">Practice</span><span>Q1 (7 marks). R has 1000 blocks and S has 500 blocks, and \(M = 52\) buffer pages are free. Neither is sorted and there are no indexes. Find the block-access cost of R ⋈ S by (a) block nested loop with S as the outer relation, (b) block nested loop with R as the outer relation, (c) sort-merge join, (d) partitioned (Grace) hash join. Can a one-pass hash join be used?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Block nested loop \(B_o + \lceil B_o/(M-2) \rceil \cdot B_i\). Sort-merge with two-pass sorts \(5(B(R) + B(S))\). Grace hash \(3(B(R) + B(S))\), which needs the smaller relation to be at most about \(M(M-1)\) blocks. One-pass hash needs the build relation to fit in \(M - 2\) blocks.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>. These are the standard textbook cost formulas the page adds, since the slides give none.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(M - 2 = 50\) buffers hold a chunk of the outer relation. One buffer reads the inner relation and one holds output.</li>
+<li>(a) S outer: \(\lceil 500/50 \rceil = 10\) chunks, each scanning all of R. \(500 + 10 \times 1000 =\) <strong>10,500</strong>.</li>
+<li>(b) R outer: \(\lceil 1000/50 \rceil = 20\) chunks. \(1000 + 20 \times 500 =\) <strong>11,000</strong>. Putting the smaller relation outside is cheaper.</li>
+<li>(c) Two-pass sorts work, because R makes \(\lceil 1000/52 \rceil = 20\) runs and \(20 \le 51\). Cost \(5 \times 1500 =\) <strong>7500</strong>.</li>
+<li>(d) S has 500 blocks and \(500 \le 52 \times 51 = 2652\), so Grace hash works. Cost \(3 \times 1500 =\) <strong>4500</strong>.</li>
+<li>One-pass hash: neither relation fits in 50 buffers, so <strong>no</strong>.</li>
+<li>Check: the order 4500 &lt; 7500 &lt; 10,500 &lt; 11,000 is the usual one when both relations are large and unsorted.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-2">
+<details class="q"><summary><span class="qt">Practice</span><span>Q2 (5 marks). A buffer pool has 3 frames, all empty. Pages are requested in the order 1 2 3 1 4 1 2 5 1 2. Give the hits and misses under FIFO, LRU and clock, and the pages left in the pool at the end of LRU.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">FIFO evicts the page that came in first. LRU evicts the page whose last use is oldest. Clock clears the bit of each bit-1 frame under the hand and evicts the first bit-0 frame.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#replacement">3.11</a>, the trace box and the clock trace.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>All policies: 1, 2, 3 are misses and fill the frames. The fourth request, 1, is a hit.</li>
+<li>FIFO. 4 evicts 1 (first in), giving {2, 3, 4}. 1 misses and evicts 2, giving {3, 4, 1}. 2 misses and evicts 3, giving {4, 1, 2}. 5 misses and evicts 4, giving {1, 2, 5}. Then 1 and 2 hit. <strong>3 hits</strong> (MMMHMMMMHH).</li>
+<li>LRU. After the hit on 1 the recency order is 2, 3, 1 (oldest first). 4 evicts 2, giving {3, 1, 4}. 1 hits, order 3, 4, 1. 2 evicts 3, order 4, 1, 2. 5 evicts 4, order 1, 2, 5. 1 hits and 2 hits. <strong>4 hits</strong> (MMMHMHMMHH).</li>
+<li>LRU ends with pages <strong>{5, 1, 2}</strong>.</li>
+<li>Clock. Frames hold 1, 2, 3 with bits 1, 1, 1 and the hand at frame 0. The hit on 1 keeps its bit at 1.</li>
+<li>4: the hand clears all three bits, comes back to frame 0 and evicts 1. Frames 4, 2, 3, bits 1, 0, 0, hand at frame 1.</li>
+<li>1: frame 1 has bit 0, so 2 is evicted. Frames 4, 1, 3, bits 1, 1, 0, hand at frame 2. 2: frame 2 has bit 0, so 3 is evicted. Frames 4, 1, 2, bits 1, 1, 1, hand at frame 0.</li>
+<li>5: the hand clears all bits and evicts 4 at frame 0. Frames 5, 1, 2. Then 1 and 2 hit. <strong>3 hits</strong>, the same pattern as FIFO here.</li>
+<li>Check: LRU does best on this string because page 1 is used again soon after each eviction decision, and only LRU remembers that.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-3">
+<details class="q"><summary><span class="qt">Practice</span><span>Q3 (8 marks). Schedule S is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C1, C3, C2. (a) Draw the serializability graph. Is S conflict serializable, and if so, to which serial order is it equivalent? (b) Is S recoverable? If not, change only the order of the commits to make it recoverable. (c) Does the new schedule avoid cascading aborts?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Edge \(T_i \to T_j\) when an operation of \(T_i\) conflicts with a later operation of \(T_j\) (same item, different transactions, at least one write). Recoverable means each transaction commits only after every transaction it read from has committed.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#conflict-serializability">4.5</a> and <a href="../transactions/#recoverability">4.6</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Item X: R2(X) comes before W1(X), so \(T_2 \to T_1\). R1(X) and R2(X) are both reads and do not conflict.</li>
+<li>Item Y: W2(Y) comes before R3(Y), so \(T_2 \to T_3\).</li>
+<li>Item Z: W3(Z) comes before R1(Z), so \(T_3 \to T_1\).</li>
+<li>Edges \(T_2 \to T_1\), \(T_2 \to T_3\), \(T_3 \to T_1\). There is no cycle, so S is <strong>conflict serializable</strong>.</li>
+<li>Order the nodes so every edge points forward: <strong>T2, T3, T1</strong>.</li>
+<li>(b) Reads-from: T3 reads Y from T2 (W2(Y) then R3(Y)), and T1 reads Z from T3.</li>
+<li>So T2 must commit before T3, and T3 before T1. S commits T1 first, then T3, then T2. <strong>Not recoverable</strong>.</li>
+<li>Fix: commit in the order C2, C3, C1. That is R1(X), R2(X), W1(X), W2(Y), R3(Y), W3(Z), R1(Z), C2, C3, C1.</li>
+<li>(c) <strong>No.</strong> T3 still reads Y before T2 commits, which is a dirty read. If T2 aborted, T3 and then T1 would have to abort too.</li>
+<li>Check: the recoverable order C2, C3, C1 is the same as the serial order in (a). That is not a coincidence here, because the reads-from edges are graph edges.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-4">
+<details class="q"><summary><span class="qt">Practice</span><span>Q4 (6 marks). Timestamp ordering with TS(T1) = 1 and TS(T2) = 2, all read and write timestamps 0 at the start. Run R1(A), R2(A), W2(B), W1(B), W1(A). Which operation first fails under the basic rules? What changes with the Thomas write rule?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Read: abort if \(TS(T) < W\text{-}TS(X)\). Write: abort if \(TS(T) < R\text{-}TS(X)\) or \(TS(T) < W\text{-}TS(X)\). Thomas write rule: if only \(TS(T) < W\text{-}TS(X)\) fails, skip the write and carry on.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#timestamp">4.10</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>R1(A): \(1 \ge W\text{-}TS(A) = 0\), allowed. \(R\text{-}TS(A) = 1\).</li>
+<li>R2(A): \(2 \ge 0\), allowed. \(R\text{-}TS(A) = \max(1, 2) = 2\).</li>
+<li>W2(B): \(2 \ge R\text{-}TS(B) = 0\) and \(2 \ge W\text{-}TS(B) = 0\), allowed. \(W\text{-}TS(B) = 2\).</li>
+<li>W1(B): \(1 < W\text{-}TS(B) = 2\). Under the basic rules <strong>T1 aborts here</strong>.</li>
+<li>With the Thomas write rule: \(R\text{-}TS(B) = 0 \le 1\), so no later transaction has read B. Only the write-timestamp test fails, so the write is skipped and T1 continues. T2's value of B is the one a serial order T1, T2 would leave anyway.</li>
+<li>W1(A): \(1 < R\text{-}TS(A) = 2\). T2 has already read A, so T1's write would change a value T2 should have seen. <strong>T1 aborts</strong> under both rules.</li>
+<li>Check: the Thomas rule only saves writes that nobody read. W1(A) fails the read-timestamp test, which the rule never relaxes.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-5">
+<details class="q"><summary><span class="qt">Practice</span><span>Q5 (5 marks). Under two-phase locking, T1 runs W1(X), W1(Y) and T2 runs W2(Y), W2(X). The scheduler interleaves them as W1(X), W2(Y), then each asks for its second item. What happens, and how would the 2026 slides resolve it? Would strict 2PL prevent it?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">A write needs an exclusive lock. A transaction waits while another holds a conflicting lock. A cycle in the waits-for graph is a deadlock.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#locking">4.8</a> and <a href="../transactions/#deadlock">4.9</a>, which use this exact L17 example.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T1 takes the exclusive lock on X and writes X. T2 takes the exclusive lock on Y and writes Y.</li>
+<li>T1 asks for the lock on Y, which T2 holds, so T1 waits for T2.</li>
+<li>T2 asks for the lock on X, which T1 holds, so T2 waits for T1.</li>
+<li>The waits-for graph has \(T_1 \to T_2\) and \(T_2 \to T_1\), a cycle, so this is a <strong>deadlock</strong>. Neither can release a lock, because under 2PL each is still in its growing phase.</li>
+<li>The slides resolve it by <strong>timeout</strong>. A transaction that waits too long releases its locks (aborts) and tries again. The alternative, a waits-for graph with victim selection, needs more bookkeeping.</li>
+<li>Strict 2PL holds locks even longer (until commit), so it <strong>does not prevent</strong> deadlock. Acquiring locks in one fixed order (X before Y) would.</li>
+<li>Check: in a serial run, T1 then T2 would finish without waiting, so the deadlock comes only from the interleaving.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-6">
+<details class="q"><summary><span class="qt">Practice</span><span>Q6 (5 marks). OCC. T1 has WriteSet {X, Y} and finishes its write phase after T2 has started but before T2 starts its write phase. T2 has ReadSet {Y, Z} and WriteSet {Z}. T3 started after T1 finished writing. Which validation case applies to T2 and to T3, and does each pass?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Case 1: the earlier transaction finished writing before the later one started reading, always passes. Case 2: it finished writing before the later one starts writing, pass only if \(\mathit{WriteSet}(T_i) \cap \mathit{ReadSet}(T_j) = \emptyset\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#occ">4.11</a>, the three validation cases.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>T2 against T1: T1 finished writing after T2 began reading but before T2 writes. That is <strong>case 2</strong>.</li>
+<li>\(\{X, Y\} \cap \{Y, Z\} = \{Y\}\), which is not empty.</li>
+<li>So T2 may have read Y before T1 wrote it. <strong>T2 fails, is aborted and restarts.</strong></li>
+<li>T3 against T1: T1 finished writing before T3 started reading. That is <strong>case 1</strong>, which always passes, since T3 saw only T1's finished writes.</li>
+<li>Check: aborting T2 is the only way to keep an order where T1 comes before T2, because T2's read of Y may be the value from before T1.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-7">
+<details class="q"><summary><span class="qt">Practice</span><span>Q7 (8 marks). R(a, b), S(b, c) and U(c, d) have \(T(R) = 2000\), \(T(S) = 3000\), \(T(U) = 4000\), \(V(R,b) = 100\), \(V(S,b) = 200\), \(V(S,c) = 300\), \(V(U,c) = 150\). Estimate the size of each two-way join. Using the sum of intermediate result sizes as the cost, find the best order for R ⋈ S ⋈ U. Estimate the size of the final result two ways.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(T(R \join S) = T(R)\,T(S)/\max(V(R,b), V(S,b))\). With no common attribute the join is a cross product. The cost of a plan is the sum of its intermediate result sizes. A non-join attribute keeps its number of distinct values.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../queries/#estimation">5.5</a> (equijoin, preservation of value sets) and <a href="../queries/#join-order">5.7</a> (cost of a join order).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(T(R \join S) \)<wbr>\({}= 2000 \times 3000/\max(100, 200)\)<wbr>\({}= 6{,}000{,}000/200\)<wbr>\({}= 30{,}000\).</li>
+<li>\(T(S \join U) \)<wbr>\({}= 3000 \times 4000/\max(300, 150)\)<wbr>\({}= 12{,}000{,}000/300\)<wbr>\({}= 40{,}000\).</li>
+<li>R and U share no attribute, so \(R \join U\) is a cross product of \(2000 \times 4000 = 8{,}000{,}000\) rows.</li>
+<li>The three orders cost their intermediate result: \((R \join S) \join U\) costs 30,000, \((S \join U) \join R\) costs 40,000, \((R \join U) \join S\) costs 8,000,000.</li>
+<li>Best: <strong>\((R \join S) \join U\)</strong>, cost 30,000.</li>
+<li>Final size, first way. \(V(R \join S, c) = V(S, c) = 300\), because c is not a join attribute of R ⋈ S. So \(30000 \times 4000/\max(300, 150)\)<wbr>\({}= 120{,}000{,}000/300\)<wbr>\({}= 400{,}000\).</li>
+<li>Second way. \(V(S \join U, b) = V(S, b) = 200\). So \(40000 \times 2000/\max(100, 200)\)<wbr>\({}= 80{,}000{,}000/200\)<wbr>\({}= 400{,}000\).</li>
+<li>Check: both orders give <strong>400,000</strong>, as the estimates must be consistent. The many-table rule gives the same: \(2000 \times 3000 \times 4000/(200 \times 300) \)<wbr>\({}= 400{,}000\).</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-8">
+<details class="q"><summary><span class="qt">Practice</span><span>Q8 (6 marks). R has \(T(R) = 10{,}000\), \(V(R,a) = 50\). Estimate the size of \(\sigma_{a=10 \text{ AND } b<5}(R)\) and of \(\sigma_{a=10 \text{ OR } b<5}(R)\). Then write the heuristic steps that move these selections in the query \(\pi_{a,c}(\sigma_{a=10 \text{ AND } S.c>3}(R \times S))\), where R(a, b) and S(b, c), and draw the final tree.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Equality \(\mathit{sf} = 1/V(R,a)\). Inequality \(\mathit{sf} = 1/3\). AND multiplies the factors. OR uses \(1 - (1-\mathit{sf}_1)(1-\mathit{sf}_2)\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../queries/#estimation">5.5</a> for the sizes and <a href="../queries/#heuristic">5.2</a> for the heuristic algorithm.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>\(\mathit{sf}_1 = 1/50\) for \(a = 10\) and \(\mathit{sf}_2 = 1/3\) for \(b < 5\).</li>
+<li>AND: \(10000 \times \frac1{50} \times \frac13 = 66.7\), about <strong>67 rows</strong>.</li>
+<li>OR: \(10000 \times \bigl(1 - \frac{49}{50} \times \frac23\bigr)\)<wbr>\({}= 10000 \times (1 - 0.6533)\)<wbr>\({}\approx\) <strong>3467 rows</strong>.</li>
+<li>Heuristic step 1. Split the AND into \(\sigma_{a=10}\) and \(\sigma_{S.c>3}\).</li>
+<li>Step 2. Push \(\sigma_{a=10}\) down onto R and \(\sigma_{S.c>3}\) down onto S, since each uses only one relation's attributes.</li>
+<li>The product has no join condition in the query, so it stays a product (step 4 only turns a product into a join when a selection links the two sides).</li>
+<li>Step 5. Push projections down. Above R keep only a. Above S keep only c.</li>
+<li>Final tree: \[\pi_{a,c}\bigl(\pi_a(\sigma_{a=10}(R)) \times \pi_c(\sigma_{c>3}(S))\bigr)\]</li>
+<li>Check: the OR estimate must be at least the larger single estimate (\(10000/3 \approx 3333\)) and the AND estimate at most the smaller (200). 67 and 3467 both pass.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-9">
+<details class="q"><summary><span class="qt">Practice</span><span>Q9 (5 marks). An undo log on disk after a crash reads &lt;START T1&gt;, &lt;T1, A, 10&gt;, &lt;START T2&gt;, &lt;T2, B, 20&gt;, &lt;COMMIT T1&gt;, &lt;T2, C, 30&gt;. Each update record holds the old value. What does recovery do, and in what order?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Undo logging: scan the log backwards. For each update by a transaction with no COMMIT (or ABORT) record, write the old value back. Then write &lt;ABORT T&gt; for each such transaction.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../transactions/#recovery">4.13</a>, undo logging.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Find the committed transactions: T1 has a COMMIT record, T2 does not.</li>
+<li>Scan backwards. &lt;T2, C, 30&gt; belongs to an incomplete transaction, so set C = 30.</li>
+<li>&lt;COMMIT T1&gt; only marks T1 as done.</li>
+<li>&lt;T2, B, 20&gt;: set B = 20.</li>
+<li>&lt;T1, A, 10&gt;: T1 committed, and undo logging forces its changes to disk before the commit record, so leave A alone.</li>
+<li>Stop at the start of the log, then write &lt;ABORT T2&gt; and flush the log.</li>
+<li>Check: the database now holds T1's committed value of A and the values of B and C from before T2, which is a state some serial run (T1 alone) could produce.</li>
+</ol></div></div>
+</div></details>
+</div>
+
+<div class="pyq" id="pyq-end-10">
+<details class="q"><summary><span class="qt">Practice</span><span>Q10 (5 marks). A column holds 101, 103, 103, 103, 104, 104, 110, 110, 110, 110. Encode it with RLE, with frame of reference (reference 100), and with delta encoding. Which would Parquet's dictionary encoding with RLE store, if the dictionary is in order of first appearance?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">RLE stores (value, run length). FOR stores each value minus the reference. DELTA stores the first value, then each value minus the previous one. Dictionary encoding replaces each value by its position in the dictionary.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="../execution/#compression">3.2</a> and <a href="../execution/#columnar">3.3</a>.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>RLE: the runs are one 101, three 103s, two 104s and four 110s. <strong>(101,1) (103,3) (104,2) (110,4)</strong>.</li>
+<li>FOR with reference 100: <strong>1 3 3 3 4 4 10 10 10 10</strong>. Each fits in 4 bits instead of a full integer.</li>
+<li>DELTA: first value 101, then \(103-101 = 2\), 0, 0, \(104-103 = 1\), 0, \(110-104 = 6\), 0, 0, 0. <strong>101, 2, 0, 0, 1, 0, 6, 0, 0, 0</strong>.</li>
+<li>Dictionary in order of first appearance: 0 = 101, 1 = 103, 2 = 104, 3 = 110. The codes are 0 1 1 1 2 2 3 3 3 3.</li>
+<li>With RLE on the codes: <strong>(0,1) (1,3) (2,2) (3,4)</strong>, plus the 4-entry dictionary. The codes need \(\lceil \log_2 4 \rceil = 2\) bits.</li>
+<li>Check: decode each. Adding the deltas in turn gives 101, 103, 103, 103, 104, 104, 110, 110, 110, 110, the original column.</li>
+</ol></div></div>
+</div></details>
+</div>
+</section>
+
+<section>
+<h2 id="after"><span class="num">P.3</span>After the papers</h2>
+<p>Note which questions cost you the most time. Most mistakes in this course are not in the method but in one rounding step (a floor where a ceiling belongs) or one wrong size (a block pointer used in place of a record pointer). Redo those questions with new numbers a day later.</p>
+<table class="tbl">
+<tr><th>If you struggled with</th><th>Reread</th></tr>
+<tr><td>Mid Q1 to Q3</td><td><a href="../storage/#file-costs">1.10</a>, <a href="../indexing/#index-costs">2.5</a></td></tr>
+<tr><td>Mid Q4 and Q5</td><td><a href="../indexing/#extendible">2.1</a>, <a href="../indexing/#linear">2.3</a></td></tr>
+<tr><td>Mid Q6 and Q7</td><td><a href="../indexing/#bplustree">2.9</a>, <a href="../storage/#external-hashing">1.11</a>, <a href="../indexing/#sorting">2.6</a></td></tr>
+<tr><td>End Q1, Q2 and Q10</td><td><a href="../execution/#joins">3.6</a>, <a href="../execution/#replacement">3.11</a>, <a href="../execution/#compression">3.2</a></td></tr>
+<tr><td>End Q3 to Q6 and Q9</td><td><a href="../transactions/">Page 4</a>, then <a href="../transactions/#quiz2">the Quiz 2 task</a></td></tr>
+<tr><td>End Q7 and Q8</td><td><a href="../queries/#estimation">5.5</a>, <a href="../queries/#join-order">5.7</a>, then <a href="../queries/#qp-assignment">the assignment</a></td></tr>
+</table>
+</section>
