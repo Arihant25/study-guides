@@ -44,12 +44,14 @@
 <table class="tbl">
 <tr><th>Operation</th><th>What the database does</th></tr>
 <tr><td>R(X)</td><td>Find the disk block that holds X, bring it into a main memory buffer if it is not there already (page 3, <a href="../execution/#buffer">3.10</a>), and give the value of X to the transaction.</td></tr>
-<tr><td>W(X)</td><td>Find the block of X, bring it into the buffer if needed, change X in the buffer, and at some later point write the changed page back to the disk.</td></tr>
+<tr><td>W(X)</td><td>Find the block of X, bring it into the buffer if needed, change X (in the transaction's own working copy first, then in the buffer page), and at some later point write the changed page back to the disk.</td></tr>
 <tr><td>Commit</td><td>The transaction succeeded. Its changes must become permanent.</td></tr>
 <tr><td>Abort</td><td>The transaction failed. None of its changes may remain.</td></tr>
-<tr><td>Rollback</td><td>Go back to an earlier consistent state. The application or the database can ask for it.</td></tr>
+<tr><td>Rollback</td><td>Go back to an earlier consistent state, then either move forward again or abort. The application or the database can ask for it.</td></tr>
+<tr><td>End (EOT)</td><td>End of transaction. The transaction has no more operations to execute.</td></tr>
 </table>
 <p>A transaction that only reads is called a <em class="t">read-only transaction</em>.</p>
+<p>The two lectures place the end operation differently. L19 (slide 6) puts commit or abort before it, and the L20 examples write C<sub>1</sub> and then EOT1. The state diagram in L20 (slide 11) uses "end transaction" for the moment when the last read or write is done, which comes before the commit. If you draw the state diagram, use the second meaning.</p>
 <h3>Consistent states</h3>
 <p>The <em class="t">database state</em> is the set of all values in all rows of all tables at one moment. A state is <em class="t">consistent</em> if it satisfies every integrity constraint (page 1, <a href="../storage/#relations">1.1</a>). In the middle of a transaction the state may be inconsistent. Halfway through a transfer, the money has left one account and not yet reached the other. A transaction promises that if the database was consistent before the transaction ran, it is consistent after it, even when other transactions ran at the same time and even when a failure happened during it.</p>
 <h3>Transaction states</h3>
@@ -63,7 +65,10 @@
 <li><strong>Terminated.</strong> It has left the system, after committing or after being rolled back.</li>
 </ul>
 <h3>Who does what</h3>
-<p>The slides draw the database as layers. SQL statements go to the SQL executor, which talks to the <em class="t">transaction manager</em>. The transaction manager has two parts. The <em class="t">concurrency control manager</em> decides the order of reads and writes of different transactions (sections 4.4 to 4.12). The <em class="t">recovery manager</em> makes sure that committed work survives failures and aborted work disappears (section 4.13). Below them sits the storage manager with the buffer manager.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L19/p12.webp" alt="Slide: SQL executor connected to the transaction manager and the storage manager, with data items and log pages in both stable storage and main memory" loading="lazy">
+<figcaption>L19, slide 12 (repeated as L20, slide 2). Data items X, Y and Z and the log pages exist both in stable storage (left) and in main memory (right).</figcaption></figure>
+<p>SQL statements go to the SQL executor, which talks to both the storage manager and the <em class="t">transaction manager</em>. The transaction manager has two parts. The <em class="t">concurrency control manager</em> decides the order of reads and writes of different transactions (sections 4.4 to 4.12). The <em class="t">recovery manager</em> makes sure that committed work survives failures and aborted work disappears (section 4.13). Both of them work through the buffer manager, which holds copies of data pages and log pages in main memory. The storage manager reads and writes the pages in <em class="t">stable storage</em>, which is the slides' name for storage that survives a crash, such as the disk.</p>
+<p>The database tries to run as many transactions at once as it can. Concurrency control adds an overhead to that (L20, slide 8), but it has to be paid because uncontrolled interleaving gives the errors in 4.2. On recovery, L20 slide 9 says that it "ensures that transactions are partially executed and its effects are there on the database". The word "not" is missing. Recovery ensures that a partly executed transaction does <em>not</em> leave effects behind.</p>
 <h3>Kinds of failure</h3>
 <p class="slides">L20, slide 10</p>
 <ol>
@@ -152,6 +157,7 @@
 </table>
 <p>The name "atomic" comes from the Greek for "cannot be cut". A transaction cannot be cut into a part that happened and a part that did not.</p>
 <p>The rest of the page makes isolation precise. "The same as some serial order" needs a definition of "the same", and sections 4.5 and 4.7 give two different ones.</p>
+<p>The theory behind those definitions is called <em class="t">serializability theory</em>. L21 (slide 4) gives two reasons to study it. It lets you check whether concurrent transactions behave correctly without looking at any specific database system, and it is how a new concurrency control algorithm is tested.</p>
 </section>
 
 <div class="part">Part 2<span>L21 · Serializability</span></div>
@@ -162,6 +168,7 @@
 <p class="oneline">A schedule is an order of all the operations of several transactions, and two operations conflict when swapping them can change the result.</p>
 <h3>One transaction</h3>
 <p>A transaction fixes the order of its own operations. Take R(X), R(Y), W(Z), C. The two reads can happen in either order, because reading changes nothing. But R(X) and W(X) on the same item cannot be swapped, because R(X) reads a different value depending on whether it comes before or after W(X). So every transaction states an order (the slides call it a <em class="t">precedence relation</em>, written with &lt;) between its reads and writes, and every schedule must keep it.</p>
+<p>For this transaction the order is R(X) &lt; W(Z), R(Y) &lt; W(Z) and W(Z) &lt; C. The slide (L21, slide 6) prints the last one as "W(Z) &lt; X", which is a typo for C. The model also allows other operations on a data item, such as Incr(X) to add to X and Decr(X) to subtract from it, but every example in the course uses only reads and writes.</p>
 <h3>A schedule</h3>
 <p>A <em class="t">schedule</em> of transactions T<sub>1</sub>, ..., T<sub>k</sub> is a sequence of all their operations in which</p>
 <ul>
@@ -185,6 +192,13 @@
 <tr><td>W<sub>i</sub>(X) and W<sub>j</sub>(X)</td><td>Yes</td><td>The final value of X is whichever write comes last.</td></tr>
 </table>
 <p>Operations on different items never conflict, and two operations of the same transaction are never counted as a conflict (their order is fixed by the transaction itself). The order of each conflicting pair is decided by the transaction manager, and that decision is what concurrency control is about.</p>
+<h3>What commit and abort mean for later reads</h3>
+<p class="slides">L21, slide 9</p>
+<ul>
+<li>After T<sub>i</sub> commits, its writes are permanent. Any later read of those items must return the values T<sub>i</sub> wrote, until another transaction writes them and commits.</li>
+<li>After T<sub>i</sub> aborts, its writes must not be visible. Any later read must return the latest committed value instead.</li>
+</ul>
+<p>For example, let X start at 9. In W<sub>1</sub>(X = 5), C<sub>1</sub>, R<sub>2</sub>(X), the read returns 5. In W<sub>1</sub>(X = 5), A<sub>1</sub>, R<sub>2</sub>(X), it returns 9.</p>
 <h3>Three words for interleavings</h3>
 <p class="slides">L21, slide 11</p>
 <ul>
@@ -193,7 +207,7 @@
 <li><strong>Blind write.</strong> W<sub>i</sub>(X) with no R<sub>i</sub>(X) before it in T<sub>i</sub>. The transaction writes X without having read it. Blind writes come up again in 4.7.</li>
 </ul>
 <h3>Serial and non-serial schedules</h3>
-<p>A schedule is <em class="t">serial</em> if each transaction runs completely before the next one starts, with no interleaving at all. A serial schedule always keeps the database consistent, because each transaction does (that is the consistency property) and they run one after another. A schedule with interleaving is <em class="t">non-serial</em>. Some non-serial schedules are fine and some are not. The next sections give the tests that tell them apart.</p>
+<p>A schedule is <em class="t">serial</em> if each transaction runs completely before the next one starts, with no interleaving at all. An example is R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub>, R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub> (L21, slide 22). A serial schedule always keeps the database consistent, because each transaction does (that is the consistency property) and they run one after another. A schedule with interleaving is <em class="t">non-serial</em>. Some non-serial schedules are fine and some are not. The next sections give the tests that tell them apart.</p>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p><strong>How many schedules are there?</strong> For \(n\) transactions there are \(n!\) serial schedules, one per order. The symbol \(n!\) ("n factorial") is \(n \times (n-1) \times \dots \times 1\). For 3 transactions that is \(3! = 6\).</p>
 <p>Two transactions with \(m\) and \(n\) operations can be interleaved in \(\binom{m+n}{m}\) ways. The symbol \(\binom{a}{b}\) ("a choose b") counts the ways to pick \(b\) of \(a\) positions (<a href="../basics/#counting">B.6</a>). Here we pick which \(m\) of the \(m+n\) slots go to the first transaction, and each transaction's own order fills its slots.</p>
@@ -208,7 +222,7 @@
 
 <section>
 <h2 id="conflict-serializability"><span class="num">4.5</span>Conflict serializability and the serializability graph</h2>
-<p class="slides">Lecture L21, slides 15 to 19 and 22</p>
+<p class="slides">Lecture L21, slides 15 to 19, 22 and 23</p>
 <p class="oneline">Draw an arrow T<sub>i</sub> → T<sub>j</sub> for every conflict where T<sub>i</sub> goes first. No cycle means the schedule behaves like a serial one.</p>
 <p>The <em class="t">serializability graph</em> (SG, also called the precedence graph) of a schedule has one node per transaction. There is a directed edge (an arrow) from T<sub>i</sub> to T<sub>j</sub> if some operation of T<sub>i</sub> conflicts with a later operation of T<sub>j</sub>. The arrow says "T<sub>i</sub> must come before T<sub>j</sub> in any equivalent serial order".</p>
 <p>A schedule is <em class="t">conflict serializable</em> if its SG has no cycle. A <em class="t">cycle</em> is a path of arrows that comes back to where it started, such as T<sub>1</sub> → T<sub>2</sub> → T<sub>1</sub>. The name comes from the fact that such a schedule can be turned into a serial one by swapping neighbouring operations that do not conflict, and such swaps never change any read or the final value. When the graph has no cycle, the arrows can be lined up left to right (this is called a <em class="t">topological order</em>), and that line-up is an equivalent serial schedule.</p>
@@ -264,7 +278,8 @@
 <p>T<sub>2</sub> → T<sub>3</sub> and T<sub>3</sub> → T<sub>2</sub> form a cycle, so schedule 2 is not conflict serializable. No serial order exists in which T<sub>3</sub> is both before and after T<sub>2</sub>.</p>
 <h3>Checking while transactions run</h3>
 <p class="slides">L21, slide 19</p>
-<p>The slides also describe a way to enforce this while the transactions run. Add a node when a transaction starts. Before each read or write, add the arrows it would create. If an arrow would close a cycle, postpone the operation. When a transaction finishes, remove its node. This keeps the graph acyclic. Checking for cycles before every operation is too slow with many transactions, though, so real systems use locking or timestamps instead (4.8 to 4.12). The slide also notes that removing a finished transaction too early is not safe in general, which is one more reason this is a thought experiment.</p>
+<p>The slides also describe a way to enforce this while the transactions run. Add a node when a transaction starts. Before each read or write, add the arrows it would create. If an arrow would close a cycle, postpone the operation. When a transaction commits or aborts, remove its node and arrows. The slide says that this keeps the graph acyclic. Checking for cycles before every operation is too slow with many transactions, though, so real systems use locking or timestamps instead (4.8 to 4.12).</p>
+<p>One step on the slide needs care. Removing a node as soon as its transaction commits can hide a cycle. Take R<sub>1</sub>(X), W<sub>2</sub>(X), W<sub>2</sub>(Y), C<sub>2</sub>, R<sub>1</sub>(Y). The first two operations give T<sub>1</sub> → T<sub>2</sub>. If T<sub>2</sub> is removed at C<sub>2</sub>, the last read adds no arrow, although W<sub>2</sub>(Y) &lt; R<sub>1</sub>(Y) gives T<sub>2</sub> → T<sub>1</sub> and closes a cycle. A committed transaction can be removed safely only once no arrow points into it. An aborted one can be removed at once, because its operations no longer count.</p>
 <div class="card watch"><span class="tag">Common mistake</span>
 <p>One mistake is drawing an arrow between two reads, or between two operations of the same transaction. Neither pair is a conflict. Another is forgetting that a single conflicting pair in the opposite direction is enough to make a cycle. Check every pair, not just the first one you see.</p></div>
 <div class="checkrow">Try it</div>
@@ -326,6 +341,7 @@
 <p><strong>Recoverable, with a cascading abort.</strong> R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), R<sub>1</sub>(Y), W<sub>1</sub>(X), A<sub>2</sub>, A<sub>1</sub>. Now T<sub>1</sub> has not committed when T<sub>2</sub> aborts, so T<sub>1</sub> can be aborted too. Everything is put right, but T<sub>2</sub>'s abort "cascaded" into T<sub>1</sub>. With many transactions, one abort could cascade into many, and a lot of work is thrown away. If the schedule had C<sub>1</sub> instead of A<sub>1</sub> after A<sub>2</sub>, it would be the non-recoverable case above.</p>
 <p><strong>Avoids cascading aborts.</strong> R<sub>2</sub>(X), R<sub>1</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>, R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub>. T<sub>1</sub>'s read of Y now waits until T<sub>2</sub> has committed, so T<sub>1</sub> only ever reads committed data. If T<sub>2</sub> had aborted instead, T<sub>1</sub> would never have read its Y.</p>
 <p><strong>Not strict, the blind-write case.</strong> X starts at 9. The schedule is W<sub>1</sub>(X = 5), W<sub>2</sub>(X = 10), C<sub>2</sub>, A<sub>1</sub>. There are no reads at all, so it avoids cascading aborts. But when T<sub>1</sub> aborts, recovery undoes T<sub>1</sub>'s write by putting back the value X had before T<sub>1</sub> wrote it, which is 9. That erases T<sub>2</sub>'s committed 10. A strict schedule would not let W<sub>2</sub>(X) run until T<sub>1</sub> had committed or aborted.</p>
+<p>L21 (slide 21) adds that a strict schedule "does not allow blind write". Read that as a ban on writing over an <em>uncommitted</em> write, which is what the example shows. A blind write to an item whose last writer has already committed or aborted is still strict. For example, W<sub>1</sub>(X), C<sub>1</sub>, W<sub>2</sub>(X), C<sub>2</sub> is strict.</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Classify a schedule as recoverable, cascadeless or strict</h4>
 <ol class="steps lines">
@@ -454,7 +470,7 @@
 <p>The table is the conflict rule of 4.4 again. Two reads do not conflict, so two read locks can be shared. Anything with a write conflicts, so a write lock excludes everyone else. The slides add that systems can have more modes, such as increment and decrement locks, which are compatible with each other because two increments give the same result in either order.</p>
 <p>The <em class="t">lock manager</em>, part of the transaction manager, keeps the table of who holds which lock and who is waiting. It grants a read lock only if no one else holds a write lock, grants a write lock only if no one else holds any lock, and when a lock is released it gives it to a waiting transaction. On this page, rl<sub>1</sub>(X), wl<sub>1</sub>(X) and ul<sub>1</sub>(X) mean "T<sub>1</sub> takes a read lock on X", "T<sub>1</sub> takes a write lock on X" and "T<sub>1</sub> unlocks X". A transaction that reads X and later writes it can take the write lock at the start, since a write lock also allows reading.</p>
 <h3>Locks alone are not enough</h3>
-<p>Take T<sub>1</sub>: R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub> and T<sub>2</sub>: R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>. Suppose each transaction locks an item just before using it and unlocks it as soon as it is done with that item. Then this can happen (the L17 slide 6 example, written cleanly).</p>
+<p>Take T<sub>1</sub>: R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub> and T<sub>2</sub>: R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>. Suppose each transaction locks an item just before using it and unlocks it as soon as it is done with that item. Then this can happen (the L17 slide 7 example, written cleanly).</p>
 <table class="tbl">
 <tr><th>Step</th><th>T<sub>1</sub></th><th>T<sub>2</sub></th></tr>
 <tr><td>1</td><td></td><td>rl<sub>2</sub>(X), R<sub>2</sub>(X), ul<sub>2</sub>(X)</td></tr>
@@ -462,6 +478,7 @@
 <tr><td>3</td><td></td><td>wl<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(Y), ul<sub>2</sub>(Y), C<sub>2</sub></td></tr>
 </table>
 <p>Every lock request was legal. But R<sub>2</sub>(X) &lt; W<sub>1</sub>(X) gives T<sub>2</sub> → T<sub>1</sub>, and R<sub>1</sub>(Y) &lt; W<sub>2</sub>(Y) gives T<sub>1</sub> → T<sub>2</sub>. That is a cycle, so the schedule is not serializable. The slide gives the cause, which is that T<sub>2</sub> released a lock and then acquired more locks.</p>
+<p>The schedule line printed on that slide lists R<sub>2</sub>(X) twice and puts R<sub>1</sub>(Y) before R<sub>1</sub>(X), which is not T<sub>1</sub>'s own order. The table above follows the lock timeline on the slide, and its graph is the same.</p>
 <h3>Two-phase locking (2PL)</h3>
 <p><em class="t">Two-phase locking</em> adds one rule, that once a transaction releases any lock, it may not acquire any more. So each transaction has two phases.</p>
 <ol>
@@ -472,8 +489,22 @@
 <figure class="slide"><img src="{{ASSETS}}slides/L17/p09.webp" alt="Slide: number of locks held over time for 2PL, rising then falling, and for strict 2PL, rising then dropping all at once at the end" loading="lazy">
 <figcaption>L17, slide 9. The number of locks a transaction holds over time. Under 2PL (left) it rises and then falls. Under strict 2PL (right) it rises and drops to zero only at commit or abort.</figcaption></figure>
 <p><strong>2PL guarantees conflict serializability.</strong> Every schedule it allows has an acyclic serializability graph, and the transactions are equivalent to the serial order of their lock points. The idea of the proof is short. If T<sub>i</sub> → T<sub>j</sub>, then T<sub>i</sub> released a lock on some item before T<sub>j</sub> could lock it, so T<sub>i</sub>'s lock point (which is before any release) comes before T<sub>j</sub>'s lock point (which is after that acquisition). A cycle T<sub>1</sub> → T<sub>2</sub> → T<sub>1</sub> would then need T<sub>1</sub>'s lock point to be before itself, which is impossible.</p>
+<h3>The same transactions under 2PL</h3>
+<p>L17 (slide 6) shows T<sub>1</sub> and T<sub>2</sub> from above with every lock taken before any is released. T<sub>2</sub> asks for its lock on Y while T<sub>1</sub> still holds Y, so T<sub>2</sub> has to wait.</p>
+<table class="tbl">
+<tr><th>Step</th><th>T<sub>1</sub></th><th>T<sub>2</sub></th></tr>
+<tr><td>1</td><td>wl<sub>1</sub>(X) granted, R<sub>1</sub>(X)</td><td></td></tr>
+<tr><td>2</td><td>rl<sub>1</sub>(Y) granted (lock point), R<sub>1</sub>(Y), W<sub>1</sub>(X)</td><td></td></tr>
+<tr><td>3</td><td></td><td>wl<sub>2</sub>(Y) waits, because T<sub>1</sub> holds a read lock on Y</td></tr>
+<tr><td>4</td><td>ul<sub>1</sub>(X)</td><td>still waiting</td></tr>
+<tr><td>5</td><td>ul<sub>1</sub>(Y), C<sub>1</sub></td><td>wl<sub>2</sub>(Y) granted</td></tr>
+<tr><td>6</td><td></td><td>rl<sub>2</sub>(X) granted (lock point), R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y)</td></tr>
+<tr><td>7</td><td></td><td>ul<sub>2</sub>(X), ul<sub>2</sub>(Y), C<sub>2</sub></td></tr>
+</table>
+<p>The time between steps 3 and 5 is T<sub>2</sub>'s <em class="t">wait time</em>. The reads and writes come out as R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), which is the serial order T<sub>1</sub>, T<sub>2</sub> and also the order of the lock points. Note that T<sub>2</sub> may lock Y before X even though it reads X first. A lock can be taken any time before the item is used.</p>
 <h3>Strict two-phase locking</h3>
 <p>Plain 2PL can still let a transaction release a write lock before it commits. Another transaction can then read the uncommitted value, which allows cascading aborts (4.6). <em class="t">Strict 2PL</em> holds all write locks until the commit or abort (many systems hold all locks until then). Then no one reads or overwrites an uncommitted value, so the schedules are strict, and there are no cascading aborts. The cost is that locks are held longer, so other transactions wait longer.</p>
+<p>The course's version holds every lock, read locks included. The L17 flow chart (slide 10) says "after commit or abort release all locks", and the right-hand curve on slide 9 drops to zero in one step. Use that version in an answer unless the question says that only write locks are held.</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Run a schedule under (strict) two-phase locking</h4>
 <ol class="steps lines">
@@ -565,12 +596,13 @@
 <h2 id="timestamp"><span class="num">4.10</span>Timestamp ordering</h2>
 <p class="slides">Lecture L18, slides 2 to 7</p>
 <p class="oneline">Give each transaction a start time and force conflicting operations to happen in start-time order, aborting any transaction that arrives too late.</p>
-<p>Timestamp ordering uses no locks. Each transaction T<sub>i</sub> gets a unique <em class="t">timestamp</em> TS(T<sub>i</sub>) when it starts, and timestamps only grow. It can be the clock time, a counter, or both. The goal is a schedule equivalent to the serial order of the timestamps. An older transaction (smaller timestamp) must appear to run before a younger one.</p>
+<p>Timestamp ordering uses no locks. Each transaction T<sub>i</sub> gets a unique <em class="t">timestamp</em> TS(T<sub>i</sub>) when it starts, and timestamps only grow. It can be the clock time (in a universal zone such as GMT), a logical counter, or a combination of the two. A counter has a limited number of digits, so the system must handle the case where it overflows. The goal is a schedule equivalent to the serial order of the timestamps. An older transaction (smaller timestamp) must appear to run before a younger one.</p>
 <p>Every data item X carries two numbers.</p>
 <ul>
 <li>W-TS(X), the largest timestamp of any transaction that has successfully written X.</li>
 <li>R-TS(X), the largest timestamp of any transaction that has successfully read X.</li>
 </ul>
+<p>The slides write these as TS(W(X)) and TS(R(X)). They are the same two numbers.</p>
 <p>Both start at 0. Before every read or write, the scheduler compares the transaction's timestamp with these. If the transaction would read or write "the past" of a younger transaction, it aborts and restarts with a new, larger timestamp.</p>
 <div class="card goal"><span class="tag">Reading the rules</span>
 <p><strong>Read rule for R<sub>i</sub>(X).</strong> If TS(T<sub>i</sub>) &lt; W-TS(X), abort T<sub>i</sub>. Otherwise allow the read and set R-TS(X) to max(R-TS(X), TS(T<sub>i</sub>)).</p>
@@ -586,7 +618,7 @@
 <li>Else if TS(T<sub>i</sub>) &lt; W-TS(X), ignore the write and let T<sub>i</sub> continue.</li>
 <li>Else allow the write and set W-TS(X) = TS(T<sub>i</sub>).</li>
 </ul>
-<p>It reduces restarts. The schedules it accepts are no longer always conflict serializable, but they are view serializable, because the skipped write is one that no one would have seen.</p>
+<p>It reduces restarts. The slides also point out that skipping the write breaks the timestamp order for T<sub>i</sub>. Basic timestamp ordering always gives conflict serializable schedules (L18, slide 7). The schedules that the Thomas rule accepts are no longer always conflict serializable, but they are view serializable, because the skipped write is one that no one would have seen.</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Run a schedule under timestamp ordering</h4>
 <ol class="steps lines">
@@ -654,7 +686,7 @@
 
 <section>
 <h2 id="occ"><span class="num">4.11</span>Optimistic concurrency control</h2>
-<p class="slides">Lecture L22, slides 2 to 12</p>
+<p class="slides">Lecture L22, slides 2 to 11</p>
 <p class="oneline">Let every transaction work in a private copy, and check for conflicts only when it tries to commit.</p>
 <p>Locking and timestamps check every single operation, which costs time even when transactions never clash. <em class="t">Optimistic concurrency control</em> (OCC) assumes that clashes are rare. It is "optimistic" because it lets transactions run freely and only checks at the end. Each transaction goes through three phases.</p>
 <ol>
@@ -670,6 +702,10 @@
 <tr><td>2</td><td>T<sub>i</sub> finishes its write phase before T<sub>j</sub> starts its write phase (but after T<sub>j</sub> started reading).</td><td>WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅</td></tr>
 <tr><td>3</td><td>T<sub>i</sub> finishes its read phase before T<sub>j</sub> finishes its read phase (their write phases may overlap).</td><td>WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅ and WriteSet(T<sub>i</sub>) ∩ WriteSet(T<sub>j</sub>) = ∅</td></tr>
 </table>
+<figure class="slide"><img src="{{ASSETS}}slides/L22/p07.webp" alt="Slide: case 2 timeline, where Ti is in its write phase while Tj is reading and Tj validates and writes later" loading="lazy">
+<figcaption>L22, slide 7. Case 2. T<sub>j</sub> starts reading before T<sub>i</sub> has finished, but T<sub>i</sub>'s write phase (W) is over before T<sub>j</sub>'s write phase starts. In case 1 the T<sub>j</sub> line would start after the T<sub>i</sub> line ends.</figcaption></figure>
+<figure class="slide"><img src="{{ASSETS}}slides/L22/p08.webp" alt="Slide: case 3 timeline, where Ti and Tj overlap in their read, validation and write phases" loading="lazy">
+<figcaption>L22, slide 8. Case 3. The two transactions overlap almost completely, so the write sets have to be compared as well.</figcaption></figure>
 <p>The symbol ∩ means "the items in both sets" (intersection), and ∅ is the empty set. So "WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅" says that T<sub>j</sub> read nothing that T<sub>i</sub> wrote.</p>
 <p>Here is why these conditions are needed. In case 2, T<sub>j</sub> may have read an item before T<sub>i</sub>'s write phase put the new value in. Then T<sub>j</sub> saw the old value, but it is supposed to come after T<sub>i</sub>, so it should have seen the new one. In case 3, the write phases may also overlap, so if both write the same item the final value could come from either. Checking that the write sets do not share items rules that out.</p>
 <figure class="slide"><img src="{{ASSETS}}slides/L22/p09.webp" alt="Slide: OCC example, T2 aborted because it read Y, which T1 and T3 wrote" loading="lazy">
@@ -716,7 +752,7 @@
 
 <section>
 <h2 id="mvcc"><span class="num">4.12</span>Multi-version concurrency control</h2>
-<p class="slides">Lecture L22, slides 13 to 21</p>
+<p class="slides">Lecture L22, slides 12 to 21</p>
 <p class="oneline">Keep old versions of each item, so readers read a consistent snapshot and never block writers.</p>
 <p>In <em class="t">multi-version concurrency control</em> (MVCC), a write does not overwrite an item. It creates a new <em class="t">version</em> of it. We write X0 for the initial version of X, then X1, X2 and so on. Each transaction starts at some time and sees a <em class="t">snapshot</em>, the database as it was when it started, where every item has a fixed value. A read returns the version from that snapshot, or the transaction's own newer version if it has written the item.</p>
 <h3>Snapshot isolation</h3>
@@ -739,13 +775,16 @@
 <li><strong>Combining with other methods.</strong> MVCC can use timestamp ordering to decide which version a transaction reads (by its start time), or OCC with writes in private space, or two-phase locking, taking locks on the physical version before reading or writing the logical tuple.</li>
 </ul>
 <h3>Conflicts and the graph under MVCC</h3>
-<p>With versions, most conflicts disappear.</p>
+<p>Under MVCC, two operations conflict if they touch the same <em>version</em> of an item and one of them is a write (L22, slide 18). With that definition, most conflicts disappear.</p>
 <ul>
 <li>Write-write conflicts cannot happen, since each write makes a new version instead of overwriting.</li>
-<li>Read-write conflicts in the sense "a read is spoilt by a later write" do not happen either, because a later write makes a new version and the read keeps seeing its own.</li>
+<li>Read-write conflicts in the sense "a read is spoilt by a later write" do not happen either, because a later write makes a new version and the read keeps seeing its own. The slide puts it as "T<sub>j</sub> cannot read a future version of X generated by T<sub>i</sub>".</li>
 <li>What remains is the write-read case. T<sub>i</sub> writes a version of X, and T<sub>j</sub> reads that version. Then T<sub>j</sub> depends on T<sub>i</sub>.</li>
 </ul>
 <p>So the serializability graph under MVCC has an arrow T<sub>i</sub> → T<sub>j</sub> when T<sub>j</sub> reads a version written by T<sub>i</sub>. And if T<sub>j</sub> reads from T<sub>i</sub>, T<sub>i</sub> must commit before T<sub>j</sub>. Commits go from the transaction that made the oldest version to the newest. If T<sub>i</sub> aborts, its versions are dirty, and every transaction that read them must abort too.</p>
+<div class="card watch"><span class="tag">Limits of this graph</span>
+<p>The slides' graph has only write-read arrows, so it cannot show write skew. In the two-account example above, both transactions read only initial versions. The graph has no arrows at all, yet no serial order gives the same result. Full multi-version theory adds an arrow from a transaction that read an old version to the one that wrote the next version, and those arrows form the cycle. Draw the slides' graph when a question asks for the MVCC graph, but do not claim from it that snapshot isolation is serializable.</p>
+<p>Real systems with snapshot isolation also do not let two overlapping transactions both commit a new version of the same item. The first one to commit wins and the other aborts, which prevents the lost update of 4.2. That is the "write-write clash" mentioned in the write skew steps.</p></div>
 <h3>The two L22 examples</h3>
 <p>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(Y), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), C<sub>3</sub>.</p>
 <p><strong>Example 1</strong> (slide 20, versions renumbered so each write makes a new one). R<sub>3</sub>(X0), R<sub>3</sub>(Y0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>2</sub>(Y1), W<sub>2</sub>(Y2), W<sub>3</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>

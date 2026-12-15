@@ -115,13 +115,15 @@
 <tr><td><code>Select Distinct Name from Employee</code></td><td>Each name once (a set)</td></tr>
 <tr><td><code>Select Eno from Employee</code></td><td>The same as with Distinct, because Eno is the key and so has no repeats</td></tr>
 <tr><td><code>Select Ename, Dname from Employee E, Department D where E.Dno = D.Dnumber and Salary &gt; 100000 and D.Location = 'Hyderabad'</code></td><td>An SPJ query: a join, two selections and a projection</td></tr>
+<tr><td><code>Select * from Employee where (Dno = 5) or (Salary &gt; 100000)</code></td><td>Full rows of employees who are in department 5, or earn more than 100000, or both</td></tr>
+<tr><td><code>Select Count(*) from Employee</code></td><td>One number, the number of rows in Employee</td></tr>
 <tr><td><code>Select Dno, Count(*) from Employee Group by Dno</code></td><td>One row per department with its number of employees</td></tr>
 <tr><td><code>... Group by Dno Having Count(*) &gt; 10</code></td><td>Only departments with more than 10 employees</td></tr>
 <tr><td><code>... Order by Dno Desc</code></td><td>The same rows, sorted by Dno from largest to smallest</td></tr>
 </table>
 <p>Note the difference from relational algebra. SQL's SELECT keeps duplicates unless you write DISTINCT, while \(\pi\) removes them. <code>Where</code> filters rows before grouping. <code>Having</code> filters groups after grouping, which is why it can use Count(*).</p>
 <div class="card watch"><span class="tag">Slide typo</span>
-<p>Two slides write <code>Select Dno, Count(*) From Employee Group by Dnumber</code>. Dnumber is a column of Department, not Employee, so this should be <code>Group by Dno</code>. A grouped query can only select the grouping columns and aggregates.</p></div>
+<p>Two slides write <code>Select Dno, Count(*) From Employee Group by Dnumber</code>. Dnumber is a column of Department, not Employee, so this should be <code>Group by Dno</code>. A grouped query can only select the grouping columns and aggregates. The last slide also writes <code>Order by Dno Descending</code>, but the SQL keyword is <code>Desc</code>.</p></div>
 <div class="checkrow">Try it</div>
 <details class="q"><summary><span class="qt">Practice</span><span>Write SQL and relational algebra for "the names of employees in department 5 who earn more than 50000".</span><span class="chev">›</span></summary>
 <div class="ans">
@@ -197,7 +199,7 @@
 </ol>
 </div>
 <div class="card watch"><span class="tag">Slide errors in this example</span>
-<p>L02 slide 6 writes the exponent field as 10000010, which is 130. The slide itself says the exponent is \(127 + 4 = 131\), which is 10000011. It also writes 0.00089 as .00000000000111011101111 with eleven zeros, but \(2^{-11} \approx 0.000488\) is the first power of 2 below 0.00089, so the first 1 is at position 11 (ten zeros). The correct fraction field is 01110000000000111010011, which is what a computer produces. The method on the slide is right.</p></div>
+<p>L02 slide 6 writes the exponent field as 10000010, which is 130. The slide itself says the exponent is \(127 + 4 = 131\), which is 10000011. It also writes 0.00089 as .00000000000111011101111 with eleven zeros, but \(2^{-11} \approx 0.000488\) is the first power of 2 below 0.00089, so the first 1 is at position 11 (ten zeros). The correct fraction field is 01110000000000111010011, which is what a computer produces. The DOUBLE on the slide has the same kind of slip. Its exponent field 10000010111 is 1047, whereas \(1023 + 4 = 1027\) is 10000000011. The method on the slide is right.</p></div>
 <p>Because most decimal fractions have no finite binary form, FLOAT and DOUBLE arithmetic carries small errors. The slides add some cautions. Approximate types cause errors in arithmetic, so exact values are sometimes stored as character strings and converted when needed. Out-of-range input is either rejected or clipped to the nearest allowed value. <em class="t">Zero fill</em> pads small integers with leading zeros for display.</p>
 <h3>PostgreSQL NUMERIC</h3>
 <p>PostgreSQL stores exact decimals as an array of base-10000 "digits", each holding 4 decimal digits (NBASE = 10000, DEC_DIGITS = 4). A field <code>weight</code> says the power of 10000 of the first digit. The value is</p>
@@ -207,15 +209,37 @@
 <p><strong>Example.</strong> 12345.678 splits into groups of four from the decimal point: 1 | 2345 . 6780. The digits are [1, 2345, 6780] with weight 1. The value is \(1 \times 10000^1\) \(+\, 2345 \times 10000^0\) \(+\, 6780 \times 10000^{-1}\)<wbr>\({}= 10000 + 2345 + 0.678\)<wbr>\({}= 12345.678\).</p>
 </div>
 <p>A column declared <code>numeric(p, s)</code> rounds to \(s\) places after the point and allows \(p\) digits in total. <code>numeric(3,1)</code> holds \(-99.9\) to \(99.9\). A negative scale rounds to the left of the point. For example, <code>numeric(2,-3)</code> rounds to the nearest thousand and holds \(-99\,000\) to \(99\,000\). <code>numeric(3,5)</code> holds \(-0.00999\) to \(0.00999\).</p>
+<p>The stored structure also has a scale and a sign field, where the sign can be positive, negative or NaN ("not a number"). A column declared as plain <code>numeric</code> has no limit of its own. It can hold up to 131072 digits before the decimal point and up to 16383 digits after it (L02 slide 7).</p>
 <h3>Strings, dates and other types</h3>
 <ul>
 <li><code>CHAR(M)</code> always uses \(M\) characters. <code>VARCHAR(M)</code> uses the actual length plus 1 or 2 bytes to record that length. <code>BINARY</code> holds raw byte strings.</li>
 <li><code>TINYBLOB</code> holds up to 255 bytes and <code>BLOB</code> up to 65535 bytes. BLOB stands for binary large object.</li>
-<li>Dates and times have their own types (DATE, TIME, DATETIME, TIMESTAMP, YEAR), each with a "zero" value such as 0000-00-00.</li>
+<li>Dates and times have their own types (DATE, TIME, DATETIME, TIMESTAMP, YEAR), each with a "zero" value. It is 0000-00-00 for DATE, 00:00:00 for TIME, 0000-00-00 00:00:00 for DATETIME and TIMESTAMP, and 0000 for YEAR.</li>
 <li>Spatial types store points, line strings (points joined by line segments) and polygons. JSON is stored as a string with functions to read and change its parts.</li>
 <li>Columns can have default values, chosen by the user or by the DBMS (NULL or zero).</li>
 </ul>
 <p>The slides' rule is to pick the tightest type that fits the data, because every wasted byte is repeated in every row.</p>
+<p>Non-relational databases store attributes in the same way. Every attribute is mapped to a primitive type (integer, char, float) or to a structure composed of these, and values extracted from text, documents or media go into whichever type suits them (L02 slide 14).</p>
+<h3>How many bytes each type takes</h3>
+<p>L02 slides 12 and 13 list the storage that MySQL needs for each type. You use these numbers to work out the length of a row, which is the starting point of every block count in <a href="#file-costs">1.10</a>. In the table, \(L\) is the actual length of the value in bytes.</p>
+<table class="tbl">
+<tr><th>Type</th><th>Bytes</th></tr>
+<tr><td>TINYINT, SMALLINT, MEDIUMINT, INT, BIGINT</td><td>1, 2, 3, 4, 8</td></tr>
+<tr><td>FLOAT</td><td>4</td></tr>
+<tr><td>FLOAT(p), where p is the precision in bits</td><td>4 if \(p \le 24\), 8 if \(25 \le p \le 53\)</td></tr>
+<tr><td>DOUBLE, REAL</td><td>8</td></tr>
+<tr><td>BIT(M)</td><td>about \((M + 7)/8\), which is \(M\) bits rounded up to whole bytes</td></tr>
+<tr><td>YEAR, DATE</td><td>1, 3</td></tr>
+<tr><td>TIME, TIMESTAMP, DATETIME</td><td>3, 4, 5, each plus the fractional seconds (DATETIME took 8 before MySQL 5.6.4)</td></tr>
+<tr><td>Fractional seconds with 0, 1 or 2, 3 or 4, 5 or 6 digits</td><td>0, 1, 2, 3</td></tr>
+<tr><td>CHAR(M), \(M \le 255\)</td><td>\(M \times w\), where \(w\) is the size of the largest character in the character set</td></tr>
+<tr><td>BINARY(M), \(M \le 255\)</td><td>\(M\)</td></tr>
+<tr><td>VARCHAR(M), VARBINARY(M)</td><td>\(L + 1\) if the column's values need at most 255 bytes, otherwise \(L + 2\)</td></tr>
+<tr><td>TINYBLOB, BLOB, MEDIUMBLOB, LONGBLOB (and the matching TEXT types)</td><td>\(L + 1\), \(L + 2\), \(L + 3\), \(L + 4\), with \(L\) below \(2^8\), \(2^{16}\), \(2^{24}\), \(2^{32}\)</td></tr>
+<tr><td>ENUM (one value from a fixed list)</td><td>1 or 2, for at most 65535 listed values</td></tr>
+<tr><td>SET (any subset of a fixed list)</td><td>1, 2, 3, 4 or 8, for at most 64 members</td></tr>
+</table>
+<p>The extra bytes of a BLOB record its length, and they also explain the limits. One byte can count up to \(2^8 - 1 = 255\), so a TINYBLOB holds at most 255 bytes, while two bytes count up to 65535, which is the limit of a BLOB. Slide 13 also lists the sizes of the parts into which some large values are split when they are stored separately. They are 2000 bytes for BLOB, 4000 for MEDIUMBLOB, 13948 for LONGBLOB and 8100 for JSON.</p>
 <div class="checkrow">Try it</div>
 <details class="q"><summary><span class="qt">Practice</span><span>A table has 10 million rows. One column is stored as BIGINT (8 bytes) but its values are ages from 0 to 120. How much space does changing it to unsigned TINYINT save, and how many 8 KB pages is that?</span><span class="chev">›</span></summary>
 <div class="ans">
@@ -227,6 +251,20 @@
 <li>Total saving \(= 10^7 \times 7 = 7 \times 10^7\) bytes, about 70 MB.</li>
 <li>One 8 KB page is 8192 bytes, so \(7 \times 10^7 / 8192 \approx 8545\) pages.</li>
 <li>Check: every full scan of the table now reads about 8545 fewer pages (<a href="#file-costs">1.10</a> turns that into time).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>Student(RollNo BIGINT, Name VARCHAR(50), Year TINYINT, BirthDate DATE, LastLogin DATETIME(3)) stores names of 20 one-byte characters on average. How long is an average row, and how many rows fit in an 8 KB block? Ignore headers and slots.</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Row length = sum of the column sizes. Rows per block \(= \lfloor B / l_r \rfloor\).</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#datatypes">1.4</a>, table "How many bytes each type takes", and <a href="#file-costs">1.10</a> for the blocking factor.</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>RollNo is a BIGINT, so 8 bytes.</li>
+<li>Name takes its actual length plus 1 length byte, because 50 one-byte characters need at most 255 bytes. That is \(20 + 1 = 21\).</li>
+<li>Year takes 1 byte and BirthDate takes 3.</li>
+<li>LastLogin takes 5 bytes plus 2 for three fractional digits, so 7.</li>
+<li>\(l_r = 8 + 21 + 1 + 3 + 7 = 40\) bytes.</li>
+<li>\(\lfloor 8192 / 40 \rfloor = \lfloor 204.8 \rfloor = 204\) rows per block.</li>
+<li>Check: \(204 \times 40 = 8160 \le 8192\), and \(205 \times 40 = 8200 > 8192\).</li>
 </ol></div></div>
 </div></details>
 <details class="q"><summary><span class="qt">Practice</span><span>Encode \(-6.25\) as a 32-bit float.</span><span class="chev">›</span></summary>
@@ -267,10 +305,10 @@
 
 <section>
 <h2 id="files"><span class="num">1.6</span>Files, segments and extents</h2>
-<p class="slides">Lecture L03, slides 2 to 10</p>
+<p class="slides">Lecture L03, slides 2 to 11 · L04, slides 2 and 3</p>
 <p class="oneline">The DBMS keeps the database in ordinary files and manages what is inside them itself.</p>
 <p>The DBMS stores a database as one or more files on disk. The operating system (OS) sees only bytes and knows nothing about rows or tables. In the 1980s some DBMSs ran their own file systems on raw disks, and a few still can, but most modern systems use the OS's files.</p>
-<p>The <em class="t">storage manager</em> is the part of the DBMS that maintains these files. It treats each file as a collection of <em class="t">pages</em> (fixed-size blocks, see <a href="#pages">1.7</a>). It tracks which pages are read and written and where free space is. Some storage managers schedule their own I/O so that pages used together are close on disk (spatial locality) and pages used again soon are still in memory (temporal locality).</p>
+<p>The <em class="t">storage manager</em> is the part of the DBMS that maintains these files. It treats each file as a collection of <em class="t">pages</em> (fixed-size blocks, see <a href="#pages">1.7</a>). It tracks which pages are read and written and where free space is. Some storage managers schedule their own I/O so that pages used together are close on disk (spatial locality) and pages used again soon are still in memory (temporal locality). Replicating data and keeping it consistent are outside the storage manager's core job (L04 slide 3).</p>
 <h3>Blocks, extents and segments</h3>
 <ul>
 <li>A <em class="t">disk block</em> is the smallest unit the database reads or writes.</li>
@@ -278,7 +316,7 @@
 <li>A <em class="t">segment</em> is one or more extents holding one logical structure, such as one relation, one index or the free space list. When a segment fills up, the DBMS gives it a new extent.</li>
 </ul>
 <p>A segment works like a private address space inside the DBMS. It can allocate and release pages, iterate over all of its pages and be dropped as a whole. Its pages need not be in order on disk. If relation R2's pages sit between two runs of R1's pages and R2 is dropped, R1 can reuse that space. R1's rows are then no longer stored in insertion order, which is one reason SQL needs ORDER BY to guarantee an order.</p>
-<p>Every DBMS keeps at least two private segments. One is a <em class="t">segment inventory</em> (which blocks and extents belong to which segment). The other is a <em class="t">free space inventory</em> (which extents are free). Public segments hold the schema, the relations and temporary results.</p>
+<p>Every DBMS keeps at least two private segments. One is a <em class="t">segment inventory</em> (which blocks and extents belong to which segment, with the page tables). The other is a <em class="t">free space inventory</em> (which extents are free). Public segments, which users can see, hold the schema, the relations and temporary results. Segments also differ in three other ways (L03 slide 9). A segment can be permanent or temporary, it can be managed automatically or manually, and it can be covered by recovery after a crash or not.</p>
 <h3>Three ways to map a file onto disk blocks</h3>
 <table class="tbl">
 <tr><th>Scheme</th><th>Idea</th><th>For</th><th>Against</th></tr>
@@ -288,7 +326,16 @@
 </table>
 <p>The slides conclude that extent mapping is usually best, because it grows like block mapping but keeps the catalog small and keeps blocks contiguous.</p>
 <h3>The system catalog</h3>
-<p>The DBMS records metadata in its <em class="t">catalog</em>. This covers the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Special start-up code reads the catalog tables, since the normal code to read tables needs the catalog first.</p>
+<p>The DBMS records metadata in its <em class="t">catalog</em>. This covers the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Inside the DBMS, the rows of these tables are wrapped in objects so that the rest of the code can use them conveniently. Special start-up (<em class="t">bootstrapping</em>) code reads the catalog tables, since the normal code to read tables needs the catalog first. This code must also make sure that the catalog is not corrupted and that the DBMS starts up correctly.</p>
+<h3>Example, storage in Oracle</h3>
+<p>L03 slide 11 shows how one real system arranges these pieces.</p>
+<ul>
+<li>A running <em class="t">database instance</em> works in memory. On disk it has data files, control files and an online redo log, which records changes for recovery.</li>
+<li>A <em class="t">tablespace</em> is a logical storage area made up of one or more data files. A data file belongs to only one tablespace.</li>
+<li>Tables and indexes are segments inside a tablespace, and one segment may span several data files.</li>
+<li>Data files can sit in an ordinary file system or be handled by <em class="t">Automatic Storage Management</em> (ASM), which is Oracle's own layer over the disks. ASM combines disks into disk groups. Each ASM file belongs to one disk group and consists of ASM extents, which are made of allocation units on the disks.</li>
+<li>Several database instances can share one ASM instance. They ask it only for metadata (where a file's extents are) and then read and write the disks directly.</li>
+</ul>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Block (smallest unit), extent (contiguous blocks), segment (extents of one structure).</li>
 <li>Extent mapping is the usual choice.</li>
@@ -316,8 +363,8 @@
 <div class="slidepair">
 <figure class="slide"><img src="{{ASSETS}}slides/L06/p03.webp" alt="Slide: heap file as two linked lists from a header page, one of full pages and one of pages with free space" loading="lazy">
 <figcaption>L06, slide 3. A heap file as linked lists. Finding free space means walking the free list.</figcaption></figure>
-<figure class="slide"><img src="{{ASSETS}}slides/L04/p13.webp" alt="Slide: slotted page with tuples growing from the top, slot array growing from the header at the bottom, free space between" loading="lazy">
-<figcaption>L04, slide 13. A slotted page, explained in the next section.</figcaption></figure>
+<figure class="slide"><img src="{{ASSETS}}slides/L04/p12.webp" alt="Slide: slotted page with tuples growing from the top, slot array growing from the header at the bottom, free space between" loading="lazy">
+<figcaption>L04, slide 12. A slotted page, explained in the next section.</figcaption></figure>
 </div>
 <h3>The page header</h3>
 <p>Every page starts (or ends) with a <em class="t">header</em> holding metadata. It records the page size, a checksum (to detect corruption), the DBMS version, transaction visibility information, compression details, schema information, and summary statistics about the data on the page.</p>
@@ -330,7 +377,7 @@
 
 <section>
 <h2 id="slotted"><span class="num">1.8</span>Slotted pages and tuple identifiers</h2>
-<p class="slides">Lecture L04, slides 11 to 22</p>
+<p class="slides">Lecture L04, slides 11 to 21</p>
 <p class="oneline">A small array at the end of the page records where each row starts, so rows can move inside the page without changing their address.</p>
 <p>Inside a page the course assumes row-oriented storage, meaning each row's values are stored together. (Log-structured and index-organised pages exist too and are only named in the slides.) The standard layout is the <em class="t">slotted page</em>.</p>
 <ul>
@@ -342,14 +389,44 @@
 <p>Rows can be fixed or variable in length, because each slot points to the exact start of its row.</p>
 <h3>Insert, delete and compaction</h3>
 <p>To insert, find a free slot (or add one at the end of the slot array) and place the row in the free space. To delete row 3, there are two choices on the slide. Either mark slot 3 empty and leave a gap where the row was, or move rows 4 and 5 up to close the gap and update their slots.</p>
-<figure class="slide"><img src="{{ASSETS}}slides/L04/p14.webp" alt="Slide: three slotted pages, before deletion, tuple 3 removed with tuples 4 and 5 shifted, and the slot pointer of tuple 3 removed" loading="lazy">
-<figcaption>L04, slide 14. Deleting tuple 3, by shifting tuples 4 and 5 (middle) or by only clearing its slot (right).</figcaption></figure>
+<figure class="slide"><img src="{{ASSETS}}slides/L04/p13.webp" alt="Slide: three slotted pages, tuple 3 removed with tuples 4 and 5 shifted on the left, before deletion in the middle, and only the slot pointer of tuple 3 removed on the right" loading="lazy">
+<figcaption>L04, slide 13. The page before the deletion is in the middle. Tuple 3 is deleted by shifting tuples 4 and 5 (left) or by only clearing its slot (right).</figcaption></figure>
+<div class="card watch"><span class="tag">Slide error in this figure</span>
+<p>In the left picture, slot 3 points to tuple 4 and slot 4 points to tuple 5, so both tuples have changed slots. That would change their addresses. Slide 17 draws the same deletion correctly. There, slot 3 is empty, while slots 4 and 5 still belong to tuples 4 and 5 and hold their new offsets.</p></div>
 <p>The design has costs. Deletions leave gaps (fragmentation), and closing them takes computing time and a page write. Any small change needs the whole page fetched and written. If \(k\) rows on different pages are updated, that is \(k\) page reads and \(k\) page writes.</p>
 <h3>Tuple identifiers</h3>
 <p>The address of a row is its <em class="t">tuple identifier</em> (TID), also called record id (RID) in DB2. It is a pair of the page number \(p\) and the slot number \(s\).</p>
 <div class="eq boxed">\[\text{TID} = (p, s).\]</div>
 <p>To fetch a row from its TID, read page \(p\) (one page access) and look up slot \(s\) to find the byte offset. When rows move inside the page during compaction, only the slot array changes, so the TID stays valid. This stability is the reason for the design. Indexes (page 2) store TIDs, and they would all need updating if row addresses changed whenever a page was tidied. PostgreSQL uses TIDs and DB2 uses RIDs.</p>
 <p>The slides name the alternatives. <em class="t">Direct addressing</em> stores the logical offset of the row in the segment, which breaks when rows move. <em class="t">Indirect addressing</em> uses either TIDs or a separate mapping table from row ids to locations.</p>
+<h3>Page layouts in real systems</h3>
+<p>L04 slides 18 to 21 show four commercial and open-source layouts. All of them use the slotted idea, though they differ in which end of the page holds the slots.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L04/p18.webp" alt="Slide: PostgreSQL page with header and item identifiers at the start and items at the end, and a DB2 page 473 whose slot 0 holds offset 3800 pointing to record 1" loading="lazy">
+<figcaption>L04, slide 18. PostgreSQL (top) and DB2 (bottom). Both put the slots after the header and fill rows from the end of the page.</figcaption></figure>
+<p><strong>PostgreSQL.</strong> A page has five parts, in this order.</p>
+<table class="tbl">
+<tr><th>Part</th><th>Contents</th></tr>
+<tr><td>PageHeaderData</td><td>24 bytes of general information, including the pointers to the free space</td></tr>
+<tr><td>ItemIdData</td><td>The slot array. Each entry is an (offset, length) pair of 4 bytes</td></tr>
+<tr><td>Free space</td><td>New slots are taken from its start and new rows from its end</td></tr>
+<tr><td>Items</td><td>The rows themselves</td></tr>
+<tr><td>Special space</td><td>Data for the index access method, empty in ordinary tables</td></tr>
+</table>
+<p>The 24 header bytes are the LSN of the last change to the page (8 bytes), then six fields of 2 bytes each, then the oldest transaction id whose deleted rows are still to be cleaned up (4 bytes). The six fields are the checksum, the flags, the offsets of the start of free space, the end of free space and the start of the special space, and the page size with the layout version. LSN means log sequence number, a position in the recovery log.</p>
+<p><strong>DB2.</strong> In the figure, RID (473, 0) means page 473, slot 0. Slot 0 holds the offset 3800, which is where record 1 starts. Slot 1 holds \(-1\), so its record has been deleted. The space of that record is <em class="t">embedded free space</em>, which can be used only after the page is reorganised, whereas the gap in the middle can be used straight away. Space freed by a delete that has not committed cannot be used in either case. Pages are 4, 8, 16 or 32 KB, a size chosen when the table space is created, and the table space needs a buffer pool with the same page size.</p>
+<p><strong>Oracle.</strong> A data block holds a header, a table directory (which tables have rows in the block), a row directory (the slots), free space and the row data. A row's address, called a ROWID, has four parts, which are the data object number, the file number, the block number and the row number. Each table and each index gets its own segment. The slide's example is a table with a primary key and one CLOB column (a large character value). It needs four segments, one each for the table, the index on the key, the CLOB and the index on the CLOB.</p>
+<p><strong>SQL Server.</strong> Rows follow the page header, and the row offsets sit at the end of the page in reverse order, as in the course's picture. An extent is 8 pages. A <em class="t">uniform extent</em> belongs to one object, whereas a <em class="t">mixed extent</em> is shared by several small tables and indexes. Each page has a type.</p>
+<table class="tbl">
+<tr><th>Page type</th><th>Contents</th></tr>
+<tr><td>Data</td><td>Rows, without their large-object values</td></tr>
+<tr><td>Index</td><td>Index entries</td></tr>
+<tr><td>Text/image</td><td>Large objects, and variable-length columns of rows that exceed 8 KB</td></tr>
+<tr><td>GAM and SGAM (global and shared global allocation maps)</td><td>Whether extents are allocated</td></tr>
+<tr><td>PFS (page free space)</td><td>Page allocation and the free space on each page</td></tr>
+<tr><td>IAM (index allocation map)</td><td>Which extents a table or index uses</td></tr>
+<tr><td>BCM (bulk changed map)</td><td>Extents changed by bulk operations since the last log backup</td></tr>
+<tr><td>DCM (differential changed map)</td><td>Extents changed since the last database backup</td></tr>
+</table>
 <h3>Why pages have a fixed size</h3>
 <ul>
 <li>A page maps onto a whole number of disk blocks (typically 512 B to 4 KB each).</li>
@@ -386,12 +463,22 @@
 
 <section>
 <h2 id="rows"><span class="num">1.9</span>Row formats and spanned records</h2>
-<p class="slides">Lecture L05, slides 2 to 8</p>
+<p class="slides">Lecture L05, slides 2 to 7</p>
 <p class="oneline">A row is a sequence of field values, and a block holds whole rows (unspanned) or pieces of rows (spanned).</p>
 <p>In L05 a <em class="t">file</em> is a sequence of <em class="t">records</em> (rows), and each record is a collection of field values. A <em class="t">file descriptor</em> (file header) stores the file name, the field types, time stamps and the disk addresses of the file's blocks. Records are either all the same length (<em class="t">fixed length</em>) or not (<em class="t">variable length</em>, when there are VARCHAR fields or optional fields).</p>
-<figure class="slide"><img src="{{ASSETS}}slides/L05/p04.webp" alt="Slide: a variable-length row with a field count and an array of offsets at the start, then the fields, and a fixed-size row with address of third field B plus L1 plus L2" loading="lazy">
-<figcaption>L05, slide 4. A row starts with an array of offsets, one per field. For fixed-size fields, field 3 starts at \(B + L_1 + L_2\).</figcaption></figure>
-<p>In the format on the slide, the row starts with the number of fields and an array of offsets, one per field. The \(i\)-th field starts at the \(i\)-th offset, so any field can be reached directly without reading the fields before it. A NULL field takes no space, because its offset simply equals the next one. The directory adds only a few bytes. If all fields have fixed lengths \(L_1, L_2, \dots\), field 3 of a row starting at address \(B\) is at \(B + L_1 + L_2\), with no directory at all. Rows that grow are awkward to handle. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
+<h3>Three ways to store a record</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L05/p03.webp" alt="Slide: a fixed-length record of 71 bytes, a record with separator characters after its variable-length fields, and a record of field name and value pairs" loading="lazy">
+<figcaption>L05, slide 3. Three record formats.</figcaption></figure>
+<ul>
+<li><strong>(a) Fixed length.</strong> Every field has a fixed size, so it always starts at the same byte. Name has 30 bytes (1 to 30), Ssn 9 (from 31), Salary 4 (from 40), Job_code 4 (from 44), Department 20 (from 48) and Hire_date 4 (from 68). The record takes \(30 + 9 + 4 + 4 + 20 + 4 = 71\) bytes, even if the name is short.</li>
+<li><strong>(b) Separators after variable-length fields.</strong> Name and Department take only the bytes they need, and a special character marks where each one ends. That character must never occur inside a value. The fixed-length fields need no separator.</li>
+<li><strong>(c) Field names stored with the values.</strong> The record is a list such as Name = Smith, John and Ssn = 123456789. One symbol separates a name from its value, another separates the fields, and a third ends the record. This suits records with many optional fields, since a missing field is left out altogether, but the names are repeated in every record.</li>
+</ul>
+<h3>Reaching the \(i\)-th field directly</h3>
+<figure class="slide"><img src="{{ASSETS}}slides/L05/p04.webp" alt="Slide: a row with a field count and a delimiter after each field, a row with an array of offsets before the fields, and a fixed-size row with address of third field B plus L1 plus L2" loading="lazy">
+<figcaption>L05, slide 4. Top, a field count with a delimiter ($) after each field. Below it, an array of offsets before the fields. For fixed-size fields, field 3 starts at \(B + L_1 + L_2\).</figcaption></figure>
+<p>The slide shows two formats for variable-length rows. In the first, the row starts with the number of fields, and a delimiter such as $ follows each field. To find field \(i\) you must scan past all of the fields before it. In the second, the row starts with an array of offsets, one per field and one more for the end of the row. The \(i\)-th field starts at the \(i\)-th offset, so any field can be reached directly without reading the fields before it. A NULL field takes no space, because its offset simply equals the next one. The directory adds only a few bytes. If all fields have fixed lengths \(L_1, L_2, \dots\), field 3 of a row starting at address \(B\) is at \(B + L_1 + L_2\), with no directory at all. Rows that grow are awkward to handle. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
+<p>Oracle's two answers are on L04 slide 20. With <em class="t">row migration</em>, an updated row that no longer fits moves as a whole to another block, and a pointer to it stays in the old place so that its ROWID remains valid. With <em class="t">row chaining</em>, a row too large for one block is split into pieces in several blocks, each pointing to the next. Either way, reading the row costs at least one extra block access.</p>
 <h3>Unspanned and spanned</h3>
 <figure class="slide"><img src="{{ASSETS}}slides/L05/p05.webp" alt="Slide: unspanned blocks with unused space at the end, spanned blocks where record 4 continues into the next block with a pointer P" loading="lazy">
 <figcaption>L05, slide 5. (a) Unspanned: a record never crosses a block boundary, so the end of each block may be wasted. (b) Spanned: record 4 starts in block \(i\) and continues in block \(i+1\), joined by a pointer P.</figcaption></figure>
@@ -533,7 +620,7 @@
 <li>\(n_r = \lceil 2\,000\,000/20 \rceil = 100\,000\).</li>
 <li>Heap: \(100\,000/2 = 50\,000\) accesses, \(50\,000 \times 0.01 = 500\) s, about 8.3 minutes.</li>
 <li>Sorted: \(2^{16} = 65536\), which is less than \(100\,000\), and \(2^{17} = 131072\), which is more. So 17 accesses, 0.17 s.</li>
-<li>Check: \(2^{17}/2 = 65536\) halves to 1 in 17 steps, matching the count.</li>
+<li>Check: \(2^{17} = 131072\) halves to 1 in 17 steps, and 16 steps would cover only 65536 blocks.</li>
 </ol></div></div>
 </div></details>
 </section>
@@ -568,10 +655,22 @@
 <li>\(r_1 = N\), since the first pass reads every page.</li>
 <li>\(r_i \le w_i\), since a pass writes out at least what it read (usually exactly that).</li>
 <li>\(w_i \ge r_{i+1}\), since a pass cannot read more than the previous one wrote. Partitions already small enough are not read again.</li>
-<li>\(X \ge N\), since the pages are still all there.</li>
+<li>\(X \ge N\), since all the rows are still there and some pages may be partly full.</li>
 </ul>
 <p><strong>Example.</strong> If every pass reads and writes all \(N\) pages and \(X = N\), the total is \(2N\) per partitioning pass plus \(2N\) for the conquer phase, so \(2N(k + 1)\).</p>
 </div>
+<p>When partitions are uneven, count the pages of each pass. The example on slide 14 has \(N = 5\) pages of two words each and \(M = 3\).</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>The I/Os for the figure from slide 14.</p>
+<ol class="steps">
+<li>Pass 1 reads all 5 pages, so \(r_1 = 5\).</li>
+<li>Partition 0 gets 7 words (4 pages) and partition 1 gets 3 words (2 pages), so \(w_1 = 4 + 2 = 6\). This is more than 5, because the last page of each partition is only half full.</li>
+<li>Partition 0 has 4 pages, which is more than \(M = 3\). Pass 2 reads only that partition, so \(r_2 = 4\).</li>
+<li>It splits into 0.a (3 words, 2 pages) and 0.b (4 words, 2 pages), so \(w_2 = 4\).</li>
+<li>The conquer phase works on 0.a, 0.b and partition 1, so \(X = 2 + 2 + 2 = 6\) and \(2X = 12\).</li>
+<li>Total \(= (5 + 6) + (4 + 4) + 12 = 31\) I/Os.</li>
+<li>Check the four facts: \(r_1 = N = 5\), \(r_1 \le w_1\) and \(r_2 \le w_2\), \(w_1 = 6 \ge r_2 = 4\), and \(X = 6 \ge 5\).</li>
+</ol></div>
 <p>How much can be hashed without recursion? One pass makes \(M - 1\) partitions, and each must fit in memory, so each can have up to \(M\) pages. The largest file that needs no recursive partitioning has</p>
 <div class="eq boxed">\[M(M - 1) \text{ pages}.\]</div>
 <div class="card exam"><span class="tag">Write this in the exam</span>
@@ -652,6 +751,7 @@
 <p>A <em class="t">collision</em> happens when a row hashes to a bucket that is already full. The row then goes to an <em class="t">overflow</em> area, and the overflow rows of a bucket are linked together in a chain. Each overflow block on the chain costs one more access when searching. To keep chains short, a hash file is usually kept only 70 to 80% full.</p>
 <figure class="slide"><img src="{{ASSETS}}slides/L06/p19.webp" alt="Slide: main buckets with records and a record pointer to overflow buckets linked in chains" loading="lazy">
 <figcaption>L06, slide 19. Buckets 1 and 2 are full, so extra records go into overflow buckets, reached through a pointer at the end of the main bucket.</figcaption></figure>
+<p>In the figure there are 10 buckets and every key is in the bucket given by its last digit, which is \(h(K) = K \bmod 10\). Bucket 2 is full with 22, 72 and 522, so 182 and 652 are in overflow, linked one after the other. The pointers lead to individual records, not whole blocks, because one overflow block can hold records of different buckets. Here 981 (bucket 1) and 182 (bucket 2) share a block. Finding 652 takes three block accesses, which are the main bucket, the block with 182 and the block with 652.</p>
 <p>The weakness of this scheme is that it is static. \(M\) is fixed when the file is created. If the file grows, chains get long. If it shrinks, space is wasted. Changing \(M\) means rehashing every row. Page 2 starts with three schemes that let the number of buckets grow, called extendible, dynamic and linear hashing (<a href="../indexing/#extendible">2.1</a> to <a href="../indexing/#linear">2.3</a>). A hash file also does not help range queries such as \(K \lt 100\), because nearby keys go to unrelated buckets.</p>
 <div class="checkrow">Try it</div>
 <details class="q"><summary><span class="qt">Practice</span><span>30 000 rows of 100 bytes are to be stored in a static hash file with one 1024-byte block per bucket, kept 75% full. How many buckets? Where does key 1234 go with \(h(K) = K \bmod M\)?</span><span class="chev">›</span></summary>
@@ -685,7 +785,7 @@
 <li>bfr is a whole number rounded down. \(n_r\) is a whole number rounded up.</li>
 <li>A search never costs more than \(n_r\) blocks (except with overflow chains), and a sorted search never more than the heap search.</li>
 <li>\(\lceil \log_2 n \rceil\) is the exponent of the smallest power of 2 that is at least \(n\). Useful values are \(2^{10} = 1024\), \(2^{20} \approx 10^6\), \(2^{30} \approx 10^9\).</li>
-<li>External hashing I/Os are a multiple of \(2N\).</li>
+<li>External hashing I/Os are a multiple of \(2N\) when the hash is perfect.</li>
 <li>A float's exponent field is the true exponent plus 127, so a number between 1 and 2 has field 127 = 01111111.</li>
 <li>State your assumptions (unspanned, perfect hash, average case) in one line before the numbers. If the question leaves something out, choose a value and say so.</li>
 </ul>

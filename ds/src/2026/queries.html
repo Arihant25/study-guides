@@ -24,7 +24,7 @@
 <tr><td>5.10 In the exam hall</td><td></td><td>0.5 h</td></tr>
 </table>
 <p>The times add up to 9 hours. If you are short of time, do 5.5 and 5.7 first. Almost every numerical question on this part of the course is a size estimate or a join order, and the assignment needs both.</p>
-<p class="small">Based on the Spring 2026 slides (L23 to L25) and the query processing assignment. Two slides have errors, and this page says where and shows why. The L25 join-order example lists V(U,d) = 100, but its numbers only work with 1000. Some estimates on the L24 slides came through with garbled symbols, and this page gives the standard versions from the textbook the course follows.</p>
+<p class="small">Based on the Spring 2026 slides (L23 to L25) and the query processing assignment. A few slides have errors, and this page says where and shows why. The L25 join-order example lists V(U,d) = 100, but its numbers only work with 1000.</p>
 </section>
 
 <div class="part">Part 1<span>L23 · Query processing and heuristic optimisation</span></div>
@@ -111,6 +111,17 @@
 <p>The last step marks subtrees that a single algorithm can run in one pass. A selection and projection on each input followed by a join is one such group, called an SPJ (select, project, join) operation. Slide 10 splits the final tree into two. Tree 1 computes the ESSNs of people on Aquarius as a temporary result, and Tree 2 joins that with the selected employees.</p>
 <figure class="slide"><img src="{{ASSETS}}slides/L23/p10.webp" alt="Slide: final execution, Tree 1 joins selected PROJECT with WORKS_ON into a temp result, Tree 2 joins the temp result with selected EMPLOYEE and projects LNAME" loading="lazy">
 <figcaption>L23, slide 10. Each shaded tree is one SPJ call. Slide 11 writes them as function calls with the input tables, the columns kept, the selection and the join columns as arguments.</figcaption></figure>
+<p>Slide 11 writes the same plan as two calls to one function. The slide calls the PROJECT column Pnumber, and it shortens LNAME to NAME.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p><code>TempResult ← SPJ(PROJECT, Pnumber, PNAME='Aquarius', WORKS_ON, {ESSN, PNO}, NULL, 1, Pnumber, PNO)</code></p>
+<p><code>Result ← SPJ(TempResult, NULL, NULL, EMPLOYEE, {SSN, NAME}, BDATE&gt;'DEC-31-1957', 1, ESSN, SSN)</code></p>
+<ol class="steps">
+<li>The first three arguments describe the left input. They are the table, the columns to keep and the selection.</li>
+<li>The next three describe the right input in the same way. NULL means there is nothing to do, so WORKS_ON has no selection, and TempResult has neither a projection nor a selection.</li>
+<li>The last two are the join columns, one from each input. The slide does not explain the 1 before them. It fits the number of join conditions, since each call joins on one pair of columns.</li>
+<li>The second call can start only after the first has finished, because TempResult is one of its inputs. The final \(\pi_{\text{LNAME}}\) is drawn at the top of Tree 2 but is not an argument of the call.</li>
+</ol>
+</div>
 
 <h3>The algorithm</h3>
 <p>Slide 15 lists the six steps that the example followed. They are rules of thumb (heuristics), so they usually help but are not guaranteed to give the cheapest plan. Section 5.7 compares plans by cost instead.</p>
@@ -173,6 +184,7 @@
 <tr><td>⋈ and × associate</td><td>\((R \join S) \join T \)<wbr>\({}\equiv R \join (S \join T)\)</td><td>The join conditions still refer to tables that are present on each side</td></tr>
 <tr><td>σ over ⋈ (one side)</td><td>\(\sigma_c(R \join S) \)<wbr>\({}\equiv \sigma_c(R) \join S\)</td><td>\(c\) uses only columns of \(R\)</td></tr>
 <tr><td>σ over ⋈ (both sides)</td><td>\(\sigma_{c_1 \wedge c_2}(R \join S) \)<wbr>\({}\equiv \sigma_{c_1}(R) \join \sigma_{c_2}(S)\)</td><td>\(c_1\) uses only \(R\), \(c_2\) only \(S\)</td></tr>
+<tr><td>σ over ⋈ (shared column)</td><td>\(\sigma_c(R \join S) \)<wbr>\({}\equiv \sigma_c(R) \join \sigma_c(S)\)</td><td>\(\join\) is the natural join and \(c\) uses only columns that \(R\) and \(S\) share</td></tr>
 <tr><td>π over ⋈</td><td>\(\pi_L(R \join_c S) \)<wbr>\({}\equiv \pi_{L_R}(R) \join_c \pi_{L_S}(S)\)</td><td>\(L_R\) and \(L_S\) are the parts of \(L\) from each table, plus the join columns of \(c\). If the join columns are not in \(L\), project once more on top.</td></tr>
 <tr><td>Set operations</td><td>\(R \cup S \equiv S \cup R\), \((R \cup S) \cup T \)<wbr>\({}\equiv R \cup (S \cup T)\), same for ∩</td><td>Always (not for −)</td></tr>
 <tr><td>σ over a set operation</td><td>\(\sigma_c(R \,\theta\, S) \)<wbr>\({}\equiv \sigma_c(R) \,\theta\, \sigma_c(S)\)</td><td>θ (theta) is ∪, ∩ or −</td></tr>
@@ -182,6 +194,7 @@
 <tr><td>Trivial</td><td>\(R \cup \varnothing = R\)</td><td>\(\varnothing\) is the empty relation</td></tr>
 </tbody>
 </table>
+<p class="small">L23 slide 13 lets θ be ∪, ∩, ⋈ or × in every rule, including \(\sigma_c(R \,\theta\, S) \equiv \sigma_c(R) \,\theta\, \sigma_c(S)\). For ⋈ that holds only when both tables have the columns of \(c\), as in the shared-column row above. For × it does not apply, because a condition on a column of \(R\) means nothing on \(S\). Push the condition to the side that has the column instead.</p>
 <div class="card goal"><span class="tag">Reading the rules</span>
 <p><strong>Why σ can skip S in \(\sigma_c(R - S) = \sigma_c(R) - S\).</strong> A row of \(R - S\) is a row of \(R\) that is not in \(S\). Removing rows of \(S\) that fail \(c\) changes nothing, because those rows could only remove rows that also fail \(c\), and those are filtered anyway. So filtering \(S\) is optional.</p>
 <p><strong>Why π does not pass through −.</strong> Take \(R = \{(1, a)\}\) and \(S = \{(1, b)\}\) with columns (x, y). Then \(R - S = \{(1,a)\}\) and \(\pi_x(R - S) = \{1\}\). But \(\pi_x(R) - \pi_x(S) = \{1\} - \{1\} = \varnothing\). Projecting first makes different rows look equal.</p>
@@ -300,6 +313,7 @@
 
 <h3>Projection</h3>
 <p>A projection on a bag keeps every row, so \(T(\pi_L(R)) = T(R)\). What changes is the width of each row, and therefore how many blocks are needed.</p>
+<p>L24 slide 7 writes projection as \(\delta(\pi_L(R))\), which is the projection on sets. There the duplicates are removed afterwards, so the row count comes from the δ estimate in the table of <a href="#other-ops">other operators</a> below. The worked example on the slide leaves δ out and keeps all 10,000 rows.</p>
 <div class="eq boxed">\[B = \left\lceil \frac{T}{\text{bfr}} \right\rceil\] \[\text{bfr} = \left\lfloor \frac{\text{usable bytes}}{\text{row length}} \right\rfloor\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p>bfr is the blocking factor, the number of whole rows that fit in one block (<a href="../storage/#file-costs">1.10</a>). The floor \(\lfloor\,\rfloor\) rounds down, because a row that does not fit wholly is not stored in that block. The ceiling \(\lceil\,\rceil\) rounds up, because a part-full last block still counts as a block (<a href="../basics/#logs">B.1</a>). The usable bytes are the block size minus the block header.</p>
@@ -399,7 +413,7 @@
 <p>With two tables, "all but the smallest" is just the larger one, which is the max rule. With three tables sharing column \(A\), the chance that three random rows agree is \(1/(v_2 v_3)\) when \(v_1 \le v_2 \le v_3\). The row with the fewest values picks a value, and each of the others must hit it.</p>
 <p>A useful property of this rule is that the answer does not depend on the order of the joins. That is the consistency the slides ask for, and the example below checks it.</p>
 
-<h3>Other operators</h3>
+<h3 id="other-ops">Other operators</h3>
 <p>Slide 16 gives rough estimates for the rest.</p>
 <table class="tbl">
 <thead><tr><th>Operator</th><th>Estimate</th><th>Why</th></tr></thead>
@@ -410,7 +424,7 @@
 <tr><td>Difference \(R - S\)</td><td>\(T(R) - \frac12 T(S)\)</td><td>Between \(T(R) - T(S)\) and \(T(R)\). Take the middle.</td></tr>
 <tr><td>Duplicate elimination \(\delta(R)\)</td><td>\(\min\big(\frac12 T(R),\, \prod_{i} V(R, a_i)\big)\)</td><td>There can be no more distinct rows than combinations of values, and the guess without that limit is half</td></tr>
 <tr><td>Grouping \(\gamma_{a_1,\dots,a_k}(R)\)</td><td>\(\min\big(\frac12 T(R),\, \prod_{i} V(R, a_i)\big)\)</td><td>One output row per group, and a group is one combination of the grouping columns</td></tr>
-<tr><td>Join with an inequality, \(R \join_{R.b \gt  S.b} S\)</td><td>\(T(R)\,T(S)/3\)</td><td>Product, then a selection with sf 1/3. The slide says this is "almost a Cartesian product".</td></tr>
+<tr><td>Join with an inequality, \(R \join_{R.b \gt  S.b} S\)</td><td>\(T(R)\,T(S)/3\)</td><td>Product, then a selection with sf 1/3. The slide says this is "almost a Cartesian product". Any other condition works the same way, with its own sf from the selection table.</td></tr>
 </tbody>
 </table>
 <p>The symbol \(\prod_i\) means "multiply over \(i\)", the product version of Σ. γ (gamma) is the grouping operator. The difference row assumes the half-overlap guess and does not apply when \(T(S) \gt  2T(R)\), where the estimate would go negative. Use 0 there.</p>
@@ -604,9 +618,10 @@
 <p>In \(R \join S\) the slides call \(R\) the left argument and \(S\) the right. For one-pass joins the roles differ.</p>
 <ul>
 <li>\(R\) is the <em class="t">build relation</em>. It is read first and stored in memory, or it is the outer loop.</li>
-<li>\(S\) is the <em class="t">probe relation</em>. For every row of \(R\) we look up (probe) the matching rows of \(S\). In a nested-loop join \(S\) is the inner relation, in an index join \(S\) has the index used for probing, and in a hash join \(S\) is hashed on the join column.</li>
+<li>\(S\) is the <em class="t">probe relation</em>. In a nested-loop join \(S\) is the inner relation, which is searched for every row of \(R\). In an index join \(S\) has the index, and every row of \(R\) is looked up in it. In a hash join each row of \(S\) is hashed on the join column to find the bucket of \(R\) rows it may match.</li>
 </ul>
 <p>So the order of the two arguments matters for cost even though the result is the same. The smaller relation is normally the build side.</p>
+<p class="small">L25 slide 8 says "for every row of R probe for matching rows of S" for all three algorithms. That describes the nested-loop and index joins. In a one-pass hash join the hash table holds the build relation \(R\), so the rows of \(S\) do the probing (<a href="../execution/#hash-join">3.7</a>).</p>
 
 <h3>Join trees</h3>
 <figure class="slide"><img src="{{ASSETS}}slides/L25/p09.webp" alt="Slide: left-deep tree ((R join S) join T) join U, bushy tree (R join S) join (T join U), right-deep tree U join (T join (S join R)), with the formula for the number of trees" loading="lazy">
@@ -698,9 +713,21 @@
 </table>
 <p>The best plan is \(((T \join U) \join S) \join R\) with cost 3000. The final result has \(10^{12}/(100 \times 200 \times 500 \times 1000) \)<wbr>\({}= 10^{12}/10^{10} \)<wbr>\({}= 100\) rows whichever plan is used. Notice that the worst plan, which starts with two products, is more than 600 times as costly as the best.</p>
 
+<h3>Searching only left-deep trees</h3>
+<p>Slide 10 also gives a shorter search. Write \(R_{1 \to k}\) for a set of \(k\) relations that have been joined. In a left-deep tree that set is always built as \(R_{1 \to (k-1)} \join R_k\), the best plan for \(k - 1\) of the relations followed by one new table. So each subset of size \(k\) has only \(k\) splits to try, one for each relation that could come last.</p>
+<p>In the L25 example this removes the three bushy groupings at step 4. The four that remain cost 12,000, 55,000, 11,000 and 3000. The best plan overall, \(((T \join U) \join S) \join R\), is left deep, so nothing is lost here. In general the best bushy tree can be cheaper than every left-deep one.</p>
+
+<h3>Making the cost more detailed</h3>
+<p>The cost so far is only the number of rows in the intermediate results. Slide 13 says that more can be added to it, while the table is filled in the same way.</p>
+<ul>
+<li>The cost of computing each operator.</li>
+<li>The cost of the join algorithm chosen for each join, for example \(3(B(R) + B(S))\) block accesses for a partitioned hash join (<a href="../execution/#hash-join">3.7</a>).</li>
+</ul>
+<p>Once algorithms are part of the cost, the order in which a plan outputs its rows matters too, because a sorted input makes a sort-merge join cheaper. Keeping one plan per subset is then not enough, which is why the Selinger style below keeps several.</p>
+
 <h3>Cutting the search shorter</h3>
 <ul>
-<li><strong>Branch and bound.</strong> Keep the cost \(C\) of the best complete plan found so far. Any partial plan that already costs more than \(C\) is dropped without being extended. A cheaper complete plan replaces the current one. The search can stop whenever further improvement is not worth the time.</li>
+<li><strong>Branch and bound.</strong> Keep the cost \(C\) of the best complete plan found so far. Any partial plan that already costs more than \(C\) is dropped without being extended. A cheaper complete plan replaces the current one. The search can stop whenever further improvement is not worth the time. Slide 6 calls \(C\) the cost of the current <em>partial</em> plan. Two partial plans can be compared this way only if they join the same set of tables.</li>
 <li><strong>Plain dynamic programming</strong> keeps only the cheapest plan for each subset.</li>
 <li><strong>Selinger style</strong> (named after Pat Selinger, who built the System R optimiser at IBM) also keeps more expensive plans whose output has an <em class="t">interesting order</em>. That means it is sorted on a column that a later operator can use, such as a later join column, a GROUP BY column or an ORDER BY column. A slightly dearer subplan whose output is sorted may make a later sort-merge join or grouping free, and so win overall.</li>
 </ul>
@@ -767,9 +794,15 @@
 <tr><td>SortMergeJoin(R, S, L)</td><td>Sorts both inputs on the join columns and merges them</td></tr>
 </tbody>
 </table>
-<p>The leaves of a physical plan are scans, and their output feeds projections, joins, sorts or grouping above.</p>
+<p>The leaves of a physical plan are scans, and their output feeds projections, joins, sorts or grouping above. In the join operators, \(R\) and \(S\) are the left and right inputs and \(L\) is the list of join columns.</p>
 <figure class="slide"><img src="{{ASSETS}}slides/L25/p17.webp" alt="Slide: two physical plans for (R join S) join U, one with two two-pass hash joins using 101 buffers, the other with a nested loop join then a sort merge join" loading="lazy">
 <figcaption>L25, slide 17. Two physical plans for the same logical plan. The double bar on an edge marks a result that is materialised. "101 buffers" is the memory each operator is given.</figcaption></figure>
+<p>Both plans on slide 17 compute \((R \join S) \join U\) and read every table with a full scan. They differ in the join algorithms.</p>
+<ul>
+<li><strong>Left plan.</strong> Two hash joins, each in two passes. A one-pass hash join with \(M = 101\) buffers needs a build side of at most about 99 blocks. With two passes the build side can have about \(100 \times 100 = 10{,}000\) blocks, because it is first split into 100 buckets and each bucket then has to fit in memory.</li>
+<li><strong>Right plan.</strong> A nested loop join for \(R \join S\), then a sort-merge join with \(U\). The sort-merge join needs both inputs sorted on its join columns, so unless they already are, it has to sort them first.</li>
+</ul>
+<p>In both plans the result of \(R \join S\) is materialised, so the first join finishes and frees its 101 buffers before the second one starts. If that result were pipelined, the two joins would have to share the memory. The slide gives no table sizes, so it does not say which plan is cheaper.</p>
 
 <h3>Pipelining and materialisation</h3>
 <ul>
@@ -780,7 +813,7 @@
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Physical plan = logical plan plus an algorithm and access path at every node, plus materialise or pipeline on every edge.</li>
 <li>Pipelining avoids writing intermediate results. Sorting and building a hash table stop a pipeline.</li>
-<li>The build relation is the one held in memory, the probe relation is looked up for each build row.</li>
+<li>In a hash join the build relation is held in memory as a hash table, and each row of the probe relation is looked up in it.</li>
 </ul></div>
 <div class="checkrow">Try it</div>
 <details class="q"><summary><span class="qt">Practice</span><span>In the plan \(\pi_L(\sigma_c(R) \join S)\), run with a hash join that builds on \(\sigma_c(R)\), which edges can be pipelined and which must be materialised (or at least fully read) before the next operator can produce output?</span><span class="chev">›</span></summary>

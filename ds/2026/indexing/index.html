@@ -438,14 +438,14 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>2.1 to 2.3 Extendible, dynamic and linear hashing</td><td>L07</td><td>2 h</td></tr>
 <tr><td>2.4 Kinds of index</td><td>L08</td><td>45 min</td></tr>
 <tr><td>2.5 Block accesses with each index (the class-notes example)</td><td>Class notes, pages 13 to 30</td><td>2 h</td></tr>
-<tr><td>2.6 External sorting</td><td>L09</td><td>45 min</td></tr>
-<tr><td>2.7 to 2.9 Multi-level indexes, B-trees and B+-trees</td><td>L10, class notes pages 31 to 40</td><td>2 h</td></tr>
+<tr><td>2.6 External sorting</td><td>L09, class notes pages 47 to 49</td><td>45 min</td></tr>
+<tr><td>2.7 to 2.9 Multi-level indexes, B-trees and B+-trees</td><td>L10, class notes pages 31 to 45</td><td>2 h</td></tr>
 <tr><td>2.10 Bitmap indexes</td><td>L16</td><td>30 min</td></tr>
 <tr><td>2.11 In the exam hall</td><td></td><td>15 min</td></tr>
 </table>
 <p>The times add up to about 9 hours. If you are short of time, do 2.5 and 2.9 first. They are the calculations the instructor worked on the board, so they are the most likely to come back in an exam.</p>
 <div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L07 (hashing), L08 (indexes), L09 (sorting), L10 (trees) and L16 (bitmaps), and the handwritten notes the instructor wrote in class up to 3 February 2026. There are no past exam papers for this course in the material, so the exam format is not known. Questions marked "L07 slide" or "Class notes" are worked examples from the course. Questions marked "Practice" were written for this guide in the same style, and their numbers were checked by hand.</p>
-<p><strong>Where the sources slip.</strong> The board notes make three small arithmetic slips (a blocking factor of 50 instead of 51, a B-tree order of 33 instead of 34, and 51 leaf entries instead of 50). The final answers do not change, and each slip is pointed out where it happens. The linear hashing pictures on L07 slide 11 also drift from the rule on the slide before it. Section 2.3 follows the rule.</p></div>
+<p><strong>Where the sources slip.</strong> The board notes make three small arithmetic slips (a blocking factor of 50 instead of 51, a B-tree order of 33 instead of 34, and 51 leaf entries instead of 50). The final answers do not change, and each slip is pointed out where it happens. The linear hashing pictures on L07 slide 11 also drift from the rule on the slide before it. Section 2.3 follows the rule. The general formula on page 29 of the class notes takes the logarithm of the wrong number, which 2.5 explains.</p></div>
 <p>You need <a href="../basics/#logs">logarithms and ceilings</a>, <a href="../basics/#units">bytes and blocks</a> and <a href="../basics/#binary">binary numbers and mod</a> from the basics page, and the <a href="../storage/#file-costs">blocking factor and file costs</a> from Page 1.</p>
 </section>
 
@@ -465,6 +465,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Each bucket has a <em class="t">local depth</em> <math><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></math>, the number of bits its own rows actually agree on. Always <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>≤</mo><mi>d</mi></mrow></math>. If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, then <math><msup><mn>2</mn><mrow><mi>d</mi><mo>−</mo><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></mrow></msup></math> directory entries share that bucket.</li>
 <li>A bucket holds a fixed number of rows, for example one disk block's worth.</li>
 </ul>
+<p>L07 slide 3 draws a directory with global depth 3 and only six buckets. Entries 010 and 011 share one bucket of local depth 2, which holds every key that starts with 01. Entries 100 and 101 share the bucket for keys that start with 10 in the same way. The other four entries (000, 001, 110 and 111) have a bucket each, with local depth 3. That makes <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math> entries for <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>6</mn></mrow></math> buckets.</p>
 <p>The name comes from the directory, which extends (doubles) as the file grows. The slides spell it "extendable" in one place and "extendible" in another. Both mean the same thing.</p>
 <figure class="slide"><img src="../../assets/slides/L07/p06.webp" alt="Slide: keys 8 to 15 in binary and four stages A to D of an extendible hash directory growing from 2 to 8 entries" loading="lazy">
 <figcaption>L07, slide 6. Keys 8, 9, 10, 15, 14, 13, 12, 11 inserted in that order, two rows per bucket. The small numbers 1 to 5 mark the steps. The directory doubles three times in all, and the slide leaves out the empty bucket shared by the entries that start with 0.</figcaption></figure>
@@ -476,6 +477,8 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><strong>Local depth equal to global depth</strong> (<math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>=</mo><mi>d</mi></mrow></math>). Only one entry points here, so there is no spare entry for a new bucket. First double the directory (<math><mi>d</mi></math> becomes <math><mrow><mi>d</mi><mo>+</mo><mn>1</mn></mrow></math>). Each old entry <math><mi>b</mi></math> becomes two entries, <math><mrow><mi>b</mi><mn>0</mn></mrow></math> and <math><mrow><mi>b</mi><mn>1</mn></mrow></math>, both pointing where <math><mi>b</mi></math> pointed. Now <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, so apply rule 1.</li>
 </ol>
 <p>After a split, try the insert again. If every row still lands on the same side, the bucket is still too full and the process repeats. That is what happens with the keys on the slide, because 8, 9 and 10 all start with the bits 10.</p>
+<div class="card watch"><span class="tag">Slide slip</span>
+<p>Slide 2 says that any bucket that overflows doubles the directory. That is true only when the bucket's local depth equals the global depth (rule 2). When the local depth is smaller, the bucket splits and the directory keeps its size, as happens when 13 is inserted below.</p></div>
 <div class="card goal"><span class="tag">Reading the rules</span>
 <p>A directory entry is cheap (one pointer), and a bucket is expensive (a disk block). Doubling the directory only copies pointers. No rows move during a doubling. Rows move only when one bucket splits, and only the rows of that bucket.</p>
 <p>A lookup costs one directory read (often already in memory, because the directory is small) and one bucket read. There are no overflow chains to walk as long as no more than a bucket's worth of rows share the same bits.</p>
@@ -574,6 +577,18 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>1, 1, 1</td><td>15, 14</td></tr>
 </table>
 <p>The cost is that a lookup now walks down the tree, one node per bit, instead of reading one array entry. The tree is small, so it is usually kept in memory.</p>
+<h3>The slide example, step by step</h3>
+<p>The slides use two kinds of node. An <em class="t">internal directory node</em> has two pointers, one for each bit. A <em class="t">leaf directory node</em> has one pointer, to a bucket. The keys are again 8, 9, 10, 15, 14, 13, 12, 11, with two rows per bucket.</p>
+<figure class="slide"><img src="../../assets/slides/L07/p07.webp" alt="Slide: four stages of a dynamic hashing tree for keys 8 to 15, with ovals for internal nodes and small squares for leaf nodes" loading="lazy">
+<figcaption>L07, slide 7. Ovals are internal nodes and squares are leaf nodes. The top-right picture puts 10 on the path 1, 1, 0, but 10 is 1010, so it belongs on the path 1, 0, 1. The last picture has it in the right place.</figcaption></figure>
+<ol class="steps">
+<li><strong>Insert 8 and 9.</strong> Both start with 1, so they share the bucket on path 1.</li>
+<li><strong>Insert 10.</strong> The bucket is full, so its leaf becomes an internal node that tests the second bit. All three keys have second bit 0, so they all go to path 1, 0 and the bucket is still too full.</li>
+<li>Test the third bit too. 8 and 9 go to path 1, 0, 0, and 10 goes to path 1, 0, 1.</li>
+<li><strong>Insert 15 and 14.</strong> Both go to the bucket on path 1, 1, which is now full. (The slide already splits this path by the third bit. By the rule, the split waits until 13 arrives.)</li>
+<li><strong>Insert 13.</strong> Path 1, 1 is full, so its leaf becomes an internal node. 13 goes to path 1, 1, 0, while 15 and 14 go to path 1, 1, 1.</li>
+<li><strong>Insert 12 and 11.</strong> 12 joins 13 on path 1, 1, 0, and 11 joins 10 on path 1, 0, 1. The result is the table above.</li>
+</ol>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Dynamic hashing replaces the directory array with a trie. Left means bit 0, right means bit 1, and leaves point to buckets.</li>
 <li>A full bucket splits by the next bit, and only that leaf of the tree grows.</li>
@@ -607,6 +622,8 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </div>
 <figure class="slide"><img src="../../assets/slides/L07/p11.webp" alt="Slide: linear hashing example with M equal 2 and keys 1, 2, 5, 7, 10, 13, 22, 27, 29, 51 shown in stages A to F" loading="lazy">
 <figcaption>L07, slide 11. The keys in red cause overflows. Pictures A to D follow the rule. In E and F the slide places 29 and 51 a little differently from the rule on slide 9, so use the trace below.</figcaption></figure>
+<div class="card watch"><span class="tag">Slide slip</span>
+<p>Picture E puts 29 in bucket 1, next to key 1, and picture F says that 51 splits bucket 1. By the rule, it is 29 that overflows bucket 1 and splits it. The split pointer has then moved on to 2, so the overflow caused by 51 splits bucket 2. On slide 9, "collision" means a key arriving at a full bucket, as on L06. Two keys in the same bucket do not cause a split while the bucket has room.</p></div>
 
 <h3>The slide example, traced with the rule</h3>
 <p><math><mrow><mi>M</mi><mo>=</mo><mn>2</mn></mrow></math>, <math><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow></math>, each bucket holds 2 rows, and the keys arrive as 1, 2, 5, 7, 10, 13, 22, 27, 29, 51. Start with <math><mrow><msub><mi>h</mi><mn>0</mn></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>K</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>K</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>2</mn></mrow></math>. The table lists each insert, what happened, and the file afterwards. A row written as [1, 5]+[7] means the bucket holds 1 and 5 and its overflow chain holds 7.</p>
@@ -709,6 +726,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td><em class="t">Secondary index on a non-key</em></td><td>not sorted on it</td><td>a non-key <math><mi>S</mi></math></td><td>distinct value of <math><mi>S</mi></math></td><td>block pointer to an indirection block of row pointers</td><td>dense</td></tr>
 </table>
 <p>A <em class="t">dense</em> index has an entry for every value that appears in the file, so it can say whether a value exists without touching the data. A <em class="t">sparse</em> index has an entry for only some values (one per block), which works only because the data file is sorted. The slides use "non-dense" for sparse.</p>
+<p>The clustering index falls between these two definitions. Slide 5 calls it sparse, with one entry per data block. The picture on slide 7 has one entry per distinct value, and that is the count the board used (200 entries for 200 values). It is called sparse because it has far fewer entries than the file has rows. If a question asks for the number of entries, use the number of distinct values.</p>
 
 <h3>Primary index</h3>
 <p>The data file is sorted on the key. The index has one entry per data block, holding the key of one row in that block and a pointer to the block. These entries are called <em class="t">anchor</em> entries.</p>
@@ -717,7 +735,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>The search rule depends on which key the entry holds. In version A (first key), key <math><mi>x</mi></math> is in the block whose entry is the largest value <math><mrow><mo>≤</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, the entries are 1, 8, 12, so 9 is in the block of entry 8. In version B (last key), <math><mi>x</mi></math> is in the block whose entry is the smallest value <math><mrow><mo>≥</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, entries 5, 10, 18 give the block of entry 10. Either way, binary search the index, follow one pointer and read one data block.</p>
 
 <h3>Clustering index</h3>
-<p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In one, rows run on continuously and two values can share a block. In the other, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
+<p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In layout A, rows run on continuously, so two values can share a block and their two index entries then point to the same block. In layout B, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
 
 <h3>Secondary index on a key</h3>
 <p>The data file is not sorted on this key (it may be sorted on something else, or a heap). So rows with neighbouring keys are scattered. The index needs an entry for every row, each with a row pointer straight to that row. Binary search the index, then read the one data block the pointer names.</p>
@@ -781,6 +799,13 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>If the file is sorted on <math><mi>A</mi></math>, binary search finds the first block with <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> in 12 reads, then the 200 matching rows fill <math><mrow><mn>200</mn><mi>/</mi><mn>10</mn><mo>=</mo><mn>20</mn></mrow></math> consecutive blocks. The board wrote this as <math><mrow><mn>12</mn><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>|</mi><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi><mi>/</mi><mtext>bfr</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>12</mn><mo>+</mo><mn>20</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>32</mn></mrow></math>.</li>
 </ul>
 <p>Here <math><mrow><mi>|</mi><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>|</mi></mrow></math> means the number of rows the selection returns. The bars mean "size of".</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>The board first showed this on a tiny file (class notes, page 18). The file is sorted on <math><mi>A</mi></math> and has 8 blocks with <math><mrow><mtext>bfr</mtext><mo>=</mo><mn>2</mn></mrow></math>. The query is <math><mrow><msub><mi>σ</mi><mrow><mi>A</mi><mo>=</mo><mn>2</mn></mrow></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>, and 7 rows have <math><mrow><mi>A</mi><mo>=</mo><mn>2</mn></mrow></math>.</p>
+<ol class="steps">
+<li>Binary search over 8 blocks costs <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>8</mn><mo>=</mo><mn>3</mn></mrow></math>.</li>
+<li>The 7 matching rows fill <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>7</mn><mi>/</mi><mn>2</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>4</mn></mrow></math> blocks.</li>
+<li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>7</mn></mrow></math> block accesses.</li>
+</ol></div>
 
 <h3>Step 2, the same pattern for each index</h3>
 <p>An index is just another file, so the same two formulas give its size. Only three things change. The row length is the length of one index entry. The number of rows is the number of index entries. And the cost adds whatever has to be read after the index.</p>
@@ -857,6 +882,10 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>The 200 rows are scattered, so read up to 200 data blocks.</li>
 <li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>200</mn><mo>=</mo><mn>206</mn></mrow></math> block accesses.</li>
 </ol>
+<p>The steps combine into one formula. Here <math><mi>s</mi></math> is the number of rows with <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math>.</p>
+<div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>n</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>s</mi><mrow><mo fence="true" form="prefix" stretchy="false">⌊</mo><mi>B</mi><mi>/</mi><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">⌋</mo></mrow></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>+</mo><mi>s</mi></mrow></math></div>
+<div class="card watch"><span class="tag">Slip in the class notes</span>
+<p>Page 29 of the class notes writes this formula with <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> of the number of distinct values of <math><mi>A</mi></math>. The binary search runs over blocks, so it should be <math><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> of the number of index blocks <math><msub><mi>n</mi><mi>I</mi></msub></math>. With the board's numbers, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>200</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>8</mn></mrow></math> would give <math><mrow><mn>8</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>200</mn><mo>=</mo><mn>211</mn></mrow></math>, whereas page 28 correctly uses <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math> and gets 206.</p></div>
 
 <h3>A hash index</h3>
 <p>The board also sketched a hash index, <math><mrow><mi>h</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>A</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>7</mn></mrow></math>, with values 14, 28, 35, 42 and 70. All five are multiples of 7, so all land in bucket 0 and the other six buckets stay empty. A hash lookup costs one bucket read (plus its overflow blocks) when the values spread out. With a badly chosen hash function, every value lands in one bucket and the lookup becomes a scan of a long chain.</p>
@@ -918,16 +947,52 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="sorting"><span class="num">2.6</span>External sorting</h2>
-<p class="slides">Lecture L09, slides 2 to 5</p>
+<p class="slides">Lecture L09, slides 2 to 5 · Class notes, pages 47 to 49</p>
 <p class="oneline">Sort memory-sized pieces, write them out, then merge the pieces.</p>
 <p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost to count is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let <math><mi>b</mi></math> be the number of blocks of the relation and <math><mi>M</mi></math> the number of block-sized buffers in memory.</p>
 <p>L09 lists three cases. If the relation fits in memory (<math><mrow><mi>b</mi><mo>≤</mo><mi>M</mi></mrow></math>), read it, sort it and write it. If there is an index on the sort attribute, read the rows in index order and they come out sorted (sort-scan). Otherwise use the two-pass algorithm.</p>
+<h3>Sorting by scanning an index</h3>
+<p>Reading rows in index order always gives sorted output, but the cost depends on the kind of index. With a primary or clustering index the file is already in that order, so the scan reads each data block once. With a secondary index, neighbouring entries point to different blocks, so the same block may be read many times.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>The board drew a file of 14 rows in 5 blocks, with a secondary index on Dno (class notes, page 47). The numbers below are the Dno values in each block.</p>
+<table class="tbl">
+<tr><th>Block</th><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td></tr>
+<tr><th>Dno values</th><td>3, 1, 1</td><td>4, 1, 3</td><td>2, 4, 4</td><td>3, 1</td><td>4, 2, 4</td></tr>
+</table>
+<ol class="steps">
+<li>Dno 1 needs blocks A, B and D. Dno 2 needs C and E. Dno 3 needs A, B and D again. Dno 4 needs B, C and E.</li>
+<li>If memory keeps the blocks of only one Dno value at a time, that is <math><mrow><mn>3</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>3</mn><mo>=</mo><mn>11</mn></mrow></math> reads for a 5-block file.</li>
+<li>If memory holds only one data block, the worst case is one read per row, which is 14.</li>
+<li>If all 5 blocks fit in memory, 5 reads are enough.</li>
+</ol>
+<p>On the large file of 2.5, a secondary index could cost up to 40,000 reads. Two-pass sorting costs <math><mrow><mn>4</mn><mo>×</mo><mn>4000</mn><mo>=</mo><mn>16000</mn></mrow></math> block accesses (the count is explained below), so sorting is the better choice there.</p></div>
 
 <h3>Two-pass sorting</h3>
 <ol>
 <li><strong>Phase 1, make runs.</strong> Fill all <math><mi>M</mi></math> buffers with rows, sort them in memory, and write them out as one sorted <em class="t">run</em> (the slides say "sorted sublist") of <math><mi>M</mi></math> blocks. Repeat until the relation is used up. This gives <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> runs.</li>
 <li><strong>Phase 2, merge.</strong> Give one buffer to each run and keep one buffer for the output. Repeatedly move the smallest of the front rows of the runs to the output buffer, and write it out when it fills. When a run's buffer is used up, read that run's next block.</li>
 </ol>
+<div class="card ex"><span class="tag">Example</span>
+<p>The board's merge (class notes, page 49) has 6 blocks of 2 rows each. Phase 1 has already made three sorted runs of 2 blocks.</p>
+<table class="tbl">
+<tr><th>Run</th><th>First block</th><th>Second block</th></tr>
+<tr><td>1</td><td>a = [1, 4]</td><td>b = [7, 11]</td></tr>
+<tr><td>2</td><td>c = [3, 9]</td><td>d = [10, 14]</td></tr>
+<tr><td>3</td><td>e = [5, 15]</td><td>f = [21, 64]</td></tr>
+</table>
+<ol class="steps">
+<li>Read the first block of each run (a, c and e) into three input buffers. A fourth buffer is for output.</li>
+<li>The front rows are 1, 3 and 5. Output 1, then 3. The output buffer is full, so write [1, 3].</li>
+<li>The fronts are 4, 9 and 5. Output 4. Block a is used up, so read b. Then output 5 and write [4, 5].</li>
+<li>The fronts are 7, 9 and 15. Output 7, then 9, and write [7, 9]. Block c is used up, so read d.</li>
+<li>The fronts are 11, 10 and 15. Output 10, then 11, and write [10, 11]. Run 1 is finished.</li>
+<li>The fronts are 14 and 15. Output both and write [14, 15]. Run 2 is finished. Block e is used up, so read f.</li>
+<li>Only run 3 is left. Write [21, 64].</li>
+<li>Check. The merge reads 6 blocks and writes 6 blocks, and the output is in increasing order.</li>
+</ol>
+<p>The three runs need <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math> buffers. The board made each run only 2 blocks long to keep the picture small. With all 4 buffers used in phase 1, the runs would be 4 blocks long and there would be only 2 of them.</p></div>
+<figure class="slide"><img src="../../assets/slides/CN/p49.webp" alt="Class notes: two-phase sort with runs a b, c d and e f on disk, their first blocks in memory, and the output blocks written back" loading="lazy">
+<figcaption>Class notes, page 49. Blocks a, c and e are in memory at the top, with crossed-out rows already sent to the output. Block b has just replaced a.</figcaption></figure>
 <p>Phase 2 needs one input buffer per run plus one output buffer, so there can be at most <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs. That limits what two passes can sort.</p>
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>b</mi><mi>M</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mspace width="1em"></mspace><mtext>roughly </mtext><mi>b</mi><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
 <div class="card goal"><span class="tag">Reading the formula</span>
@@ -936,6 +1001,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>To count the cost of two passes, note that phase 1 reads every block and writes every block (<math><mrow><mn>2</mn><mi>b</mi></mrow></math>). Phase 2 reads every block again (<math><mi>b</mi></math>) and writes the sorted result (<math><mi>b</mi></math>). That is <math><mrow><mn>4</mn><mi>b</mi></mrow></math> in all, or <math><mrow><mn>3</mn><mi>b</mi></mrow></math> if the sorted rows are passed straight to the next operation without being written. (The slides describe the algorithm. These cost counts are the standard textbook ones, added here.)</p>
 
 <h3>More than two passes</h3>
+<p>L09 slide 5 states the multi-pass algorithm recursively. Partition <math><mi>R</mi></math> into <math><mrow><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>M</mi></msub></mrow></math>, sort each piece (by the same method if it still does not fit in memory), and merge the sorted pieces. The slide merges <math><mi>M</mi></math> pieces at once. Slide 4 allows only <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>, because one buffer is needed for the output, so this page uses <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math>. Working from the bottom up gives the same algorithm as a series of passes.</p>
 <p>If there are more than <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs, merge them in groups of <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> to make longer runs, and repeat. Each pass reads and writes every block. With <math><mrow><mi>r</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math> initial runs, the number of merge passes is <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mi>r</mi><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>, so the total cost including the final write is</p>
 <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mn>2</mn><mi>b</mi><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><msub><mi>log</mi><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⁡</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mi>b</mi><mi>/</mi><mi>M</mi><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mrow></math></div>
 <div class="card ex"><span class="tag">Example</span>
@@ -980,6 +1046,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Keep going, <math><msub><mi>n</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>n</mi><mi>i</mi></msub><mi>/</mi><mtext>fo</mtext><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, until a level fits in one block. That block is the top.</li>
 </ul>
 <p>Here <math><mtext>fo</mtext></math> is the <em class="t">fan-out</em>, the number of entries in an index block, which is the index blocking factor <math><msub><mtext>bfr</mtext><mi>I</mi></msub></math>. A lookup reads one block per level and then the data block.</p>
+<p>Any of the four kinds of index can be the first level (L10 slide 3). Only the first level differs between them. Every higher level is sparse with block pointers, because the level below it is always a sorted file with unique values. If the first level is a clustering index or a secondary index on a non-key, replace the single data block in the cost below with the reads after the index from 2.5.</p>
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>t</mi><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>N</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo separator="true">,</mo><mspace width="2em"></mspace><mtext>cost</mtext><mo>=</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math></div>
 <div class="card goal"><span class="tag">Reading the formula</span>
 <p><math><mi>t</mi></math> is the number of levels and <math><msub><mi>N</mi><mi>I</mi></msub></math> is the number of first-level entries. <math><mrow><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></math> asks "how many times can I divide <math><msub><mi>N</mi><mi>I</mi></msub></math> by fo before reaching 1?" (see <a href="../basics/#logs">B.1</a>). Each level divides the number of candidates by fo, so that many levels are needed. The <math><mrow><mo form="prefix" stretchy="false">+</mo><mn>1</mn></mrow></math> is the final data block.</p>
@@ -992,6 +1059,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>Drawn this way, a multi-level index is a tree in which every node is one disk block. L10 defines a <em class="t">search tree of order <math><mi>p</mi></math></em>. Each node holds at most <math><mi>p</mi></math> pointers and one fewer keys,</p>
 <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>K</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mi>q</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mo separator="true">,</mo><mspace width="1em"></mspace><mi>q</mi><mo>≤</mo><mi>p</mi><mo separator="true">,</mo></mrow></math></div>
 <p>with <math><msub><mi>K</mi><mn>1</mn></msub></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mn>2</mn></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mo>…</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></math>. Pointer <math><msub><mi>P</mi><mi>i</mi></msub></math> leads to the subtree of values <math><mi>X</mi></math> with <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mi>X</mi><mo>&lt;</mo><msub><mi>K</mi><mi>i</mi></msub></mrow></math>. <math><msub><mi>P</mi><mn>1</mn></msub></math> covers everything below <math><msub><mi>K</mi><mn>1</mn></msub></math> and <math><msub><mi>P</mi><mi>q</mi></msub></math> everything above <math><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></math>. The order <math><mi>p</mi></math> counts pointers, not keys.</p>
+<p>Each key <math><msub><mi>K</mi><mi>i</mi></msub></math> also comes with a pointer to the row with that key, or to the data block that holds the row (slide 5). The notation above leaves it out. The B-tree in 2.8 writes it explicitly.</p>
 <p>For the tree to be fast, it must be <em class="t">balanced</em>, meaning every leaf is at the same depth. An unbalanced tree can degrade into a long chain, and then a lookup reads many blocks. Inserting and deleting should also not require rebuilding large parts of the tree. A plain multi-level index fails this second test, because it is a set of sorted files and an insert into a sorted file shifts everything after it. B-trees and B+-trees solve both problems.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Levels <math><mi>t</mi></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mtext>fo</mtext></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><msub><mi>N</mi><mi>I</mi></msub><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math>, lookup cost <math><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math>, with fo the entries per index block.</li>
@@ -1074,6 +1142,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </ol>
 </div>
 <p>A B-tree search can stop early. If the key is found in an internal node, its data pointer is right there. But most keys live in the bottom level (there are 10,648 nodes at level 4 against 507 above it), so plan for the worst case.</p>
+<p>The board also counted the keys in a slightly different way (class notes, page 34), with 22 keys and 23 pointers in each node. Two levels then hold <math><mrow><mn>22</mn><mo>×</mo><mn>23</mn><mo>+</mo><mn>22</mn><mo>=</mo><mn>528</mn></mrow></math> keys, and three levels hold <math><mrow><mn>528</mn><mo>×</mo><mn>23</mn><mo>+</mo><mn>22</mn><mo>=</mo><mn>12166</mn></mrow></math>. That is still below 40,000, so the tree needs 4 levels with either count.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>B-tree node, <math><mi>p</mi></math> tree pointers and <math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math> (key, data pointer) pairs in one block.</li>
 <li>Every non-root internal node is at least half full. In practice about two-thirds.</li>
@@ -1083,7 +1152,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="bplustree"><span class="num">2.9</span>B+-trees, their order and their height</h2>
-<p class="slides">Lecture L10, slides 10 to 13 · Class notes, pages 35 to 40</p>
+<p class="slides">Lecture L10, slides 10 to 13 · Class notes, pages 35 to 45</p>
 <p class="oneline">Keep data pointers only in the leaves, chain the leaves together, and the internal nodes get a bigger fan-out.</p>
 <p>A <em class="t">B+-tree</em> changes two things.</p>
 <ul>
@@ -1095,6 +1164,15 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>leaf: </mtext><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>E</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>E</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>E</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mtext>next</mtext></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math></div>
 <p>As in 2.8, <math><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>K</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>P</mi><msub><mi>r</mi><mi>i</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></mrow></math> is a key with its data pointer.</p>
 <p>In an internal node, <math><msub><mi>P</mi><mi>i</mi></msub></math> leads to values with <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mi>X</mi><mo>≤</mo><msub><mi>K</mi><mi>i</mi></msub></mrow></math>. A value equal to a separator key goes to the left. (Slide 11 states it this way.)</p>
+<p>The remaining rules from slides 11 and 12 set how full the nodes must be.</p>
+<ul>
+<li>An internal node has at most <math><mi>p</mi></math> tree pointers. Unless it is the root, it has at least <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mi>p</mi><mi>/</mi><mn>2</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math>. The root has at least 2, unless the tree is a single node.</li>
+<li>An internal node with <math><mi>q</mi></math> tree pointers has <math><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></math> keys.</li>
+<li>A leaf is at least half full, so it has at least <math><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>p</mi><mtext>leaf</mtext></msub><mi>/</mi><mn>2</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></math> values, unless it is also the root.</li>
+<li>All leaves are at the same level, and the keys inside every node are in increasing order.</li>
+</ul>
+<div class="card watch"><span class="tag">Slide slip</span>
+<p>Slides 11 and 12 are titled "B-Tree of order p", but they describe the B+-tree. Slide 12 is about leaves, although it says "each internal node" in rule 1, repeats the subtree rule for <math><msub><mi>P</mi><mi>i</mi></msub></math> (a leaf has no subtrees), and excludes leaves from the half-full rule that is meant for them.</p></div>
 <figure class="slide"><img src="../../assets/slides/L10/p13.webp" alt="Slide: B+-tree internal node with only tree pointers and keys, and a leaf node with key and data pointer pairs and a pointer to the next leaf" loading="lazy">
 <figcaption>L10, slide 13. Internal node above, leaf node below. Data pointers appear only in the leaf, which also points to the next leaf.</figcaption></figure>
 
@@ -1109,6 +1187,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </div>
 <figure class="slide"><img src="../../assets/slides/CN/p35.webp" alt="Class notes: B+ tree leaf node, q times 10 plus 10 plus 10 at most 1024, 20q at most 1014, q at most 50 plus 1, at most 51" loading="lazy">
 <figcaption>Class notes, page 35. The leaf calculation. <math><mrow><mn>20</mn><mi>q</mi><mo>≤</mo><mn>1014</mn></mrow></math> gives 50 pairs. The board wrote "<math><mrow><mi>q</mi><mo>≤</mo><mn>50</mn><mo>+</mo><mn>1</mn><mo>≤</mo><mn>51</mn></mrow></math>", counting the next-leaf pointer as a 51st pointer.</figcaption></figure>
+<p>Slide 12 counts the same way as the board. Its leaf has <math><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></math> pairs and <math><msub><mi>P</mi><mtext>next</mtext></msub></math>, so <math><mi>q</mi></math> pointers in all. A leaf order of 51 pointers and a leaf order of 50 pairs therefore describe the same node. Say which one you are counting.</p>
 
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Order and height of a B+-tree</h4>
@@ -1157,6 +1236,30 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Final tree. Root [40]. Under it, [20] with leaves [10, 20] and [30, 40], and [60] with leaves [50, 60] and [70]. All leaves are at depth 3.</li>
 <li>Check by searching 40. At the root, <math><mrow><mn>40</mn><mo>≤</mo><mn>40</mn></mrow></math>, go left. At [20], <math><mrow><mn>40</mn><mo>&gt;</mo><mn>20</mn></mrow></math>, go right. Leaf [30, 40] holds it.</li>
 </ol></div>
+<h3>Range queries on the linked leaves</h3>
+<p>The board listed three kinds of range (class notes, page 41). All of them use the chain of leaves.</p>
+<ul>
+<li><math><mrow><mi>K</mi><mo>≤</mo><mtext>val</mtext></mrow></math>. Go to the leftmost leaf and follow <math><msub><mi>P</mi><mtext>next</mtext></msub></math> until a key is larger than val.</li>
+<li><math><mrow><msub><mtext>val</mtext><mn>1</mn></msub><mo>&lt;</mo><mi>K</mi><mo>≤</mo><msub><mtext>val</mtext><mn>2</mn></msub></mrow></math>. Search the tree for <math><msub><mtext>val</mtext><mn>1</mn></msub></math>, then walk right until a key is larger than <math><msub><mtext>val</mtext><mn>2</mn></msub></math>.</li>
+<li><math><mrow><mi>K</mi><mo>≥</mo><mtext>val</mtext></mrow></math>. Search the tree for val, then walk right to the last leaf.</li>
+</ul>
+<p>The cost is one block per level to reach the first leaf, plus one for each further leaf, plus the data blocks. <strong>Example.</strong> In the board's tree (3 levels, 34 entries per leaf), suppose a range matches 340 keys. They fill about 10 leaves, so the index costs about <math><mrow><mn>3</mn><mo>+</mo><mn>9</mn><mo>=</mo><mn>12</mn></mrow></math> reads. If the file is sorted on <math><mi>K</mi></math> with 10 rows per block, the rows add about 34 data blocks. If it is not sorted on <math><mi>K</mi></math>, they can add up to 340.</p>
+
+<h3>What the leaf pointers point to</h3>
+<p>A B-tree or B+-tree can replace the sorted index file in any of the four kinds of index. Its data pointers follow the same rule as in 2.4 (class notes, pages 40 and 45).</p>
+<table class="tbl">
+<tr><th>File</th><th>Index on</th><th>Data pointer</th><th>Reads after the tree</th></tr>
+<tr><td>sorted on the attribute</td><td>key</td><td>block pointer</td><td>1 data block</td></tr>
+<tr><td>sorted on the attribute</td><td>non-key</td><td>block pointer to the first block with the value</td><td>the consecutive blocks with that value</td></tr>
+<tr><td>not sorted on it</td><td>key</td><td>row pointer</td><td>1 data block</td></tr>
+<tr><td>not sorted on it</td><td>non-key</td><td>block pointer to an indirection block</td><td>indirection blocks, then up to one block per row</td></tr>
+</table>
+<p>The type of pointer changes the node size formula, so decide which row of the table applies before you compute the order.</p>
+
+<h3>An index on two attributes</h3>
+<p>The board also showed an index on the pair (Dno, Pno), where Dno is a number and Pno is a letter (class notes, page 44). An index needs one sorted order, so the pairs are compared on the first attribute and ties are broken by the second. The board's pairs in that order are (1, A), (2, A), (2, B), (5, A). Both entries for Dno 2 are together, so this index answers Dno = 2, or Dno = 2 AND Pno = B, with one search. It does not help with Pno = A alone, since those entries are spread over the whole index. An index on (Pno, Dno) would keep them together.</p>
+<p>The same page names spatial and temporal data, such as the longitude, latitude and time of an object. A query there usually gives a range in every attribute at once, and a single sorted order keeps rows together in only the first one. Multidimensional indexes are made for such queries, but the 2026 slides do not cover them.</p>
+
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>In a B+-tree the data pointers are only in the leaves, the leaves are chained, and internal nodes only steer the search.</li>
 <li>Internal order from <math><mrow><mi>p</mi><mspace width="0.1667em"></mspace><msub><mi>l</mi><mtext>blkptr</mtext></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><msub><mi>l</mi><mi>K</mi></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>. Leaf order from <math><mrow><msub><mi>p</mi><mtext>leaf</mtext></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>l</mi><mi>K</mi></msub><mo>+</mo><msub><mi>l</mi><mtext>recptr</mtext></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><msub><mi>l</mi><mtext>blkptr</mtext></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>≤</mo><mi>B</mi></mrow></math>.</li>

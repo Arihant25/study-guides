@@ -44,7 +44,7 @@
 <p><em class="t">Horizontal partitioning</em> splits the rows. Each fragment has all the columns of \(R\) but only some rows. The split is given by \(n\) selection conditions \(P_1, \dots, P_n\), called <em class="t">partitioning predicates</em>.</p>
 <div class="eq boxed">\[R_i = \sigma_{P_i}(R),\]\[R = R_1 \cup R_2 \cup \dots \cup R_n.\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
-<p>\(\sigma_{P_i}(R)\) is the selection from <a href="../basics/#algebra">B.5</a>, the rows of \(R\) that satisfy \(P_i\). The union \(\cup\) puts all fragments back together. For the split to be complete, every row must satisfy at least one \(P_i\). For it to be disjoint, no row may satisfy two of them.</p>
+<p>\(\sigma_{P_i}(R)\) is the selection from <a href="../basics/#algebra">B.5</a>, the rows of \(R\) that satisfy \(P_i\). The union \(\cup\) puts all fragments back together. For the split to be complete, every row must satisfy at least one \(P_i\). For it to be disjoint, no row may satisfy two of them. The slide adds that the union uses bag semantics, which means it does not look for duplicates. It does not need to, because a row sits in only one fragment.</p>
 <p><strong>Example.</strong> Employee(Eno, Name, Salary, Location) with \(P_1\) = "Location = Hyderabad" and \(P_2\) = "Location = Mumbai". If some employee is in Delhi, the split is not complete. Adding \(P_3\) = "Location not in (Hyderabad, Mumbai)" fixes it. The slides warn to "beware of attribute domain and skew". This means that the predicates must cover the whole domain, and that if 90% of rows satisfy one predicate the fragments will be very unequal.</p>
 </div>
 
@@ -56,7 +56,11 @@
 <p>This split is complete and reconstructable but <strong>not disjoint</strong>, because the key is repeated in every fragment. That repetition is what makes the rebuild possible.</p>
 <p><strong>Example.</strong> Student(Roll, Name, Address, CGPA, Credits). Fragments \(R_1\) = (Roll, Name, Address) for the hostel office and \(R_2\) = (Roll, CGPA, Credits) for the academic office. A query for CGPA reads only \(R_2\), which is narrower, so more of its rows fit in a block.</p>
 </div>
-<p><em class="t">Hybrid partitioning</em> applies one split inside the other, for example a horizontal split by location and then a vertical split of each piece. The rebuild joins inside each horizontal piece and then takes the union.</p>
+<p><em class="t">Hybrid partitioning</em> applies one split inside the other, for example a horizontal split by location and then a vertical split of each piece. The rebuild undoes the splits in reverse order, so L11 slide 5 gives two versions.</p>
+<ul>
+<li>Horizontal split first, then vertical. Join the vertical pieces inside each horizontal piece, then take the union. \(R = \bigcup_j R_j\) with \(R_j = R_{1j} \join R_{2j} \join \dots \join R_{nj}\).</li>
+<li>Vertical split first, then horizontal. Take the union of the horizontal pieces of each vertical fragment, then join. \(R = R_1 \join R_2 \join \dots \join R_n\) with \(R_i = \bigcup_j R_{ij}\).</li>
+</ul>
 
 <h3>Derived horizontal partitioning</h3>
 <p>Sometimes the rows of \(R\) should be split by a property stored in another table \(S\). For example, Employee rows by the city of their department, where the city is in Department. \(S\) is split first by a predicate on its own attributes, and each \(R_i\) takes the rows of \(R\) that join with \(S_i\).</p>
@@ -68,6 +72,14 @@
 
 <h3>Using partitions in a query</h3>
 <p>The slides build a table Squad(JNum, Pos, Name) of 23 football players, range partitioned on the shirt number JNum into Squad10 holding \([1, 10)\), Squad20 holding \([10, 20)\) and Squad24 holding \([20, 24)\). The notation \([1, 10)\) means 1 up to but not including 10.</p>
+<p>In PostgreSQL the split is declared when the table is created (L11 slide 7). The upper bound after TO is not included in the partition.</p>
+<p><code>CREATE TABLE Squad (<br>&nbsp;&nbsp;JNum INT PRIMARY KEY,<br>&nbsp;&nbsp;Pos CHAR(2) NOT NULL,<br>&nbsp;&nbsp;Name VARCHAR(256)<br>) PARTITION BY RANGE (JNum);<br>CREATE TABLE Squad10 PARTITION OF Squad FOR VALUES FROM (1) TO (10);<br>CREATE TABLE Squad20 PARTITION OF Squad FOR VALUES FROM (10) TO (20);<br>CREATE TABLE Squad24 PARTITION OF Squad FOR VALUES FROM (20) TO (24);</code></p>
+<p>The slide lists three levels of support, which differ in who does the work.</p>
+<ol>
+<li><strong>Manual partitioning and manual rewriting.</strong> The user creates separate tables and writes each query against the right ones.</li>
+<li><strong>Specified partitioning and automatic rewriting.</strong> The user declares the partitions, and the system rewrites queries on Squad to use them. The PostgreSQL code above is this case.</li>
+<li><strong>Automatic partitioning and automatic rewriting.</strong> The system chooses the partitions as well.</li>
+</ol>
 <figure class="slide"><img src="{{ASSETS}}slides/L11/p08.webp" alt="Slide: query tree for JNum greater than 11 and less than 20 over the union of three partitions, rewritten so only S20 with JNum greater than 11 remains" loading="lazy">
 <figcaption>L11, slide 8 (from Boehm, TU Graz). The query on the union of the partitions is rewritten until only one partition is read.</figcaption></figure>
 <div class="card ex"><span class="tag">Example</span>
@@ -84,6 +96,16 @@
 
 <h3>Database cracking (an aside on the slides)</h3>
 <p><em class="t">Database cracking</em> lets the queries do the partitioning. When a query asks for \(A \lt  8\) on an unsorted column, the system answers it and also rearranges the column in place so that all values below 8 come first. The next query on \(A\) only has to look inside the right piece. For example, the column 13, 4, 9, 2, 15, 7 becomes 4, 2, 7 | 13, 9, 15 after the first query. The column gets more ordered with every query, which is what the slide means by "the more we crack, the more we learn".</p>
+<div class="card ex"><span class="tag">Example (L11, slide 9)</span>
+<p>Column \(A\) = 17, 3, 8, 6, 2, 12, 13, 4, 15.</p>
+<ol class="steps">
+<li>Query 1 asks for \(A \gt 5 \wedge A \lt 10\). The system copies the column and cracks the copy into three pieces, 3 4 2 (at most 5), 8 6 (between 5 and 10) and 12 15 17 13 (at least 10). The middle piece is the answer.</li>
+<li>Query 2 asks for \(A \gt 2 \wedge A \lt 15\). The bound 2 falls in the first piece, which is cracked into 2 and 4 3. The bound 15 falls in the last piece, which is cracked into 12 13 and 17 15. This is done in place, and the middle piece is not touched.</li>
+<li>The column is now 2 | 4 3 | 8 6 | 12 13 | 17 15, and the answer to query 2 is the three middle pieces, 4 3 8 6 12 13.</li>
+<li>Check: every piece holds only values between its two bounds, although the values inside a piece are still unsorted.</li>
+</ol>
+<p>To find the right piece quickly, the system keeps a small AVL tree or B-tree over the bounds of the pieces. So the queries build both the partitions and an index over them.</p>
+</div>
 
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Horizontal: \(R_i = \sigma_{P_i}(R)\), rebuild by union. Complete, disjoint and reconstructable when the predicates cover the domain without overlap.</li>
@@ -154,6 +176,7 @@
 <li>If each letter was a 1-byte character, the column shrinks from 17 × 8 = 136 bits to 17 × 2 = 34 bits plus the small dictionary.</li>
 </ol>
 <p>The saving is far larger for long strings. A column of city names that are 10 bytes each, with 200 distinct cities, needs \(\lceil\log_2 200\rceil = 8\) bits per value instead of 80.</p>
+<p>The codes can be listed in the dictionary or left implicit, in which case an entry's position is its code. The order of the entries is also a choice (L11 slide 12). In alphabetical order, the codes sort the same way as the values, so a condition such as <code>city &lt; 'D'</code> can be tested on the codes without decoding. In order of frequency, the most common values get the smallest codes.</p>
 </div>
 
 <h3>Frame of reference (FOR)</h3>
@@ -196,13 +219,25 @@
 </ol>
 <p>The decoder first fills in every slot as base plus offset, then follows the chain of exception slots and overwrites them. Neither pass needs an if-statement per value, which is what the slide means by "branchless two-pass decoding".</p>
 </div>
-<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. The survey on slide 17 found that no single method wins on all data, so systems pick a method for each column, often by cost estimates.</p>
+<p>Two variants appear on slide 16. <em class="t">PFOR-DELTA</em> applies PFOR to the deltas of a sorted column. <em class="t">PDICT</em> puts only the frequent values in the dictionary and stores rare ones as exceptions, which keeps the dictionary small. Each block of data can reuse the previous dictionary or start a new one. The survey on slide 17 found that no single method wins on all data, because compression rate and speed depend on the data and on the processor's SIMD instructions (one instruction that works on many values at once). So systems pick a method for each column, often by cost estimates.</p>
+
+<h3>Choosing a method for a column</h3>
+<p>Slide 18 gives a decision tree, inspired by the C-Store column database. You answer at most three questions about the column.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L11/p18.webp" alt="Slide: decision tree for choosing a compression method, starting from whether the column appears in the sort key and ending in RLE, differential, bit-vector, dictionary, frame of reference, or uncompressed or heavyweight" loading="lazy">
+<figcaption>L11, slide 18 (Boehm, adapted from Boncz's VLDB 2009 tutorial and the C-Store compression paper). How to choose a compression method for a column.</figcaption></figure>
+<ol>
+<li><strong>Is the column in the sort key?</strong> If it is, equal and close values sit next to each other. Use RLE if the average run length is above 2, otherwise use differential encoding (DELTA).</li>
+<li><strong>If it is not in the sort key, does it have fewer than about 50,000 distinct values?</strong> If so, use bit-vector compression when the column is often used in selection conditions, and dictionary encoding when it is not. Bit-vector compression stores one bitmap per distinct value, as in a bitmap index (<a href="../indexing/#bitmap">2.10</a>), so a condition such as \(A = v\) only reads one bitmap.</li>
+<li><strong>If it has more distinct values, is it numeric with good locality?</strong> Good locality means that nearby rows hold close values. If so, use FOR. If not, leave the column uncompressed or use a heavyweight compressor such as gzip.</li>
+</ol>
+<p>The limit of 2 for RLE makes sense because each run stores two numbers, the value and the length. A run of 2 equal values therefore saves nothing.</p>
 
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>RLE stores (value, length) per run. It needs equal values next to each other.</li>
 <li>DICT stores positions in a list of distinct values, using \(\lceil\log_2|D|\rceil\) bits per code.</li>
 <li>FOR stores differences from one reference. DELTA stores differences from the previous value and follows trends.</li>
 <li>PFOR stores outliers separately so they do not widen every code.</li>
+<li>Sort-key column: RLE for average runs above 2, otherwise DELTA. Other columns with few distinct values: bit-vectors if they are often filtered on, otherwise DICT. Many distinct values: FOR if they are numeric with good locality.</li>
 </ul></div>
 
 <div class="checkrow">Try it</div>
@@ -232,6 +267,18 @@
 <li>Check: the ratio is about 20 / 1.27 ≈ 16, close to the 160 bits ÷ 10 bits = 16 per value, as expected when the dictionary is small.</li>
 </ol></div></div>
 </div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>A Sales table with 10 million rows is sorted by (StoreID, Time). There are 200 stores. Use the slide's decision tree to choose a compression method for StoreID, for PaymentType (5 values, used in many WHERE clauses), for City (300 values, rarely filtered on) and for ReceiptText (free text, nearly all distinct).</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">Average run length = number of rows / number of runs, then the decision tree.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#compression">3.2</a>, "Choosing a method for a column" (L11, slide 18).</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>StoreID is in the sort key and comes first, so each store is one run. Average run length is 10,000,000 / 200 = 50,000, which is above 2. Use RLE.</li>
+<li>PaymentType is not in the sort key. It has 5 distinct values, below 50,000, and is often used in selections. Use bit-vector compression.</li>
+<li>City is not in the sort key. It has 300 distinct values and is rarely filtered on. Use dictionary encoding, with \(\lceil\log_2 300\rceil = 9\) bits per value.</li>
+<li>ReceiptText is not in the sort key, has far more than 50,000 distinct values and is not numeric. Leave it uncompressed or use a heavyweight compressor.</li>
+<li>Check: each answer follows one path of the tree from the first question down to a method.</li>
+</ol></div></div>
+</div></details>
 </section>
 
 <section>
@@ -247,12 +294,12 @@
 <tr><th>Layout</th><th>How a table with columns A, B, C is written</th><th>Good for</th><th>Weak at</th></tr>
 <tr><td>Row-based</td><td>A0 B0 C0, A1 B1 C1, …, one row after another</td><td>OLTP. A whole row is in one place.</td><td>Analytics. Reading one column still reads every column. Neighbouring values have different types, so they compress badly.</td></tr>
 <tr><td>Column-based</td><td>A0 A1 A2 …, then B0 B1 B2 …, then C0 …</td><td>OLAP. Only the needed columns are read, and one column compresses well (3.2).</td><td>Inserts and updates touch one place per column. Rebuilding a full row means fetching from every column.</td></tr>
-<tr><td>Hybrid</td><td>Cut the rows into groups, then store each group column by column</td><td>Both, more or less. Used by Parquet and ORC.</td><td>A column group is shorter, so compression is a little worse.</td></tr>
+<tr><td>Hybrid</td><td>Cut the rows into groups, then store each group column by column</td><td>Both, more or less. The values of one row stay within one group, so rebuilding a row is cheaper than in a pure column store. Used by Parquet and ORC.</td><td>A column group is shorter, so compression is a little worse.</td></tr>
 </table>
 <p>The hybrid layout is horizontal partitioning followed by vertical partitioning inside each piece, which is the hybrid split of 3.1. New data is appended as a new row group without rewriting the old ones.</p>
 
 <h3>The "problem of the day"</h3>
-<div class="card ex"><span class="tag">Example (L11, slide 22)</span>
+<div class="card ex"><span class="tag">Example (L11, slide 23)</span>
 <p>A table of 200 million rows, about 50 columns, average row 500 bytes. Query: <code>SELECT SUM(revenue) FROM sales</code>.</p>
 <ol class="steps">
 <li>Size: 200,000,000 × 500 bytes = 100,000,000,000 bytes = 100 GB. This matches the slide.</li>
@@ -269,9 +316,17 @@
 <ul>
 <li>A <em class="t">row group</em> is a horizontal slice of the table, by default about 128 MB.</li>
 <li>Inside a row group, each column's values are stored together as a <em class="t">column chunk</em>.</li>
-<li>Each chunk is split into <em class="t">pages</em> of about 1 MB. A page has a small header with statistics (minimum, maximum, count) and then the encoded values.</li>
+<li>Each chunk is split into <em class="t">pages</em> of about 1 MB. A page has a small header with statistics (minimum, maximum, count) and then the encoded values. The figure also shows two lists of small numbers before the values. <em class="t">Definition levels</em> record which values are null, and <em class="t">repetition levels</em> record where each list starts in a column that holds lists.</li>
 <li>The <em class="t">footer</em> at the end of the file stores the schema and the statistics of every column chunk in every row group. A reader opens the footer first.</li>
 </ul>
+<p>The footer holds metadata at three levels (L11 slides 43 to 45).</p>
+<table class="tbl">
+<tr><th>Level</th><th>What is stored</th></tr>
+<tr><td>File</td><td>Number of columns, rows and row groups, the format version, and the size of the metadata</td></tr>
+<tr><td>Row group</td><td>Number of columns and rows, and the total size in bytes</td></tr>
+<tr><td>Column chunk</td><td>Where the chunk is in the file, the column's name and type, the compression used, and the statistics (minimum, maximum, null count, distinct count, number of values)</td></tr>
+</table>
+<p>The slide's example chunk is a <code>first_name</code> column with min "jon" and max "jose", so minimum and maximum work for strings too, in alphabetical order. The same kind of statistics is repeated in every page header. Once a row group has been chosen, a reader can therefore skip single pages inside it.</p>
 
 <h3>Skipping row groups with min and max</h3>
 <figure class="slide"><img src="{{ASSETS}}slides/L11/p31.webp" alt="Slide: three row groups with chunk C statistics min 2 max 6 read, min 7 max 11 read, min 12 max 15 skip, for the filter C less than 10" loading="lazy">
@@ -305,6 +360,7 @@
 <li>Column d is never read. The reader touched 5 of the 12 column chunks.</li>
 </ol>
 </div>
+<div class="card watch"><span class="tag">A detail the slide leaves out</span><p>The note on slide 31 says that "we only need to read chunks A and B". That is enough for group 1, where the statistics already prove that every row passes. In group 2 some rows fail the filter, so chunk C must be read as well in order to find out which ones.</p></div>
 
 <h3>Parquet encodings</h3>
 <p><strong>Plain.</strong> Fixed-width values are written back to back. Variable-width values such as strings are <em class="t">length prefixed</em>. Each string is preceded by its length, as in 7 Bikaner 6 Jaipur 6 Jaipur 9 Jaisalmer.</p>
@@ -331,8 +387,25 @@
 <li>Check by decoding. 107, then 107 + (0 − 2) = 105, 103, 101, then 101 + (3 − 2) = 102, 103, 104, 105. Correct.</li>
 </ol>
 </div>
+<p>In the file, this encoding (DELTA_BINARY_PACKED, L11 slide 40) is written as one header for the page followed by blocks.</p>
+<ul>
+<li>The header holds the block size in values, the number of miniblocks in a block, the total number of values and the first value.</li>
+<li>Each block holds its own minimum delta, the list of bit widths of its miniblocks, and then the miniblocks with the packed relative deltas.</li>
+</ul>
+<p>Since every <em class="t">miniblock</em> has its own bit width, one unusually large delta makes the codes wider only in its own miniblock.</p>
 <p><strong>Delta length byte array.</strong> For strings, the lengths are delta encoded and the strings are concatenated with no separators. "Hello", "World", "Foobar", "ABCDEF" becomes the lengths 5, 5, 6, 6 (delta encoded) followed by HelloWorldFoobarABCDEF. The reader uses the lengths to cut the long string back into pieces.</p>
-<p>On top of the encodings, whole pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version. The last slides also raise questions about where to keep the files (how close to the data source, how well it scales, what it costs).</p>
+<p>On top of the encodings, whole data pages and dictionary pages can be compressed with a general compressor such as snappy, gzip or zstd. The slide's chart shows a full read from cloud storage dropping from about 14 seconds for 10 GB uncompressed to about 8.5 seconds for the 6 GB snappy version.</p>
+
+<h3>Parquet against CSV</h3>
+<p>Slide 47 compares the same data stored on Amazon S3 as CSV, which is a row format in plain text, and as Parquet.</p>
+<table class="tbl">
+<tr><th>Format</th><th>Size stored</th><th>Query time</th><th>Data scanned</th><th>Cost of the query</th></tr>
+<tr><td>CSV</td><td>1 TB</td><td>236 s</td><td>1.15 TB</td><td>$5.75</td></tr>
+<tr><td>Parquet</td><td>130 GB</td><td>6.78 s</td><td>2.51 GB</td><td>$0.01</td></tr>
+<tr><td>Saving</td><td>87% less</td><td>34 times faster</td><td>99% less</td><td>99.7% less</td></tr>
+</table>
+<p>The file is smaller because of the encodings and page compression. The data scanned falls much further than the size, from 130 GB stored to 2.51 GB read, because the reader takes only the columns it needs and skips row groups using the statistics. The cost follows the data scanned, since $5.75 for 1.15 TB is $5 per TB, and 2.51 GB at that price is about $0.01.</p>
+<p>The last slide asks where to keep such files. The factors it names are how close the store is to where the data is produced, how well it scales and what it costs.</p>
 
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>OLTP reads whole rows, so row stores suit it. OLAP reads a few columns of many rows, so column stores suit it.</li>
@@ -541,6 +614,7 @@
 <li>Check: 4 appears twice in R and once in S (2 × 1 = 2 pairs). 7 appears once in R and twice in S (1 × 2 = 2 pairs). Total 4.</li>
 </ol>
 </div>
+<div class="card watch"><span class="tag">Slide slip</span><p>The algorithm on L12 slide 10 says that when \(r.A = s.A\) you output the pair and move to the next row of \(R\). That loses results when \(S\) has duplicate values of \(A\). In the example above, it would pair R's 7 with the first 7 of S, move past the end of R and stop, which gives 3 rows instead of 4. The slide's version is correct only when \(A\) has no duplicates in \(S\), for example when \(A\) is the key of \(S\). In general, pair each row of \(R\) with the whole group of equal rows in \(S\), and go back to the start of that group if the next row of \(R\) has the same value.</p></div>
 
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Compare join methods for given B(R), T(R), B(S), T(S) and M</h4>
@@ -689,6 +763,7 @@
 </ol>
 </div>
 <p>Joins on conditions other than equality use the same loops and simply test the condition on each pair. Joins of many relations are done two at a time, storing each intermediate result, and the order can change the cost a great deal. Page 5 (<a href="../queries/#join-order">5.7</a>) chooses that order.</p>
+<div class="card watch"><span class="tag">Slide slip</span><p>L12 slide 15 says that all these algorithms work for joins other than equi-joins. Nested loops do work for any condition. A hash join does not, because hashing only brings equal values together, so rows with \(r.A \lt s.A\) can be in different buckets. An index join works for a range condition if the index is ordered (a B+-tree, not a hash index). A sort-merge join can be adapted for a range condition, but each row of \(R\) then matches a long stretch of \(S\), and \(S\) is no longer read only once.</p></div>
 </section>
 
 <div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
@@ -697,7 +772,7 @@
 <h2 id="distributed"><span class="num">3.9</span>Operators on distributed data</h2>
 <p class="slides">Lecture L13, slides 1 to 12</p>
 <p class="oneline">When a relation is spread over several sites, each site works on its own fragment and the results are combined, and the cost to watch is the data sent between sites.</p>
-<p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres). This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
+<p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres), possibly by different database systems. The global relations are virtual, which means that no site has to store them whole. This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
 <h3>How a relation is spread</h3>
 <p>Horizontal partitioning (3.1) is also called <em class="t">sharding</em>. \(R\) is cut into fragments \(R_1, \dots, R_k\), each with all the columns, and \(R = R_1 \cup \dots \cup R_k\). The slides name three ways of deciding where a row goes.</p>
 <ul>
@@ -720,6 +795,7 @@
 <li>Ship \(S\) to site 1 and join there.</li>
 <li>Ship both to a third site and join there.</li>
 </ol>
+<p>The chosen site then runs an ordinary local join with whichever method of 3.6 or 3.7 is cheapest there, provided it has enough space for both relations.</p>
 <p>The <em class="t">semijoin</em> strategy ships less. Only the join column travels first.</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Semijoin plan for \(R\) at site 1 and \(S\) at site 2, result needed at site 2</h4>
@@ -800,7 +876,7 @@
 <figure class="slide"><img src="{{ASSETS}}slides/L14/p05.webp" alt="Slide: a page table maps page1, page3 and page2 to frames of the buffer pool, with the disk file of page1 to page4 below" loading="lazy">
 <figcaption>L14, slide 5. The page table says which disk page is in which frame of the buffer pool.</figcaption></figure>
 <ul>
-<li>The <em class="t">buffer pool</em> is main memory organised as an array of fixed-size slots. Each slot is a <em class="t">frame</em>, and it holds an exact copy of one disk page.</li>
+<li>The <em class="t">buffer pool</em> is main memory organised as an array of fixed-size slots. Each slot is a <em class="t">frame</em>, and it holds an exact copy of one disk page. The pool is global, so all the queries in the system share it.</li>
 <li>The <em class="t">page table</em> maps a page id to the frame holding it. It exists only in memory and is rebuilt empty after a restart.</li>
 <li>The <em class="t">page directory</em> (from <a href="../storage/#pages">1.7</a>) maps a page id to its location in the database files. It must be kept on disk, or the database could not find its pages after a restart. Because the two are easy to confuse, the difference makes a good short exam question.</li>
 </ul>
@@ -813,7 +889,9 @@
 <tr><td>Latch</td><td>A read/write latch protecting the frame from two threads changing it at once</td></tr>
 <tr><td>LSN</td><td>Log sequence number of the last change, used by recovery (later in the course)</td></tr>
 <tr><td>State</td><td>Clean, dirty, newly created, and so on</td></tr>
+<tr><td>Data</td><td>A pointer to the frame that holds the page's contents</td></tr>
 </table>
+<p>Slide 8 shows how this is built. The page table is a hash table on the page number. Each bucket points to a chain of records, one per page in memory, with the fields of the table above. To find a page, the buffer manager hashes its number and walks down that one chain. Many threads do this at once, so the buffer manager's own structures are protected by one or more latches.</p>
 
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>What the buffer manager does when an operation asks for page \(p\)</h4>
@@ -843,9 +921,9 @@
 <h3>Ways to use the pool better</h3>
 <ul>
 <li><strong>Multiple buffer pools.</strong> One pool per database, per page type (data, index, log) or several instances with pages hashed among them. Fewer threads compete for the same latch, and each pool can use a policy suited to its pages.</li>
-<li><strong>Prefetching.</strong> For a sequential scan, read pages 1 and 2 while page 0 is being processed. For an index range scan, read ahead the leaf pages the range will need, which are not consecutive on disk. In the slide's example, <code>SELECT * FROM A WHERE val BETWEEN 100 AND 250</code> needs leaf pages 4 (100 to 199) and 5 (200 to 299).</li>
+<li><strong>Prefetching.</strong> For a sequential scan, read pages 1 and 2 while page 0 is being processed. For an index range scan, read ahead the leaf pages the range will need. These need not be next to each other on disk, so the system must follow the index to know which ones to fetch. In the slide's example, <code>SELECT * FROM A WHERE val BETWEEN 100 AND 250</code> needs leaf pages 4 (100 to 199) and 5 (200 to 299).</li>
 <li><strong>Scan sharing.</strong> If query Q2 starts scanning a table while Q1 is halfway through scanning it, Q2 joins Q1's scan and uses the pages Q1 brings in. When Q1 finishes, Q2 goes back and reads the pages it missed at the start. DB2 and SQL Server do this.</li>
-<li><strong>Buffer pool bypass.</strong> A one-time sequential scan does not need its pages kept, so they go to the query's private memory instead of the shared pool. Some systems call this a light scan.</li>
+<li><strong>Buffer pool bypass.</strong> A one-time sequential scan does not need its pages kept, so they go to the query's private memory instead of the shared pool. The same can be done for temporary data and intermediate results. Some systems call this a light scan.</li>
 <li><strong>Background writing.</strong> A background process walks the page table and writes dirty pages to disk early, so that replacement later finds clean victims. Recovery rules decide when this is allowed.</li>
 <li><strong>Other memory pools.</strong> Separate memory for sorting and joining, query caches, maintenance, log buffers and the catalog (dictionary) cache, each with its own replacement policy.</li>
 </ul>
@@ -853,7 +931,8 @@
 <figcaption>L14, slide 16. Q2 joins Q1's circular scan at page 2. Q1 ends at page 5, and Q2 carries on round to page 1.</figcaption></figure>
 
 <h3>Why the DBMS bypasses the operating system</h3>
-<p>Normal file reads go through the operating system's own <em class="t">page cache</em>. Most databases open their files with direct I/O (<code>O_DIRECT</code> on Linux) to skip it, for three reasons on the slide. A page cached by both the OS and the DBMS takes memory twice. The OS evicts by its own policy, which knows nothing about queries. The DBMS loses control over when a write reaches the disk, which recovery depends on. For the same reason the DBMS keeps its own queue of disk requests and orders them by things the OS cannot see, such as sequential against random I/O, critical against background work, table against index against log, and user service levels.</p>
+<p>Normal file reads go through the operating system's own <em class="t">page cache</em>. Most databases open their files with direct I/O (<code>O_DIRECT</code> on Linux) to skip it, for three reasons on the slide. A page cached by both the OS and the DBMS takes memory twice. The OS evicts by its own policy, which knows nothing about queries. The DBMS loses control over when a write reaches the disk, which recovery depends on. For the same reason the DBMS keeps its own queue of disk requests and orders them by things the OS cannot see, such as sequential against random I/O, critical against background work, the kind of data (table, index, log or temporary), which transaction is asking, and user service levels.</p>
+<p>The operating system and the disk also reorder and batch requests so that the disk moves as much data per second as possible. They cannot tell which requests are urgent, so a log write that a user is waiting for may be held behind a background scan. For this reason, many databases tell you to switch Linux to its deadline or FIFO disk scheduler (L14 slide 18). FIFO keeps the order in which the DBMS sent the requests, and deadline still sorts them but limits how long any request can wait.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Frame = one slot of the pool holding one page. Page table (memory) maps page to frame. Page directory (disk) maps page to file location.</li>
 <li>Per frame: dirty flag, pin count, latch, LSN. Never evict a pinned page. Write a dirty page before reusing its frame.</li>
