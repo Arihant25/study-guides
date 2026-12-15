@@ -68,6 +68,13 @@ for (const page of built) {
   let html = `<!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag (Google Analytics, property "Study Guides") -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCC2MGJR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <title>${page.slug ? page.title + ' · ' : ''}SMAI 2026 prep · Statistical Methods in AI</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">

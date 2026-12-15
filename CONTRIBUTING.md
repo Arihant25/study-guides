@@ -63,6 +63,7 @@ node build.mjs
 2. On the home page (`index.html`), copy one `<article class="course">` block into the right term section. Fill in the code, title, one or two sentences on what the guide covers, and links to its main parts. If the term doesn't exist yet, add a new `<section class="term">` above the older ones.
 3. Give the course a colour. Add a `--<name>` token for light and dark mode at the top of the `<style>` block and a `.<name> { --c: var(--<name>); }` rule. Check that the colour has at least 4.5:1 contrast against the page background in both modes.
 4. Add the guide's pages to `sitemap.xml` and add a row to the table in `README.md`.
+5. Put the site's Google tag (container `GTM-MCC2MGJR`) right after `<head>` on every full page, or in the head template if the guide is built. Copy it from any existing page. Each page should have it exactly once, so `git grep -c GTM-MCC2MGJR` prints `:1` for every page.
 
 ### What a guide should be like
 
