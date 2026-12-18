@@ -27,7 +27,7 @@
 <div class="part">Part 1<span>L11 · Physical design, compression and file formats</span></div>
 
 <section>
-<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions</h2>
+<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions<span class="est">40 min</span></h2>
 <p class="slides">Lecture L11, slides 1 to 9</p>
 <p class="oneline">A big table can be cut into smaller pieces by rows, by columns or both, as long as nothing is lost and the original can be rebuilt.</p>
 <p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Section 3.9 uses this for distributed execution.</p>
@@ -146,7 +146,7 @@
 </section>
 
 <section>
-<h2 id="compression"><span class="num">3.2</span>Lightweight compression</h2>
+<h2 id="compression"><span class="num">3.2</span>Lightweight compression<span class="est">40 min</span></h2>
 <p class="slides">Lecture L11, slides 10 to 18</p>
 <p class="oneline">Store a column in fewer bits by exploiting repeats, a small set of distinct values, or values that sit close together.</p>
 <p>Smaller data means fewer blocks to read, and reading blocks is the main cost (<a href="../basics/#units">B.2</a>). The methods here are called <em class="t">lightweight</em> because they are cheap enough to decode while a query runs, unlike general-purpose compressors such as gzip. Each works best on a column of one type, which is one reason column stores (3.3) compress so well.</p>
@@ -282,7 +282,7 @@
 </section>
 
 <section>
-<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet</h2>
+<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet<span class="est">40 min</span></h2>
 <p class="slides">Lecture L11, slides 19 to 48 (Singhal and Tauro, Databricks)</p>
 <p class="oneline">Store the values of each column together when queries read a few columns of many rows.</p>
 
@@ -449,7 +449,7 @@
 <div class="part">Part 2<span>L12 · Implementing relational operators</span></div>
 
 <section>
-<h2 id="select-impl"><span class="num">3.4</span>Running a selection</h2>
+<h2 id="select-impl"><span class="num">3.4</span>Running a selection<span class="est">45 min</span></h2>
 <p class="slides">Lecture L12, slides 2 to 4 · Class notes, pages 49 to 53</p>
 <p class="oneline">A selection can always be done by scanning every block, and an index or a sort order lets it read fewer blocks.</p>
 <p>The selection \(\sigma_c(R)\) returns the rows of \(R\) that satisfy the condition \(c\) (<a href="../basics/#algebra">B.5</a>). The slides use \(K\) for a key attribute (every row has a different value) and \(A\) for a non-key attribute (many rows may share a value). The default method is a full <em class="t">scan</em>, which reads every block and checks every row. Everything else is a way to read fewer blocks.</p>
@@ -528,7 +528,7 @@
 </section>
 
 <section>
-<h2 id="project-impl"><span class="num">3.5</span>Running a projection</h2>
+<h2 id="project-impl"><span class="num">3.5</span>Running a projection<span class="est">15 min</span></h2>
 <p class="slides">Lecture L12, slide 5</p>
 <p class="oneline">Keeping some columns is one scan, and removing duplicates needs a sort or a hash.</p>
 <p>\(\pi_{L}(R)\) keeps the attributes in the list \(L\). SQL's plain <code>SELECT a, b</code> keeps duplicates, and that is one scan of \(R\), cost \(n_r\) block accesses, writing out the chosen columns of each row.</p>
@@ -551,7 +551,7 @@
 </section>
 
 <section>
-<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost</h2>
+<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost<span class="est">1 h 25 min</span></h2>
 <p class="slides">Lecture L12, slides 6 to 10 and 15. The cost formulas are standard textbook formulas added for this guide.</p>
 <p class="oneline">A join pairs every row of R with the rows of S that have the same join value, and the methods differ in how many blocks they read to find those pairs.</p>
 <p>The equi-join \(R \join_{R.A = S.A} S\) outputs each row of \(R\) glued to each row of \(S\) with the same value of \(A\). If \(R\) has \(m\) rows and \(S\) has \(n\) rows, the result has at most \(m \times n\) rows (when every row has the same \(A\)). In the nested loops below, \(R\) is the <em class="t">outer</em> relation, read once in the outer loop, and \(S\) is the <em class="t">inner</em> relation, read again for each step of the outer loop.</p>
@@ -673,7 +673,7 @@
 </section>
 
 <section>
-<h2 id="hash-join"><span class="num">3.7</span>Hash joins</h2>
+<h2 id="hash-join"><span class="num">3.7</span>Hash joins<span class="est">40 min</span></h2>
 <p class="slides">Lecture L12, slides 11 to 13. The cost formulas are standard textbook formulas added for this guide.</p>
 <p class="oneline">Rows with the same join value hash to the same bucket, so only rows in matching buckets need to be compared.</p>
 <h3>One-pass hash join</h3>
@@ -731,7 +731,7 @@
 </section>
 
 <section>
-<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins</h2>
+<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins<span class="est">25 min</span></h2>
 <p class="slides">Lecture L12, slides 14 to 17</p>
 <p class="oneline">Aggregates can sometimes be read straight from an index or the catalog, and grouping is done by sorting or hashing.</p>
 <h3>Aggregates</h3>
@@ -769,7 +769,7 @@
 <div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
 
 <section>
-<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data</h2>
+<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data<span class="est">1 h</span></h2>
 <p class="slides">Lecture L13, slides 1 to 12</p>
 <p class="oneline">When a relation is spread over several sites, each site works on its own fragment and the results are combined, and the cost to watch is the data sent between sites.</p>
 <p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres), possibly by different database systems. The global relations are virtual, which means that no site has to store them whole. This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
@@ -867,7 +867,7 @@
 <div class="part">Part 4<span>L14 and L15 · Buffers and buffer replacement</span></div>
 
 <section>
-<h2 id="buffer"><span class="num">3.10</span>The buffer pool</h2>
+<h2 id="buffer"><span class="num">3.10</span>The buffer pool<span class="est">40 min</span></h2>
 <p class="slides">Lecture L14, slides 1 to 22</p>
 <p class="oneline">The database keeps copies of disk pages in a fixed area of memory and decides itself which pages are there and when changes go back to disk.</p>
 <p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so that queries rarely wait for the disk).</p>
@@ -956,7 +956,7 @@
 </section>
 
 <section>
-<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies</h2>
+<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies<span class="est">50 min</span></h2>
 <p class="slides">Lecture L15, slides 1 to 11</p>
 <p class="oneline">When the pool is full, a replacement policy picks which unpinned page to throw out, and a good choice is a page that will not be needed soon.</p>
 <p>Evicting a clean page costs nothing (the disk already has it). Evicting a dirty page costs a write. Either way, if the evicted page is needed again soon, it must be read again. The policies differ in how they guess which page will not be needed.</p>
@@ -1126,7 +1126,7 @@
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall<span class="est">1 h</span></h2>
 <p class="oneline">Match the question to a section, write the formula with its symbols defined, then the numbers.</p>
 <table class="tbl">
 <tr><th>If the question says</th><th>Go to</th><th>Write first</th></tr>

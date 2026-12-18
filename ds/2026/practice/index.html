@@ -147,6 +147,8 @@ h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter
 h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
 .part+section h2{margin-top:.9em}
 h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h2 .est{display:inline-block; vertical-align:.3em; margin-left:.7em; padding:.2em .7em; border:1px solid var(--border-2); border-radius:999px; color:var(--muted-fg); background:var(--muted-2); font-size:.42em; font-weight:600; letter-spacing:0; line-height:1.4; white-space:nowrap; font-variant-numeric:tabular-nums}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
 h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
 .oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
@@ -430,7 +432,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="mock-mid"><span class="num">P.1</span>Mock mid-sem</h2>
+<h2 id="mock-mid"><span class="num">P.1</span>Mock mid-sem<span class="est"><span class="sr">, time to budget </span>2 h 15 min</span></h2>
 <p class="oneline">90 minutes, 40 marks. Answer all questions. Use 1 KB = 1024 bytes and unspanned records unless a question says otherwise.</p>
 <p>Questions 1 to 3 share one relation. EMPLOYEE has <math><mrow><mi>N</mi><mo>=</mo><mn>30,000</mn></mrow></math> rows of fixed length <math><mrow><mi>l</mi><mo>=</mo><mn>120</mn></mrow></math> bytes, stored in blocks of <math><mrow><mi>B</mi><mo>=</mo><mn>2048</mn></mrow></math> bytes. The key Eno is 9 bytes. A block pointer is 6 bytes and a record pointer is 7 bytes. The attribute Dept is 9 bytes and takes 400 distinct values, spread evenly over the rows.</p>
 
@@ -565,7 +567,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="mock-end"><span class="num">P.2</span>Mock end-sem</h2>
+<h2 id="mock-end"><span class="num">P.2</span>Mock end-sem<span class="est"><span class="sr">, time to budget </span>3 h</span></h2>
 <p class="oneline">2 hours, 60 marks. Answer all questions.</p>
 
 <div class="pyq" id="pyq-end-1">
@@ -745,7 +747,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="after"><span class="num">P.3</span>After the papers</h2>
+<h2 id="after"><span class="num">P.3</span>After the papers<span class="est"><span class="sr">, time to budget </span>10 min</span></h2>
 <p>Note which questions cost you the most time. Most mistakes in this course come from a single rounding step (a floor where a ceiling belongs) or a single wrong size (a block pointer used in place of a record pointer), even when the method is right. Redo those questions with new numbers a day later.</p>
 <table class="tbl">
 <tr><th>If you struggled with</th><th>Reread</th></tr>

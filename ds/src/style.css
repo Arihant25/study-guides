@@ -69,6 +69,8 @@ h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter
 h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
 .part+section h2{margin-top:.9em}
 h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h2 .est{display:inline-block; vertical-align:.3em; margin-left:.7em; padding:.2em .7em; border:1px solid var(--border-2); border-radius:999px; color:var(--muted-fg); background:var(--muted-2); font-size:.42em; font-weight:600; letter-spacing:0; line-height:1.4; white-space:nowrap; font-variant-numeric:tabular-nums}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
 h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
 .oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}

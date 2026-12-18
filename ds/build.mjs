@@ -21,7 +21,7 @@ const PAGES = [
 const SITE = 'DS 2026 prep';
 const css = fs.readFileSync('src/style.css', 'utf8');
 const macros = { '\\join': '\\bowtie', '\\R': '\\mathbb{R}', '\\T': '^{\\mathsf T}', '\\argmax': '\\operatorname*{arg\\,max}', '\\argmin': '\\operatorname*{arg\\,min}' };
-let errors = 0;
+let errors = 0, noEst = 0;
 const render = (tex, display) => {
   try { return temml.renderToString(tex, { displayMode: display, throwOnError: true, macros }); }
   catch (e) { errors++; console.error('TeX error:', e.message, '\n  in:', tex.slice(0, 140)); return `<span style="color:red">[TeX error]</span>`; }
@@ -60,7 +60,11 @@ for (const page of built) {
   // "On this page": every <h2 id> becomes a sidebar link. Headings may hold TeX, so strip it.
   // The list is numbered with each heading's own section number (1.1, B.2, ...); a page with
   // no numbered headings counts 1, 2, 3.
-  const heads = [...body.matchAll(/<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(m => ({ id: m[1], num: strip((m[2].match(/<span class="num">([\s\S]*?)<\/span>/) || [, ''])[1]), text: strip(m[2].replace(/<span class="num">[\s\S]*?<\/span>/, '')) }));
+  // A numbered heading carries its time estimate as <span class="est">35 min</span>. The estimate
+  // shows next to the heading but is kept out of the sidebar list, and every numbered heading needs one.
+  const heads = [...body.matchAll(/<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(m => ({ id: m[1], num: strip((m[2].match(/<span class="num">([\s\S]*?)<\/span>/) || [, ''])[1]), est: /<span class="est">/.test(m[2]), text: strip(m[2].replace(/<span class="num">[\s\S]*?<\/span>/, '').replace(/<span class="est">[\s\S]*?<\/span>/, '')) }));
+  heads.filter(h => h.num && !h.est).forEach(h => { noEst++; console.error(`No time estimate: ${page.src} ${h.num} ${h.text}`); });
+  body = body.replace(/<span class="est">([\s\S]*?)<\/span>/g, '<span class="est"><span class="sr">, time to budget </span>$1</span>');
   if (!heads.some(h => h.num)) heads.forEach((h, k) => { h.num = String(k + 1); });
   const pagesNav = `<nav class="pages" aria-label="Pages of the guide">${built.map(p =>
     `<a href="${href(p)}"${p === page ? ' aria-current="page"' : ''}><b>${p.n}</b><span>${p.title}<small>${p.sub}</small></span></a>`).join('')}</nav>`;
@@ -193,4 +197,5 @@ ${fs.readFileSync('src/site.js', 'utf8')}
   console.log(`${out} written (${(html.length / 1024).toFixed(0)} KB, ${heads.length} sections)`);
 }
 console.log(`${errors} TeX errors`);
-if (errors) process.exit(1);
+console.log(`${noEst} sections without a time estimate`);
+if (errors || noEst) process.exit(1);

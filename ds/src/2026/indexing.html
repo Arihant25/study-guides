@@ -28,7 +28,7 @@
 <div class="part">Part 1<span>L07 · Dynamic, extendable and linear hashing</span></div>
 
 <section>
-<h2 id="extendible"><span class="num">2.1</span>Extendible hashing</h2>
+<h2 id="extendible"><span class="num">2.1</span>Extendible hashing<span class="est">55 min</span></h2>
 <p class="slides">Lecture L07, slides 2, 3 and 6</p>
 <p class="oneline">Address buckets by the first few bits of the key, and double a small directory when a bucket runs out of room.</p>
 <p>Page 1 ended with a <a href="../storage/#hash-files">static hash file</a>. It has a fixed number of buckets \(M\), and a row with key \(K\) goes to bucket \(h(K)\). When the table grows, buckets overflow and chains of overflow blocks build up. When it shrinks, most buckets sit empty. Changing \(M\) means rehashing every row. As the slides put it, the address space is fixed.</p>
@@ -139,7 +139,7 @@
 </section>
 
 <section>
-<h2 id="dynamic"><span class="num">2.2</span>Dynamic hashing</h2>
+<h2 id="dynamic"><span class="num">2.2</span>Dynamic hashing<span class="est">15 min</span></h2>
 <p class="slides">Lecture L07, slides 4, 5 and 7</p>
 <p class="oneline">The same idea as extendible hashing, with a binary tree of bits in place of the directory array.</p>
 <p>Dynamic hashing also reads keys bit by bit. Instead of an array of \(2^d\) entries, it keeps a binary tree (a <em class="t">trie</em>, from "retrieval"). Each internal node tests one bit. Its left pointer is for a 0 and its right pointer is for a 1. Each leaf points to a bucket. When a bucket fills up, its leaf becomes an internal node that tests the next bit, and the bucket's rows are split between two new buckets.</p>
@@ -172,7 +172,7 @@
 </section>
 
 <section>
-<h2 id="linear"><span class="num">2.3</span>Linear hashing</h2>
+<h2 id="linear"><span class="num">2.3</span>Linear hashing<span class="est">50 min</span></h2>
 <p class="slides">Lecture L07, slides 8 to 11</p>
 <p class="oneline">Grow the file one bucket at a time, splitting buckets in a fixed order 0, 1, 2, … no matter which bucket overflowed.</p>
 <p>Linear hashing has no directory at all. It starts with \(M\) buckets numbered 0 to \(M-1\) and the hash function \(h_0(K) = K \bmod M\). (Here mod is the remainder after division. See <a href="../basics/#binary">B.3</a>.) A full bucket gets an <em class="t">overflow chain</em>, extra blocks linked to it. Every time an overflow happens anywhere, the file grows by splitting one bucket, the one the <em class="t">split pointer</em> \(n\) names. Then \(n\) moves on by one. That is where the name comes from, since the number of buckets grows linearly, one at a time, instead of doubling.</p>
@@ -281,7 +281,7 @@
 <div class="part">Part 2<span>L08 · Indices, and the class-notes calculations</span></div>
 
 <section>
-<h2 id="index-types"><span class="num">2.4</span>What an index is, and its four kinds</h2>
+<h2 id="index-types"><span class="num">2.4</span>What an index is, and its four kinds<span class="est">45 min</span></h2>
 <p class="slides">Lecture L08, slides 2 to 9</p>
 <p class="oneline">An index is a small sorted file of (value, pointer) pairs that you binary-search instead of the data.</p>
 <p>Searching a big data file is slow because each block holds only a few rows. An <em class="t">index</em> is a second file, sorted on one attribute (the <em class="t">indexing field</em>). Each of its rows is a pair</p>
@@ -340,7 +340,7 @@
 </section>
 
 <section>
-<h2 id="index-costs"><span class="num">2.5</span>Block accesses with each kind of index</h2>
+<h2 id="index-costs"><span class="num">2.5</span>Block accesses with each kind of index<span class="est">2 h</span></h2>
 <p class="slides">Class notes, pages 13 to 30 (board work after L08)</p>
 <p class="oneline">Every retrieval cost is the number of blocks you must read, which depends on how many rows fit in a block.</p>
 <p>The instructor worked one long example on the board. It is the clearest guide to the kind of calculation the course expects, so this section follows it line by line. The board's starting point was this.</p>
@@ -522,7 +522,7 @@
 <div class="part">Part 3<span>L09 · Sorting</span></div>
 
 <section>
-<h2 id="sorting"><span class="num">2.6</span>External sorting</h2>
+<h2 id="sorting"><span class="num">2.6</span>External sorting<span class="est">45 min</span></h2>
 <p class="slides">Lecture L09, slides 2 to 5 · Class notes, pages 47 to 49</p>
 <p class="oneline">Sort memory-sized pieces, write them out, then merge the pieces.</p>
 <p>A relation usually does not fit in main memory, so the sorting algorithms from a first programming course do not apply directly. The cost to count is the number of blocks read from disk and written back, because each block access takes milliseconds while sorting in memory takes microseconds. Let \(b\) be the number of blocks of the relation and \(M\) the number of block-sized buffers in memory.</p>
@@ -612,7 +612,7 @@
 <div class="part">Part 4<span>L10 · Trees</span></div>
 
 <section>
-<h2 id="multilevel"><span class="num">2.7</span>Multi-level indexes and search trees</h2>
+<h2 id="multilevel"><span class="num">2.7</span>Multi-level indexes and search trees<span class="est">25 min</span></h2>
 <p class="slides">Lecture L10, slides 2 to 6</p>
 <p class="oneline">An index is itself a sorted file, so it can have an index of its own, and so on until the top fits in one block.</p>
 <p>Binary search on an index of \(n_I\) blocks costs \(\lceil \log_2 n_I \rceil\) reads. Each read cuts the search space in half. But a block holds dozens of index entries, so a single read could cut it by a factor of dozens, if there were something to tell us which block to read next. A second-level index does this. It is built on the first-level index exactly as the first was built on the data.</p>
@@ -657,7 +657,7 @@
 </section>
 
 <section>
-<h2 id="btree"><span class="num">2.8</span>B-trees, their order and their height</h2>
+<h2 id="btree"><span class="num">2.8</span>B-trees, their order and their height<span class="est">25 min</span></h2>
 <p class="slides">Lecture L10, slides 7 to 10 · Class notes, pages 31 to 34</p>
 <p class="oneline">A balanced search tree whose nodes are blocks, with a data pointer stored beside every key.</p>
 <p>A <em class="t">B-tree</em> keeps itself balanced as rows are inserted and deleted. Inserts and deletes are easy while a node has room. When a node is full it splits in two and passes a key up to its parent, and when a node becomes nearly empty it merges with a neighbour. These are the "complex" cases on slide 8. Because splits pass keys upward, the tree grows at the root, which keeps every leaf at the same depth.</p>
@@ -727,7 +727,7 @@
 </section>
 
 <section>
-<h2 id="bplustree"><span class="num">2.9</span>B+-trees, their order and their height</h2>
+<h2 id="bplustree"><span class="num">2.9</span>B+-trees, their order and their height<span class="est">1 h 10 min</span></h2>
 <p class="slides">Lecture L10, slides 10 to 13 · Class notes, pages 35 to 45</p>
 <p class="oneline">Keep data pointers only in the leaves, chain the leaves together, and the internal nodes get a bigger fan-out.</p>
 <p>A <em class="t">B+-tree</em> changes two things.</p>
@@ -873,7 +873,7 @@
 <div class="part">Part 5<span>L16 · Bitmap indices</span></div>
 
 <section>
-<h2 id="bitmap"><span class="num">2.10</span>Bitmap indexes</h2>
+<h2 id="bitmap"><span class="num">2.10</span>Bitmap indexes<span class="est">30 min</span></h2>
 <p class="slides">Lecture L16, slides 2 to 5</p>
 <p class="oneline">For each value of a column, store one bit per row saying whether the row has that value.</p>
 <p>Take a relation with \(n\) rows and an attribute \(A_i\) that takes \(l\) distinct values \(v_1, \dots, v_l\). A <em class="t">bitmap index</em> on \(A_i\) is \(l\) bit vectors, one per value, each \(n\) bits long. Bit \(k\) of the vector for \(v_j\) is 1 if row \(k\) has \(A_i = v_j\), and 0 otherwise.</p>
@@ -917,7 +917,7 @@
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">2.11</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">2.11</span>In the exam hall<span class="est">15 min</span></h2>
 <p class="oneline">Match the question to a box on this page, write the formula first, then put the numbers in.</p>
 <table class="tbl">
 <tr><th>If the question says</th><th>Go to</th></tr>

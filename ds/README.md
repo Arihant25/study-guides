@@ -17,7 +17,9 @@ node check.mjs         # layout check at 360, 390 and 1100 px
 node tools/links.mjs   # broken links, missing anchors, unused slide images
 ```
 
-`build.mjs` adds the sidebar and page navigation, builds the "On this page" list from each `<h2 id>`, renders `\( \)` and `\[ \]` TeX to MathML with temml, and writes `2026/<page>/index.html`. It must report `0 TeX errors`.
+`build.mjs` adds the sidebar and page navigation, builds the "On this page" list from each `<h2 id>`, renders `\( \)` and `\[ \]` TeX to MathML with temml, and writes `2026/<page>/index.html`. It must report `0 TeX errors` and `0 sections without a time estimate`.
+
+Every numbered `<h2>` ends with its time estimate, `<span class="est">35 min</span>`. The tag shows beside the heading and is left out of the sidebar. The estimates come from the time table in each page's "Read this first" section and must add up to it, so change both together.
 
 Slides shown in the guide are WebP files in `assets/slides/Lxx/` (and `CN/` for the board notes). `tools/slide.sh L07 6 11` renders pages 6 and 11 of the L07 deck. It reads the PDFs from a local folder, so edit `DIR` in the script to point at yours.
 

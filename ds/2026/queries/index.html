@@ -147,6 +147,8 @@ h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter
 h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
 .part+section h2{margin-top:.9em}
 h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h2 .est{display:inline-block; vertical-align:.3em; margin-left:.7em; padding:.2em .7em; border:1px solid var(--border-2); border-radius:999px; color:var(--muted-fg); background:var(--muted-2); font-size:.42em; font-weight:600; letter-spacing:0; line-height:1.4; white-space:nowrap; font-variant-numeric:tabular-nums}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
 h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
 .oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
@@ -455,7 +457,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 1<span>L23 · Query processing and heuristic optimisation</span></div>
 
 <section>
-<h2 id="steps"><span class="num">5.1</span>From SQL text to a result</h2>
+<h2 id="steps"><span class="num">5.1</span>From SQL text to a result<span class="est"><span class="sr">, time to budget </span>10 min</span></h2>
 <p class="slides">Lecture L23, slides 2 and 3</p>
 <p class="oneline">The database reads the query, checks it, chooses a plan, turns the plan into code and runs it.</p>
 <p>A SQL query only says <em>what</em> rows you want. It does not say which index to use, which table to read first or how to join. Choosing that is the job of the database management system (DBMS). L23 lists the stages a query passes through.</p>
@@ -478,7 +480,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="heuristic"><span class="num">5.2</span>Query trees and heuristic optimisation</h2>
+<h2 id="heuristic"><span class="num">5.2</span>Query trees and heuristic optimisation<span class="est"><span class="sr">, time to budget </span>45 min</span></h2>
 <p class="slides">Lecture L23, slides 4 to 11 and 15</p>
 <p class="oneline">Rewrite the query tree so that rows and columns are thrown away as early as possible.</p>
 
@@ -594,7 +596,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="rules"><span class="num">5.3</span>Transformation rules</h2>
+<h2 id="rules"><span class="num">5.3</span>Transformation rules<span class="est"><span class="sr">, time to budget </span>35 min</span></h2>
 <p class="slides">Lecture L23, slides 12 to 14</p>
 <p class="oneline">Rules that change the shape of an expression without changing its result.</p>
 <p>Each rule says two expressions always give the same rows. The symbol ≡ means "always gives the same result as". The optimiser may replace either side by the other. The useful thing to know about each rule is when it is allowed, because most of them have a condition on the columns.</p>
@@ -664,7 +666,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 2<span>L24 · Bags and estimating sizes</span></div>
 
 <section>
-<h2 id="bags"><span class="num">5.4</span>Sets and bags</h2>
+<h2 id="bags"><span class="num">5.4</span>Sets and bags<span class="est"><span class="sr">, time to budget </span>30 min</span></h2>
 <p class="slides">Lecture L24, slides 2 to 5</p>
 <p class="oneline">SQL works with bags, which may hold the same row more than once, and some set laws fail for bags.</p>
 <p>A <em class="t">set</em> holds each row at most once. A <em class="t">bag</em> (also called a multiset) can hold the same row several times. SQL produces bags unless you write DISTINCT (<a href="../storage/#sql">1.3</a>), because removing duplicates costs a sort or a hash. So the optimiser must use rules that are true for bags.</p>
@@ -724,7 +726,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="estimation"><span class="num">5.5</span>Estimating the size of a result</h2>
+<h2 id="estimation"><span class="num">5.5</span>Estimating the size of a result<span class="est"><span class="sr">, time to budget </span>2 h</span></h2>
 <p class="slides">Lecture L24, slides 6 to 16</p>
 <p class="oneline">Guess how many rows each operator will produce, from a few numbers stored for each table.</p>
 <p>To compare two plans the optimiser needs the size of every intermediate result, before running anything. It keeps a few numbers per table in the catalog and estimates from them.</p>
@@ -934,7 +936,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 3<span>L24 and L25 · Choosing a plan by cost</span></div>
 
 <section>
-<h2 id="cost-based"><span class="num">5.6</span>Histograms and comparing two plans</h2>
+<h2 id="cost-based"><span class="num">5.6</span>Histograms and comparing two plans<span class="est"><span class="sr">, time to budget </span>30 min</span></h2>
 <p class="slides">Lecture L24, slides 17 to 19 · Lecture L25, slides 2 and 11</p>
 <p class="oneline">Cost a plan by adding up the sizes of the results it has to build, and use histograms when values are not equally common.</p>
 
@@ -1026,7 +1028,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="join-order"><span class="num">5.7</span>Join order and dynamic programming</h2>
+<h2 id="join-order"><span class="num">5.7</span>Join order and dynamic programming<span class="est"><span class="sr">, time to budget </span>2 h</span></h2>
 <p class="slides">Lecture L25, slides 3 to 13</p>
 <p class="oneline">Find a good join order by building the best plan for every subset of tables from the best plans of smaller subsets.</p>
 
@@ -1195,7 +1197,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="physical"><span class="num">5.8</span>Physical plans and pipelining</h2>
+<h2 id="physical"><span class="num">5.8</span>Physical plans and pipelining<span class="est"><span class="sr">, time to budget </span>30 min</span></h2>
 <p class="slides">Lecture L25, slides 14 to 17</p>
 <p class="oneline">A physical plan names the algorithm for each operator and says which results are stored.</p>
 <p>Turning a logical plan into a physical one means choosing, for each node, how it will run.</p>
@@ -1258,7 +1260,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 4<span>The 2026 assignment and the exam</span></div>
 
 <section>
-<h2 id="qp-assignment"><span class="num">5.9</span>The query processing assignment, solved</h2>
+<h2 id="qp-assignment"><span class="num">5.9</span>The query processing assignment, solved<span class="est"><span class="sr">, time to budget </span>1 h 30 min</span></h2>
 <p class="slides">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
 <p class="oneline">Four-hop cheapest paths in a graph stored as a table, planned first by heuristics and then by cost.</p>
 <p>This was the one assignment on L23 to L25. It uses everything on this page, so it is the best model of what a long question on query processing looks like. Here is the task in short.</p>
@@ -1382,7 +1384,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">5.10</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">5.10</span>In the exam hall<span class="est"><span class="sr">, time to budget </span>30 min</span></h2>
 <p class="oneline">Match the question to a section, write the setup first, and check every number against a simple bound.</p>
 <h3>Which section answers which question</h3>
 <table class="tbl">

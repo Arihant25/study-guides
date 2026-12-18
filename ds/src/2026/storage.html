@@ -26,7 +26,7 @@
 <div class="part">Part 1<span>L01 · Data systems</span></div>
 
 <section>
-<h2 id="relations"><span class="num">1.1</span>Data, relations and keys</h2>
+<h2 id="relations"><span class="num">1.1</span>Data, relations and keys<span class="est">25 min</span></h2>
 <p class="slides">Lecture L01, slides 2 to 6</p>
 <p class="oneline">A relation is a table whose rows describe entities and whose columns take values from fixed sets.</p>
 <p>In this course, <em class="t">data</em> means factual information with a definite origin and a definite meaning, created and read for some purpose. Data can be structured (a row in a spreadsheet) or unstructured (documents, images, audio, video, JSON or XML). Data Systems deals with structured data.</p>
@@ -72,7 +72,7 @@
 </section>
 
 <section>
-<h2 id="spj"><span class="num">1.2</span>Select, project and join</h2>
+<h2 id="spj"><span class="num">1.2</span>Select, project and join<span class="est">20 min</span></h2>
 <p class="slides">Lecture L01, slides 7 to 11</p>
 <p class="oneline">Select keeps rows, project keeps columns, join combines the matching rows of two relations.</p>
 <p>Two relations \(R(A_1, \dots, A_n)\) and \(S(B_1, \dots, B_m)\) are <em class="t">union compatible</em> if \(m = n\) and \(A_i\) has the same domain as \(B_i\) for each \(i\) from 1 to \(n\). Only then do union \(R \cup S\), intersection \(R \cap S\) and difference \(R - S\) make sense, because the rows have the same shape.</p>
@@ -104,7 +104,7 @@
 </section>
 
 <section>
-<h2 id="sql"><span class="num">1.3</span>SQL SELECT</h2>
+<h2 id="sql"><span class="num">1.3</span>SQL SELECT<span class="est">15 min</span></h2>
 <p class="slides">Lecture L01, slides 12 to 16</p>
 <p class="oneline">SQL says what result is wanted, and the database decides how to compute it.</p>
 <p>SQL (Structured Query Language) queries, inserts, updates and deletes rows. A SQL statement only states what is wanted. The database management system (DBMS) chooses how to compute it efficiently, and most of this course is about how it does that.</p>
@@ -141,7 +141,7 @@
 <div class="part">Part 2<span>L02 · Data formats</span></div>
 
 <section>
-<h2 id="datatypes"><span class="num">1.4</span>Data types and how values are stored</h2>
+<h2 id="datatypes"><span class="num">1.4</span>Data types and how values are stored<span class="est">55 min</span></h2>
 <p class="slides">Lecture L02, slides 2 to 14</p>
 <p class="oneline">Each attribute is stored in a fixed format, and that format determines its size, its range and its precision.</p>
 <p>A value typed by a user (a date, an address, a salary) is rewritten into one of the DBMS's data types before it is stored. The choice is worth getting right for two reasons. A type that is too large wastes bytes on every row, which means more blocks and more block accesses. A type that is too small or too imprecise silently clips or rounds values.</p>
@@ -284,7 +284,7 @@
 </section>
 
 <section>
-<h2 id="large-values"><span class="num">1.5</span>Values larger than a page</h2>
+<h2 id="large-values"><span class="num">1.5</span>Values larger than a page<span class="est">5 min</span></h2>
 <p class="slides">Lecture L02, slides 15 and 16</p>
 <p class="oneline">A value too large for a page is stored elsewhere, and the row keeps a pointer to it.</p>
 <p>Most DBMSs do not let one row be larger than one page (<a href="#pages">1.7</a>). A long VARCHAR or BLOB is instead stored in separate <em class="t">overflow pages</em>, and the row stores a pointer to them. Each system has its own threshold.</p>
@@ -304,7 +304,7 @@
 <div class="part">Part 3<span>L03 to L05 · Files, pages and rows</span></div>
 
 <section>
-<h2 id="files"><span class="num">1.6</span>Files, segments and extents</h2>
+<h2 id="files"><span class="num">1.6</span>Files, segments and extents<span class="est">20 min</span></h2>
 <p class="slides">Lecture L03, slides 2 to 11 · L04, slides 2 and 3</p>
 <p class="oneline">The DBMS keeps the database in ordinary files and manages what is inside them itself.</p>
 <p>The DBMS stores a database as one or more files on disk. The operating system (OS) sees only bytes and knows nothing about rows or tables. In the 1980s some DBMSs ran their own file systems on raw disks, and a few still can, but most modern systems use the OS's files.</p>
@@ -344,7 +344,7 @@
 </section>
 
 <section>
-<h2 id="pages"><span class="num">1.7</span>Pages and heap files</h2>
+<h2 id="pages"><span class="num">1.7</span>Pages and heap files<span class="est">15 min</span></h2>
 <p class="slides">Lecture L04, slides 2 to 10</p>
 <p class="oneline">A page is a fixed-size block, and a heap file is an unordered set of pages.</p>
 <p>A <em class="t">database page</em> is a fixed-size block of data. It holds one kind of content only (rows, index entries, log records or metadata) and is self-contained, meaning everything needed to read it is inside it. Each page has a unique page id, and the DBMS maps page ids to physical locations through a lookup table. This extra step, called <em class="t">indirection</em>, lets a page move on disk without anything else changing.</p>
@@ -376,7 +376,7 @@
 </section>
 
 <section>
-<h2 id="slotted"><span class="num">1.8</span>Slotted pages and tuple identifiers</h2>
+<h2 id="slotted"><span class="num">1.8</span>Slotted pages and tuple identifiers<span class="est">35 min</span></h2>
 <p class="slides">Lecture L04, slides 11 to 21</p>
 <p class="oneline">A small array at the end of the page records where each row starts, so rows can move inside the page without changing their address.</p>
 <p>Inside a page the course assumes row-oriented storage, meaning each row's values are stored together. (Log-structured and index-organised pages exist too and are only named in the slides.) The standard layout is the <em class="t">slotted page</em>.</p>
@@ -462,7 +462,7 @@
 </section>
 
 <section>
-<h2 id="rows"><span class="num">1.9</span>Row formats and spanned records</h2>
+<h2 id="rows"><span class="num">1.9</span>Row formats and spanned records<span class="est">20 min</span></h2>
 <p class="slides">Lecture L05, slides 2 to 7</p>
 <p class="oneline">A row is a sequence of field values, and a block holds whole rows (unspanned) or pieces of rows (spanned).</p>
 <p>In L05 a <em class="t">file</em> is a sequence of <em class="t">records</em> (rows), and each record is a collection of field values. A <em class="t">file descriptor</em> (file header) stores the file name, the field types, time stamps and the disk addresses of the file's blocks. Records are either all the same length (<em class="t">fixed length</em>) or not (<em class="t">variable length</em>, when there are VARCHAR fields or optional fields).</p>
@@ -505,7 +505,7 @@
 <div class="part">Part 4<span>L06 · Files organisation</span></div>
 
 <section>
-<h2 id="file-costs"><span class="num">1.10</span>Heap and sorted files, counting block accesses</h2>
+<h2 id="file-costs"><span class="num">1.10</span>Heap and sorted files, counting block accesses<span class="est">1 h 30 min</span></h2>
 <p class="slides">Lecture L06, slides 2 to 9 · Class notes, pages 13 to 18</p>
 <p class="oneline">The cost of a query is the number of blocks it reads, and that number follows from three quantities.</p>
 <p>Reading a block from disk takes milliseconds, while working on it in memory takes microseconds. So the course measures the cost of an operation by the number of <em class="t">block accesses</em> (see <a href="../basics/#units">B.2</a>). L06 uses 10 ms per block access to turn counts into time.</p>
@@ -626,7 +626,7 @@
 </section>
 
 <section>
-<h2 id="external-hashing"><span class="num">1.11</span>Static external hashing</h2>
+<h2 id="external-hashing"><span class="num">1.11</span>Static external hashing<span class="est">1 h 5 min</span></h2>
 <p class="slides">Lecture L06, slides 10 to 17</p>
 <p class="oneline">To group equal values of a file that does not fit in memory, split it into pieces by a hash function until each piece fits, then hash each piece in memory.</p>
 <p><em class="t">Hashing</em> groups rows with the same value together, in no particular order. A <em class="t">hash function</em> \(h\) turns a value into a bucket number, and equal values always get the same number. In memory this is a hash table. The difficulty comes when the file is far larger than memory. L06 handles that case by divide and conquer with \(M\) buffer pages in memory.</p>
@@ -743,7 +743,7 @@
 </section>
 
 <section>
-<h2 id="hash-files"><span class="num">1.12</span>Static hash files</h2>
+<h2 id="hash-files"><span class="num">1.12</span>Static hash files<span class="est">25 min</span></h2>
 <p class="slides">Lecture L06, slides 18 and 19</p>
 <p class="oneline">Store each row in the bucket its key hashes to, so finding a row by its key takes about one block access.</p>
 <p>A file can also be organised by hashing. The blocks are divided into \(M\) buckets \(b_0, b_1, \dots, b_{M-1}\), each one or more blocks. One field is chosen as the <em class="t">hash key</em>. A row with hash key value \(K\) is stored in bucket \(b_i\) with \(i = h(K)\). A common choice is \(h(K) = K \bmod M\), the remainder when \(K\) is divided by \(M\) (<a href="../basics/#binary">B.3</a>).</p>
@@ -769,7 +769,7 @@
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">1.13</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">1.13</span>In the exam hall<span class="est">30 min</span></h2>
 <p class="oneline">Match the question to a section, write the defining formulas first, then the numbers.</p>
 <table class="tbl">
 <tr><th>The question mentions</th><th>Go to</th><th>Write first</th></tr>

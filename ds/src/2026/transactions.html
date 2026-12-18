@@ -35,7 +35,7 @@
 <div class="part">Part 1<span>L19, L20 · Transactions and what goes wrong</span></div>
 
 <section>
-<h2 id="transactions"><span class="num">4.1</span>What a transaction is</h2>
+<h2 id="transactions"><span class="num">4.1</span>What a transaction is<span class="est">30 min</span></h2>
 <p class="slides">Lecture L19, slides 2 to 12 · L20, slides 2 and 11</p>
 <p class="oneline">A transaction is a group of reads and writes that must take effect completely or not at all.</p>
 <p>Most applications change the database in small units. A bank transfer reads a balance, changes it, and writes it back, then does the same for a second account. The user thinks of the whole transfer as one action. A <em class="t">transaction</em> is such a unit. In SQL it starts with BEGIN and ends with COMMIT or ABORT (ROLLBACK).</p>
@@ -88,7 +88,7 @@
 </section>
 
 <section>
-<h2 id="anomalies"><span class="num">4.2</span>What goes wrong without control</h2>
+<h2 id="anomalies"><span class="num">4.2</span>What goes wrong without control<span class="est">20 min</span></h2>
 <p class="slides">Lecture L20, slides 3 to 6</p>
 <p class="oneline">Interleaving reads and writes carelessly loses updates, exposes uncommitted values and gives wrong totals.</p>
 <p>L20 shows three classic problems. Each uses a bank balance, and each is worth being able to reproduce with numbers.</p>
@@ -145,7 +145,7 @@
 </section>
 
 <section>
-<h2 id="acid"><span class="num">4.3</span>The ACID properties</h2>
+<h2 id="acid"><span class="num">4.3</span>The ACID properties<span class="est">10 min</span></h2>
 <p class="slides">Lecture L21, slides 2 and 3</p>
 <p class="oneline">Atomicity, consistency, isolation and durability are the four promises a transaction makes.</p>
 <table class="tbl">
@@ -163,7 +163,7 @@
 <div class="part">Part 2<span>L21 · Serializability</span></div>
 
 <section>
-<h2 id="schedules"><span class="num">4.4</span>Schedules and conflicting operations</h2>
+<h2 id="schedules"><span class="num">4.4</span>Schedules and conflicting operations<span class="est">30 min</span></h2>
 <p class="slides">Lecture L21, slides 4 to 14</p>
 <p class="oneline">A schedule is an order of all the operations of several transactions, and two operations conflict when swapping them can change the result.</p>
 <h3>One transaction</h3>
@@ -221,7 +221,7 @@
 </section>
 
 <section>
-<h2 id="conflict-serializability"><span class="num">4.5</span>Conflict serializability and the serializability graph</h2>
+<h2 id="conflict-serializability"><span class="num">4.5</span>Conflict serializability and the serializability graph<span class="est">1 h</span></h2>
 <p class="slides">Lecture L21, slides 15 to 19, 22 and 23</p>
 <p class="oneline">Draw an arrow T<sub>i</sub> → T<sub>j</sub> for every conflict where T<sub>i</sub> goes first. No cycle means the schedule behaves like a serial one.</p>
 <p>The <em class="t">serializability graph</em> (SG, also called the precedence graph) of a schedule has one node per transaction. There is a directed edge (an arrow) from T<sub>i</sub> to T<sub>j</sub> if some operation of T<sub>i</sub> conflicts with a later operation of T<sub>j</sub>. The arrow says "T<sub>i</sub> must come before T<sub>j</sub> in any equivalent serial order".</p>
@@ -325,7 +325,7 @@
 </section>
 
 <section>
-<h2 id="recoverability"><span class="num">4.6</span>Recoverable, cascadeless and strict schedules</h2>
+<h2 id="recoverability"><span class="num">4.6</span>Recoverable, cascadeless and strict schedules<span class="est">50 min</span></h2>
 <p class="slides">Lecture L21, slides 20, 21 and 24 to 27</p>
 <p class="oneline">Serializability is about the order of operations. Recoverability is about the order of commits when some transaction may abort.</p>
 <p>The serializability graph ignores aborts. But a transaction can abort at any time, and then its writes must be undone. If another transaction has already read one of those writes, there is a problem. These definitions say how bad the problem can get. Each one is stricter than the one before.</p>
@@ -390,7 +390,7 @@
 </section>
 
 <section>
-<h2 id="view-serializability"><span class="num">4.7</span>View serializability</h2>
+<h2 id="view-serializability"><span class="num">4.7</span>View serializability<span class="est">40 min</span></h2>
 <p class="slides">Lecture L21, slides 28 and 29</p>
 <p class="oneline">Two schedules are view equivalent if every read sees the same write and every item ends with the same write.</p>
 <p>Conflict serializability is a sufficient test, but it rejects some schedules that are in fact fine. <em class="t">View serializability</em> is a weaker test. It asks only what each transaction "views", meaning which value each read returns, and what the database looks like at the end.</p>
@@ -455,7 +455,7 @@
 <div class="part">Part 3<span>L17 · Locking</span></div>
 
 <section>
-<h2 id="locking"><span class="num">4.8</span>Locks and two-phase locking</h2>
+<h2 id="locking"><span class="num">4.8</span>Locks and two-phase locking<span class="est">45 min</span></h2>
 <p class="slides">Lecture L17, slides 2 to 10</p>
 <p class="oneline">A transaction must hold a lock on an item to touch it, and under two-phase locking it never takes a new lock after releasing one.</p>
 <h3>Read locks and write locks</h3>
@@ -543,7 +543,7 @@
 </section>
 
 <section>
-<h2 id="deadlock"><span class="num">4.9</span>Deadlocks and lock granularity</h2>
+<h2 id="deadlock"><span class="num">4.9</span>Deadlocks and lock granularity<span class="est">15 min</span></h2>
 <p class="slides">Lecture L17, slides 11 and 12</p>
 <p class="oneline">With locks, two transactions can each wait forever for the other. The coarser the lock, the fewer locks but the less concurrency.</p>
 <h3>A deadlock</h3>
@@ -593,7 +593,7 @@
 <div class="part">Part 4<span>L18 · Timestamp ordering</span></div>
 
 <section>
-<h2 id="timestamp"><span class="num">4.10</span>Timestamp ordering</h2>
+<h2 id="timestamp"><span class="num">4.10</span>Timestamp ordering<span class="est">1 h</span></h2>
 <p class="slides">Lecture L18, slides 2 to 7</p>
 <p class="oneline">Give each transaction a start time and force conflicting operations to happen in start-time order, aborting any transaction that arrives too late.</p>
 <p>Timestamp ordering uses no locks. Each transaction T<sub>i</sub> gets a unique <em class="t">timestamp</em> TS(T<sub>i</sub>) when it starts, and timestamps only grow. It can be the clock time (in a universal zone such as GMT), a logical counter, or a combination of the two. A counter has a limited number of digits, so the system must handle the case where it overflows. The goal is a schedule equivalent to the serial order of the timestamps. An older transaction (smaller timestamp) must appear to run before a younger one.</p>
@@ -685,7 +685,7 @@
 <div class="part">Part 5<span>L22 · Optimistic and multi-version concurrency control</span></div>
 
 <section>
-<h2 id="occ"><span class="num">4.11</span>Optimistic concurrency control</h2>
+<h2 id="occ"><span class="num">4.11</span>Optimistic concurrency control<span class="est">25 min</span></h2>
 <p class="slides">Lecture L22, slides 2 to 11</p>
 <p class="oneline">Let every transaction work in a private copy, and check for conflicts only when it tries to commit.</p>
 <p>Locking and timestamps check every single operation, which costs time even when transactions never clash. <em class="t">Optimistic concurrency control</em> (OCC) assumes that clashes are rare. It is "optimistic" because it lets transactions run freely and only checks at the end. Each transaction goes through three phases.</p>
@@ -751,7 +751,7 @@
 </section>
 
 <section>
-<h2 id="mvcc"><span class="num">4.12</span>Multi-version concurrency control</h2>
+<h2 id="mvcc"><span class="num">4.12</span>Multi-version concurrency control<span class="est">35 min</span></h2>
 <p class="slides">Lecture L22, slides 12 to 21</p>
 <p class="oneline">Keep old versions of each item, so readers read a consistent snapshot and never block writers.</p>
 <p>In <em class="t">multi-version concurrency control</em> (MVCC), a write does not overwrite an item. It creates a new <em class="t">version</em> of it. We write X0 for the initial version of X, then X1, X2 and so on. Each transaction starts at some time and sees a <em class="t">snapshot</em>, the database as it was when it started, where every item has a fixed value. A read returns the version from that snapshot, or the transaction's own newer version if it has written the item.</p>
@@ -829,7 +829,7 @@
 <div class="part">Part 6<span>Not in the 2026 slides · Recovery</span></div>
 
 <section>
-<h2 id="recovery"><span class="num">4.13</span>Recovery from failures</h2>
+<h2 id="recovery"><span class="num">4.13</span>Recovery from failures<span class="est">1 h</span></h2>
 <p class="slides">No 2026 slides · Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, chapter on coping with system failures</p>
 <p class="oneline">The database writes a log of every change before the change reaches the disk, and after a crash it reads the log to undo or redo work.</p>
 <div class="notice"><p><strong>Why this section is here.</strong> No 2026 slide deck covers recovery. L14 and L20 only say "more in recovery management". Both the Spring 2026 and Spring 2027 course outlines list "coping with system failures" and "transaction management" as units. The 2026 lectures skipped it anyway, so 2027 may too. It is taught here from the standard textbook treatment (the outline's first reference, which is also "Complete DB Book.pdf" in the 2026 course folder). Expect the 2027 slides to differ in notation.</p></div>
@@ -964,7 +964,7 @@
 <div class="part">Part 7<span>Quiz 2, 2026 · Building schedules</span></div>
 
 <section>
-<h2 id="quiz2"><span class="num">4.14</span>The 2026 Quiz 2 task, solved</h2>
+<h2 id="quiz2"><span class="num">4.14</span>The 2026 Quiz 2 task, solved<span class="est">1 h 30 min</span></h2>
 <p class="slides">Uses 4.4 to 4.10</p>
 <p class="oneline">Quiz 2 asked you to invent transactions and then build schedules with given properties, which tests every recipe on this page at once.</p>
 <div class="notice"><p><strong>Where the question comes from.</strong> The question paper is not in the course folder. The wording below is reconstructed from one group's submitted answer, which states the set-up and the parts it answers. The marks for each part are not known. Because students chose their own transactions, the answers here use transactions chosen for this guide, and every claim is checked step by step. The group's answer is not reproduced or graded here.</p></div>
@@ -1250,7 +1250,7 @@
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">4.15</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">4.15</span>In the exam hall<span class="est">30 min</span></h2>
 <p class="oneline">Match the question to a recipe, number the steps, and show the tables.</p>
 <table class="tbl">
 <tr><th>The question says</th><th>Use</th></tr>

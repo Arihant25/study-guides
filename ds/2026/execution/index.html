@@ -147,6 +147,8 @@ h1{font-weight:700; font-size:clamp(2.1rem,6vw,3.2rem); line-height:1.05; letter
 h2{font-weight:700; font-size:clamp(1.55rem,3.4vw,2rem); letter-spacing:-.03em; margin:2.4em 0 .2em; padding-top:.3em; text-wrap:balance; scroll-margin-top:14px}
 .part+section h2{margin-top:.9em}
 h2 .num{color:var(--muted-fg); font-size:.56em; font-weight:600; margin-right:.55em; font-variant-numeric:tabular-nums}
+h2 .est{display:inline-block; vertical-align:.3em; margin-left:.7em; padding:.2em .7em; border:1px solid var(--border-2); border-radius:999px; color:var(--muted-fg); background:var(--muted-2); font-size:.42em; font-weight:600; letter-spacing:0; line-height:1.4; white-space:nowrap; font-variant-numeric:tabular-nums}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 h3{font-weight:650; font-size:1.25rem; margin:2em 0 .35em; letter-spacing:-.02em; scroll-margin-top:14px}
 h4{font-weight:700; font-size:1.02rem; margin:1.5em 0 .3em}
 .oneline{font-size:1.1rem; line-height:1.55; max-width:64ch; margin:.6em 0 1em}
@@ -456,7 +458,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 1<span>L11 · Physical design, compression and file formats</span></div>
 
 <section>
-<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions</h2>
+<h2 id="partitioning"><span class="num">3.1</span>Splitting a table into partitions<span class="est"><span class="sr">, time to budget </span>40 min</span></h2>
 <p class="slides">Lecture L11, slides 1 to 9</p>
 <p class="oneline">A big table can be cut into smaller pieces by rows, by columns or both, as long as nothing is lost and the original can be rebuilt.</p>
 <p>A <em class="t">partition</em> (also called a <em class="t">fragment</em>) is one piece of a table. Partitioning helps in two ways. A query that needs only some rows or some columns can read only the pieces that hold them. The pieces can also be stored on different disks or machines and scanned at the same time. Section 3.9 uses this for distributed execution.</p>
@@ -575,7 +577,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="compression"><span class="num">3.2</span>Lightweight compression</h2>
+<h2 id="compression"><span class="num">3.2</span>Lightweight compression<span class="est"><span class="sr">, time to budget </span>40 min</span></h2>
 <p class="slides">Lecture L11, slides 10 to 18</p>
 <p class="oneline">Store a column in fewer bits by exploiting repeats, a small set of distinct values, or values that sit close together.</p>
 <p>Smaller data means fewer blocks to read, and reading blocks is the main cost (<a href="../basics/#units">B.2</a>). The methods here are called <em class="t">lightweight</em> because they are cheap enough to decode while a query runs, unlike general-purpose compressors such as gzip. Each works best on a column of one type, which is one reason column stores (3.3) compress so well.</p>
@@ -711,7 +713,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet</h2>
+<h2 id="columnar"><span class="num">3.3</span>Row stores, column stores and Parquet<span class="est"><span class="sr">, time to budget </span>40 min</span></h2>
 <p class="slides">Lecture L11, slides 19 to 48 (Singhal and Tauro, Databricks)</p>
 <p class="oneline">Store the values of each column together when queries read a few columns of many rows.</p>
 
@@ -878,7 +880,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 2<span>L12 · Implementing relational operators</span></div>
 
 <section>
-<h2 id="select-impl"><span class="num">3.4</span>Running a selection</h2>
+<h2 id="select-impl"><span class="num">3.4</span>Running a selection<span class="est"><span class="sr">, time to budget </span>45 min</span></h2>
 <p class="slides">Lecture L12, slides 2 to 4 · Class notes, pages 49 to 53</p>
 <p class="oneline">A selection can always be done by scanning every block, and an index or a sort order lets it read fewer blocks.</p>
 <p>The selection <math><mrow><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> returns the rows of <math><mi>R</mi></math> that satisfy the condition <math><mi>c</mi></math> (<a href="../basics/#algebra">B.5</a>). The slides use <math><mi>K</mi></math> for a key attribute (every row has a different value) and <math><mi>A</mi></math> for a non-key attribute (many rows may share a value). The default method is a full <em class="t">scan</em>, which reads every block and checks every row. Everything else is a way to read fewer blocks.</p>
@@ -957,7 +959,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="project-impl"><span class="num">3.5</span>Running a projection</h2>
+<h2 id="project-impl"><span class="num">3.5</span>Running a projection<span class="est"><span class="sr">, time to budget </span>15 min</span></h2>
 <p class="slides">Lecture L12, slide 5</p>
 <p class="oneline">Keeping some columns is one scan, and removing duplicates needs a sort or a hash.</p>
 <p><math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> keeps the attributes in the list <math><mi>L</mi></math>. SQL's plain <code>SELECT a, b</code> keeps duplicates, and that is one scan of <math><mi>R</mi></math>, cost <math><msub><mi>n</mi><mi>r</mi></msub></math> block accesses, writing out the chosen columns of each row.</p>
@@ -980,7 +982,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost</h2>
+<h2 id="joins"><span class="num">3.6</span>Join algorithms and what they cost<span class="est"><span class="sr">, time to budget </span>1 h 25 min</span></h2>
 <p class="slides">Lecture L12, slides 6 to 10 and 15. The cost formulas are standard textbook formulas added for this guide.</p>
 <p class="oneline">A join pairs every row of R with the rows of S that have the same join value, and the methods differ in how many blocks they read to find those pairs.</p>
 <p>The equi-join <math><mrow><mi>R</mi><msub><mo>⋈</mo><mrow><mi>R</mi><mi>.</mi><mi>A</mi><mo>=</mo><mi>S</mi><mi>.</mi><mi>A</mi></mrow></msub><mi>S</mi></mrow></math> outputs each row of <math><mi>R</mi></math> glued to each row of <math><mi>S</mi></math> with the same value of <math><mi>A</mi></math>. If <math><mi>R</mi></math> has <math><mi>m</mi></math> rows and <math><mi>S</mi></math> has <math><mi>n</mi></math> rows, the result has at most <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math> rows (when every row has the same <math><mi>A</mi></math>). In the nested loops below, <math><mi>R</mi></math> is the <em class="t">outer</em> relation, read once in the outer loop, and <math><mi>S</mi></math> is the <em class="t">inner</em> relation, read again for each step of the outer loop.</p>
@@ -1102,7 +1104,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="hash-join"><span class="num">3.7</span>Hash joins</h2>
+<h2 id="hash-join"><span class="num">3.7</span>Hash joins<span class="est"><span class="sr">, time to budget </span>40 min</span></h2>
 <p class="slides">Lecture L12, slides 11 to 13. The cost formulas are standard textbook formulas added for this guide.</p>
 <p class="oneline">Rows with the same join value hash to the same bucket, so only rows in matching buckets need to be compared.</p>
 <h3>One-pass hash join</h3>
@@ -1160,7 +1162,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins</h2>
+<h2 id="aggregates"><span class="num">3.8</span>Aggregates, grouping and outer joins<span class="est"><span class="sr">, time to budget </span>25 min</span></h2>
 <p class="slides">Lecture L12, slides 14 to 17</p>
 <p class="oneline">Aggregates can sometimes be read straight from an index or the catalog, and grouping is done by sorting or hashing.</p>
 <h3>Aggregates</h3>
@@ -1198,7 +1200,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 3<span>L13 · Distributed execution of relational operators</span></div>
 
 <section>
-<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data</h2>
+<h2 id="distributed"><span class="num">3.9</span>Operators on distributed data<span class="est"><span class="sr">, time to budget </span>1 h</span></h2>
 <p class="slides">Lecture L13, slides 1 to 12</p>
 <p class="oneline">When a relation is spread over several sites, each site works on its own fragment and the results are combined, and the cost to watch is the data sent between sites.</p>
 <p>A <em class="t">distributed database</em> looks like one database to the user, with one global schema, but its relations are stored and managed at several <em class="t">sites</em> (machines or data centres), possibly by different database systems. The global relations are virtual, which means that no site has to store them whole. This happens because the data is too big for one machine, because it is produced in different places, or on purpose, so that parts can be processed in parallel.</p>
@@ -1296,7 +1298,7 @@ a.tl.active .tn{color:var(--fg)}
 <div class="part">Part 4<span>L14 and L15 · Buffers and buffer replacement</span></div>
 
 <section>
-<h2 id="buffer"><span class="num">3.10</span>The buffer pool</h2>
+<h2 id="buffer"><span class="num">3.10</span>The buffer pool<span class="est"><span class="sr">, time to budget </span>40 min</span></h2>
 <p class="slides">Lecture L14, slides 1 to 22</p>
 <p class="oneline">The database keeps copies of disk pages in a fixed area of memory and decides itself which pages are there and when changes go back to disk.</p>
 <p>Every operator above works on rows in memory, but the database lives on disk. The <em class="t">buffer manager</em> moves pages between the two. Its two goals, from the slides, are <em class="t">spatial control</em> (write pages that are used together close together on disk) and <em class="t">temporal control</em> (read pages in before they are needed and write them out at good moments, so that queries rarely wait for the disk).</p>
@@ -1385,7 +1387,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies</h2>
+<h2 id="replacement"><span class="num">3.11</span>Buffer replacement policies<span class="est"><span class="sr">, time to budget </span>50 min</span></h2>
 <p class="slides">Lecture L15, slides 1 to 11</p>
 <p class="oneline">When the pool is full, a replacement policy picks which unpinned page to throw out, and a good choice is a page that will not be needed soon.</p>
 <p>Evicting a clean page costs nothing (the disk already has it). Evicting a dirty page costs a write. Either way, if the evicted page is needed again soon, it must be read again. The policies differ in how they guess which page will not be needed.</p>
@@ -1555,7 +1557,7 @@ a.tl.active .tn{color:var(--fg)}
 </section>
 
 <section>
-<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall</h2>
+<h2 id="exam-hall"><span class="num">3.12</span>In the exam hall<span class="est"><span class="sr">, time to budget </span>1 h</span></h2>
 <p class="oneline">Match the question to a section, write the formula with its symbols defined, then the numbers.</p>
 <table class="tbl">
 <tr><th>If the question says</th><th>Go to</th><th>Write first</th></tr>
