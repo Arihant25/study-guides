@@ -373,6 +373,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 .pyq>h4{margin:1.4em 0 .3em}
 .pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
 #main .pyq .pyqsrc:only-child{display:none}
+.toc a.tl, details.mtoc .mpanel>a.tl{display:grid; grid-template-columns:2.6em 1fr; align-items:baseline}
+a.tl .tn{font-variant-numeric:tabular-nums; font-size:.92em; color:var(--muted-fg); font-weight:500}
+a.tl.active .tn{color:var(--fg)}
 
 </style>
 </head>
@@ -385,19 +388,19 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
   <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/" aria-current="page"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
-  <a href="#read-first">Read this first</a>
-<a href="#partitioning">Splitting a table into partitions</a>
-<a href="#compression">Lightweight compression</a>
-<a href="#columnar">Row stores, column stores and Parquet</a>
-<a href="#select-impl">Running a selection</a>
-<a href="#project-impl">Running a projection</a>
-<a href="#joins">Join algorithms and what they cost</a>
-<a href="#hash-join">Hash joins</a>
-<a href="#aggregates">Aggregates, grouping and outer joins</a>
-<a href="#distributed">Operators on distributed data</a>
-<a href="#buffer">The buffer pool</a>
-<a href="#replacement">Buffer replacement policies</a>
-<a href="#exam-hall">In the exam hall</a>
+  <a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#partitioning"><span class="tn">3.1</span><span>Splitting a table into partitions</span></a>
+<a class="tl" href="#compression"><span class="tn">3.2</span><span>Lightweight compression</span></a>
+<a class="tl" href="#columnar"><span class="tn">3.3</span><span>Row stores, column stores and Parquet</span></a>
+<a class="tl" href="#select-impl"><span class="tn">3.4</span><span>Running a selection</span></a>
+<a class="tl" href="#project-impl"><span class="tn">3.5</span><span>Running a projection</span></a>
+<a class="tl" href="#joins"><span class="tn">3.6</span><span>Join algorithms and what they cost</span></a>
+<a class="tl" href="#hash-join"><span class="tn">3.7</span><span>Hash joins</span></a>
+<a class="tl" href="#aggregates"><span class="tn">3.8</span><span>Aggregates, grouping and outer joins</span></a>
+<a class="tl" href="#distributed"><span class="tn">3.9</span><span>Operators on distributed data</span></a>
+<a class="tl" href="#buffer"><span class="tn">3.10</span><span>The buffer pool</span></a>
+<a class="tl" href="#replacement"><span class="tn">3.11</span><span>Buffer replacement policies</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">3.12</span><span>In the exam hall</span></a>
   </nav>
   <a class="other" href="../../../">All study guides</a>
 </aside>
@@ -407,19 +410,19 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="mpanel">
 <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/" aria-current="page"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
 <div class="mgrp">On this page</div>
-<a href="#read-first">Read this first</a>
-<a href="#partitioning">Splitting a table into partitions</a>
-<a href="#compression">Lightweight compression</a>
-<a href="#columnar">Row stores, column stores and Parquet</a>
-<a href="#select-impl">Running a selection</a>
-<a href="#project-impl">Running a projection</a>
-<a href="#joins">Join algorithms and what they cost</a>
-<a href="#hash-join">Hash joins</a>
-<a href="#aggregates">Aggregates, grouping and outer joins</a>
-<a href="#distributed">Operators on distributed data</a>
-<a href="#buffer">The buffer pool</a>
-<a href="#replacement">Buffer replacement policies</a>
-<a href="#exam-hall">In the exam hall</a>
+<a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#partitioning"><span class="tn">3.1</span><span>Splitting a table into partitions</span></a>
+<a class="tl" href="#compression"><span class="tn">3.2</span><span>Lightweight compression</span></a>
+<a class="tl" href="#columnar"><span class="tn">3.3</span><span>Row stores, column stores and Parquet</span></a>
+<a class="tl" href="#select-impl"><span class="tn">3.4</span><span>Running a selection</span></a>
+<a class="tl" href="#project-impl"><span class="tn">3.5</span><span>Running a projection</span></a>
+<a class="tl" href="#joins"><span class="tn">3.6</span><span>Join algorithms and what they cost</span></a>
+<a class="tl" href="#hash-join"><span class="tn">3.7</span><span>Hash joins</span></a>
+<a class="tl" href="#aggregates"><span class="tn">3.8</span><span>Aggregates, grouping and outer joins</span></a>
+<a class="tl" href="#distributed"><span class="tn">3.9</span><span>Operators on distributed data</span></a>
+<a class="tl" href="#buffer"><span class="tn">3.10</span><span>The buffer pool</span></a>
+<a class="tl" href="#replacement"><span class="tn">3.11</span><span>Buffer replacement policies</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">3.12</span><span>In the exam hall</span></a>
 <a href="../../../">All study guides</a>
 </div>
 </details>

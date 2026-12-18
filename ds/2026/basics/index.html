@@ -373,6 +373,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 .pyq>h4{margin:1.4em 0 .3em}
 .pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
 #main .pyq .pyqsrc:only-child{display:none}
+.toc a.tl, details.mtoc .mpanel>a.tl{display:grid; grid-template-columns:2.6em 1fr; align-items:baseline}
+a.tl .tn{font-variant-numeric:tabular-nums; font-size:.92em; color:var(--muted-fg); font-weight:500}
+a.tl.active .tn{color:var(--fg)}
 
 </style>
 </head>
@@ -385,13 +388,13 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
   <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/" aria-current="page"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
-  <a href="#read-first">Read this first</a>
-<a href="#logs">Logarithms, ceilings and floors</a>
-<a href="#units">Bytes, blocks and block accesses</a>
-<a href="#binary">Binary numbers and mod</a>
-<a href="#sets">Sets, bags and keys</a>
-<a href="#algebra">Relational algebra</a>
-<a href="#counting">Counting</a>
+  <a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#logs"><span class="tn">B.1</span><span>Logarithms, ceilings and floors</span></a>
+<a class="tl" href="#units"><span class="tn">B.2</span><span>Bytes, blocks and block accesses</span></a>
+<a class="tl" href="#binary"><span class="tn">B.3</span><span>Binary numbers and mod</span></a>
+<a class="tl" href="#sets"><span class="tn">B.4</span><span>Sets, bags and keys</span></a>
+<a class="tl" href="#algebra"><span class="tn">B.5</span><span>Relational algebra</span></a>
+<a class="tl" href="#counting"><span class="tn">B.6</span><span>Counting</span></a>
   </nav>
   <a class="other" href="../../../">All study guides</a>
 </aside>
@@ -401,13 +404,13 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="mpanel">
 <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/" aria-current="page"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
 <div class="mgrp">On this page</div>
-<a href="#read-first">Read this first</a>
-<a href="#logs">Logarithms, ceilings and floors</a>
-<a href="#units">Bytes, blocks and block accesses</a>
-<a href="#binary">Binary numbers and mod</a>
-<a href="#sets">Sets, bags and keys</a>
-<a href="#algebra">Relational algebra</a>
-<a href="#counting">Counting</a>
+<a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#logs"><span class="tn">B.1</span><span>Logarithms, ceilings and floors</span></a>
+<a class="tl" href="#units"><span class="tn">B.2</span><span>Bytes, blocks and block accesses</span></a>
+<a class="tl" href="#binary"><span class="tn">B.3</span><span>Binary numbers and mod</span></a>
+<a class="tl" href="#sets"><span class="tn">B.4</span><span>Sets, bags and keys</span></a>
+<a class="tl" href="#algebra"><span class="tn">B.5</span><span>Relational algebra</span></a>
+<a class="tl" href="#counting"><span class="tn">B.6</span><span>Counting</span></a>
 <a href="../../../">All study guides</a>
 </div>
 </details>

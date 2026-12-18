@@ -373,6 +373,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 .pyq>h4{margin:1.4em 0 .3em}
 .pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
 #main .pyq .pyqsrc:only-child{display:none}
+.toc a.tl, details.mtoc .mpanel>a.tl{display:grid; grid-template-columns:2.6em 1fr; align-items:baseline}
+a.tl .tn{font-variant-numeric:tabular-nums; font-size:.92em; color:var(--muted-fg); font-weight:500}
+a.tl.active .tn{color:var(--fg)}
 
 </style>
 </head>
@@ -385,20 +388,20 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
   <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/" aria-current="page"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
-  <a href="#read-first">Read this first</a>
-<a href="#relations">Data, relations and keys</a>
-<a href="#spj">Select, project and join</a>
-<a href="#sql">SQL SELECT</a>
-<a href="#datatypes">Data types and how values are stored</a>
-<a href="#large-values">Values larger than a page</a>
-<a href="#files">Files, segments and extents</a>
-<a href="#pages">Pages and heap files</a>
-<a href="#slotted">Slotted pages and tuple identifiers</a>
-<a href="#rows">Row formats and spanned records</a>
-<a href="#file-costs">Heap and sorted files, counting block accesses</a>
-<a href="#external-hashing">Static external hashing</a>
-<a href="#hash-files">Static hash files</a>
-<a href="#exam-hall">In the exam hall</a>
+  <a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#relations"><span class="tn">1.1</span><span>Data, relations and keys</span></a>
+<a class="tl" href="#spj"><span class="tn">1.2</span><span>Select, project and join</span></a>
+<a class="tl" href="#sql"><span class="tn">1.3</span><span>SQL SELECT</span></a>
+<a class="tl" href="#datatypes"><span class="tn">1.4</span><span>Data types and how values are stored</span></a>
+<a class="tl" href="#large-values"><span class="tn">1.5</span><span>Values larger than a page</span></a>
+<a class="tl" href="#files"><span class="tn">1.6</span><span>Files, segments and extents</span></a>
+<a class="tl" href="#pages"><span class="tn">1.7</span><span>Pages and heap files</span></a>
+<a class="tl" href="#slotted"><span class="tn">1.8</span><span>Slotted pages and tuple identifiers</span></a>
+<a class="tl" href="#rows"><span class="tn">1.9</span><span>Row formats and spanned records</span></a>
+<a class="tl" href="#file-costs"><span class="tn">1.10</span><span>Heap and sorted files, counting block accesses</span></a>
+<a class="tl" href="#external-hashing"><span class="tn">1.11</span><span>Static external hashing</span></a>
+<a class="tl" href="#hash-files"><span class="tn">1.12</span><span>Static hash files</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">1.13</span><span>In the exam hall</span></a>
   </nav>
   <a class="other" href="../../../">All study guides</a>
 </aside>
@@ -408,20 +411,20 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="mpanel">
 <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/" aria-current="page"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
 <div class="mgrp">On this page</div>
-<a href="#read-first">Read this first</a>
-<a href="#relations">Data, relations and keys</a>
-<a href="#spj">Select, project and join</a>
-<a href="#sql">SQL SELECT</a>
-<a href="#datatypes">Data types and how values are stored</a>
-<a href="#large-values">Values larger than a page</a>
-<a href="#files">Files, segments and extents</a>
-<a href="#pages">Pages and heap files</a>
-<a href="#slotted">Slotted pages and tuple identifiers</a>
-<a href="#rows">Row formats and spanned records</a>
-<a href="#file-costs">Heap and sorted files, counting block accesses</a>
-<a href="#external-hashing">Static external hashing</a>
-<a href="#hash-files">Static hash files</a>
-<a href="#exam-hall">In the exam hall</a>
+<a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#relations"><span class="tn">1.1</span><span>Data, relations and keys</span></a>
+<a class="tl" href="#spj"><span class="tn">1.2</span><span>Select, project and join</span></a>
+<a class="tl" href="#sql"><span class="tn">1.3</span><span>SQL SELECT</span></a>
+<a class="tl" href="#datatypes"><span class="tn">1.4</span><span>Data types and how values are stored</span></a>
+<a class="tl" href="#large-values"><span class="tn">1.5</span><span>Values larger than a page</span></a>
+<a class="tl" href="#files"><span class="tn">1.6</span><span>Files, segments and extents</span></a>
+<a class="tl" href="#pages"><span class="tn">1.7</span><span>Pages and heap files</span></a>
+<a class="tl" href="#slotted"><span class="tn">1.8</span><span>Slotted pages and tuple identifiers</span></a>
+<a class="tl" href="#rows"><span class="tn">1.9</span><span>Row formats and spanned records</span></a>
+<a class="tl" href="#file-costs"><span class="tn">1.10</span><span>Heap and sorted files, counting block accesses</span></a>
+<a class="tl" href="#external-hashing"><span class="tn">1.11</span><span>Static external hashing</span></a>
+<a class="tl" href="#hash-files"><span class="tn">1.12</span><span>Static hash files</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">1.13</span><span>In the exam hall</span></a>
 <a href="../../../">All study guides</a>
 </div>
 </details>

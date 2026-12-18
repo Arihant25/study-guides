@@ -295,3 +295,6 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 .pyq>h4{margin:1.4em 0 .3em}
 .pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
 #main .pyq .pyqsrc:only-child{display:none}
+.toc a.tl, details.mtoc .mpanel>a.tl{display:grid; grid-template-columns:2.6em 1fr; align-items:baseline}
+a.tl .tn{font-variant-numeric:tabular-nums; font-size:.92em; color:var(--muted-fg); font-weight:500}
+a.tl.active .tn{color:var(--fg)}

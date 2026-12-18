@@ -373,6 +373,9 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 .pyq>h4{margin:1.4em 0 .3em}
 .pyqsrc{font-size:.84rem; color:var(--muted-fg); margin:4px 0 14px}
 #main .pyq .pyqsrc:only-child{display:none}
+.toc a.tl, details.mtoc .mpanel>a.tl{display:grid; grid-template-columns:2.6em 1fr; align-items:baseline}
+a.tl .tn{font-variant-numeric:tabular-nums; font-size:.92em; color:var(--muted-fg); font-weight:500}
+a.tl.active .tn{color:var(--fg)}
 
 </style>
 </head>
@@ -385,18 +388,18 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
   <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/" aria-current="page"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
-  <a href="#read-first">Read this first</a>
-<a href="#extendible">Extendible hashing</a>
-<a href="#dynamic">Dynamic hashing</a>
-<a href="#linear">Linear hashing</a>
-<a href="#index-types">What an index is, and its four kinds</a>
-<a href="#index-costs">Block accesses with each kind of index</a>
-<a href="#sorting">External sorting</a>
-<a href="#multilevel">Multi-level indexes and search trees</a>
-<a href="#btree">B-trees, their order and their height</a>
-<a href="#bplustree">B+-trees, their order and their height</a>
-<a href="#bitmap">Bitmap indexes</a>
-<a href="#exam-hall">In the exam hall</a>
+  <a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#extendible"><span class="tn">2.1</span><span>Extendible hashing</span></a>
+<a class="tl" href="#dynamic"><span class="tn">2.2</span><span>Dynamic hashing</span></a>
+<a class="tl" href="#linear"><span class="tn">2.3</span><span>Linear hashing</span></a>
+<a class="tl" href="#index-types"><span class="tn">2.4</span><span>What an index is, and its four kinds</span></a>
+<a class="tl" href="#index-costs"><span class="tn">2.5</span><span>Block accesses with each kind of index</span></a>
+<a class="tl" href="#sorting"><span class="tn">2.6</span><span>External sorting</span></a>
+<a class="tl" href="#multilevel"><span class="tn">2.7</span><span>Multi-level indexes and search trees</span></a>
+<a class="tl" href="#btree"><span class="tn">2.8</span><span>B-trees, their order and their height</span></a>
+<a class="tl" href="#bplustree"><span class="tn">2.9</span><span>B+-trees, their order and their height</span></a>
+<a class="tl" href="#bitmap"><span class="tn">2.10</span><span>Bitmap indexes</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">2.11</span><span>In the exam hall</span></a>
   </nav>
   <a class="other" href="../../../">All study guides</a>
 </aside>
@@ -406,18 +409,18 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <div class="mpanel">
 <nav class="pages" aria-label="Pages of the guide"><a href="../"><b>0</b><span>Start here<small>How the course runs, what to revise, the plan</small></span></a><a href="../basics/"><b>B</b><span>Basics<small>Logs, ceilings, bytes, binary, sets, bags, relational algebra</small></span></a><a href="../storage/"><b>1</b><span>Storage<small>L01–L06: relations, data types, pages, files, external hashing</small></span></a><a href="../indexing/" aria-current="page"><b>2</b><span>Hashing and indexes<small>L07–L10, L16: dynamic hashing, indexes, B+-trees, bitmaps</small></span></a><a href="../execution/"><b>3</b><span>Operators and buffers<small>L11–L15: columnar storage, joins, distribution, buffer pool</small></span></a><a href="../transactions/"><b>4</b><span>Transactions<small>L17–L22: serializability, 2PL, timestamps, OCC, MVCC, Quiz 2</small></span></a><a href="../queries/"><b>5</b><span>Query processing<small>L23–L25: query trees, size estimates, join order, the assignment</small></span></a><a href="../practice/"><b>P</b><span>Practice papers<small>A mock mid-sem and a mock end-sem, written for this guide</small></span></a><a href="../sheet/"><b>F</b><span>Formula sheet<small>Every formula on one page, with where it comes from</small></span></a></nav>
 <div class="mgrp">On this page</div>
-<a href="#read-first">Read this first</a>
-<a href="#extendible">Extendible hashing</a>
-<a href="#dynamic">Dynamic hashing</a>
-<a href="#linear">Linear hashing</a>
-<a href="#index-types">What an index is, and its four kinds</a>
-<a href="#index-costs">Block accesses with each kind of index</a>
-<a href="#sorting">External sorting</a>
-<a href="#multilevel">Multi-level indexes and search trees</a>
-<a href="#btree">B-trees, their order and their height</a>
-<a href="#bplustree">B+-trees, their order and their height</a>
-<a href="#bitmap">Bitmap indexes</a>
-<a href="#exam-hall">In the exam hall</a>
+<a class="tl" href="#read-first"><span class="tn"></span><span>Read this first</span></a>
+<a class="tl" href="#extendible"><span class="tn">2.1</span><span>Extendible hashing</span></a>
+<a class="tl" href="#dynamic"><span class="tn">2.2</span><span>Dynamic hashing</span></a>
+<a class="tl" href="#linear"><span class="tn">2.3</span><span>Linear hashing</span></a>
+<a class="tl" href="#index-types"><span class="tn">2.4</span><span>What an index is, and its four kinds</span></a>
+<a class="tl" href="#index-costs"><span class="tn">2.5</span><span>Block accesses with each kind of index</span></a>
+<a class="tl" href="#sorting"><span class="tn">2.6</span><span>External sorting</span></a>
+<a class="tl" href="#multilevel"><span class="tn">2.7</span><span>Multi-level indexes and search trees</span></a>
+<a class="tl" href="#btree"><span class="tn">2.8</span><span>B-trees, their order and their height</span></a>
+<a class="tl" href="#bplustree"><span class="tn">2.9</span><span>B+-trees, their order and their height</span></a>
+<a class="tl" href="#bitmap"><span class="tn">2.10</span><span>Bitmap indexes</span></a>
+<a class="tl" href="#exam-hall"><span class="tn">2.11</span><span>In the exam hall</span></a>
 <a href="../../../">All study guides</a>
 </div>
 </details>

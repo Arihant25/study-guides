@@ -58,10 +58,13 @@ for (const page of built) {
   const meta = (body.match(/<!--desc:([\s\S]*?)-->/) || [, page.sub])[1].trim();
 
   // "On this page": every <h2 id> becomes a sidebar link. Headings may hold TeX, so strip it.
-  const heads = [...body.matchAll(/<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(m => ({ id: m[1], text: strip(m[2].replace(/<span class="num">[\s\S]*?<\/span>/, '')) }));
+  // The list is numbered with each heading's own section number (1.1, B.2, ...); a page with
+  // no numbered headings counts 1, 2, 3.
+  const heads = [...body.matchAll(/<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(m => ({ id: m[1], num: strip((m[2].match(/<span class="num">([\s\S]*?)<\/span>/) || [, ''])[1]), text: strip(m[2].replace(/<span class="num">[\s\S]*?<\/span>/, '')) }));
+  if (!heads.some(h => h.num)) heads.forEach((h, k) => { h.num = String(k + 1); });
   const pagesNav = `<nav class="pages" aria-label="Pages of the guide">${built.map(p =>
     `<a href="${href(p)}"${p === page ? ' aria-current="page"' : ''}><b>${p.n}</b><span>${p.title}<small>${p.sub}</small></span></a>`).join('')}</nav>`;
-  const toc = heads.map(h => `<a href="#${h.id}">${esc(h.text)}</a>`).join('\n');
+  const toc = heads.map(h => `<a class="tl" href="#${h.id}"><span class="tn">${esc(h.num)}</span><span>${esc(h.text)}</span></a>`).join('\n');
   const i = built.indexOf(page), prev = built[i - 1], next = built[i + 1];
   const pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="${href(prev)}"><small>Previous</small>${prev.title}</a>` : '<span></span>'}${next ? `<a class="nx" href="${href(next)}"><small>Next</small>${next.title}</a>` : '<span></span>'}</nav>`;
 
