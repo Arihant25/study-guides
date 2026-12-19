@@ -200,6 +200,9 @@ math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
 .tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
 .tbl tr:nth-child(even) td{background:var(--muted-2)}
 .tbl td.c, .tbl th.c{text-align:center}
+.tbl td.nw{white-space:nowrap}
+.tbl tr.grp th{background:var(--muted); color:var(--muted-fg); padding-top:12px}
+.tbl.secs tr td{background:none}
 
 /* figures */
 figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
@@ -445,16 +448,22 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>The derivation boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line. Read the lines first, then open the explanations you need.</p>
 <p>You need the relational algebra symbols from <a href="../basics/#algebra">B.5</a> (σ, π, ⋈, ×, δ, γ), sets and bags from <a href="../basics/#sets">B.4</a>, and the counting from <a href="../basics/#counting">B.6</a>. The join algorithms named in <a href="#physical">5.8</a> are explained in <a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>.</p>
 
-<table class="tbl">
+<table class="tbl secs">
 <tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
-<tr><td>5.1 to 5.3 Steps, query trees, heuristic optimisation, rules</td><td>L23</td><td>1.5 h</td></tr>
-<tr><td>5.4 Sets and bags</td><td>L24</td><td>0.5 h</td></tr>
-<tr><td>5.5 Estimating result sizes</td><td>L24</td><td>2 h</td></tr>
-<tr><td>5.6 Histograms and comparing plans</td><td>L24, L25</td><td>0.5 h</td></tr>
-<tr><td>5.7 Join order and dynamic programming</td><td>L25</td><td>2 h</td></tr>
-<tr><td>5.8 Physical plans and pipelining</td><td>L25</td><td>0.5 h</td></tr>
-<tr><td>5.9 The 2026 assignment solved</td><td>Assignment</td><td>1.5 h</td></tr>
-<tr><td>5.10 In the exam hall</td><td></td><td>0.5 h</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 1 · <span>L23 · Query processing and heuristic optimisation</span></th></tr>
+<tr><td><a href="#steps">5.1 From SQL text to a result</a></td><td>L23</td><td class="nw">10 min</td></tr>
+<tr><td><a href="#heuristic">5.2 Query trees and heuristic optimisation</a></td><td>L23</td><td class="nw">45 min</td></tr>
+<tr><td><a href="#rules">5.3 Transformation rules</a></td><td>L23</td><td class="nw">35 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 2 · <span>L24 · Bags and estimating sizes</span></th></tr>
+<tr><td><a href="#bags">5.4 Sets and bags</a></td><td>L24</td><td class="nw">30 min</td></tr>
+<tr><td><a href="#estimation">5.5 Estimating the size of a result</a></td><td>L24</td><td class="nw">2 h</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 3 · <span>L24 and L25 · Choosing a plan by cost</span></th></tr>
+<tr><td><a href="#cost-based">5.6 Histograms and comparing two plans</a></td><td>L24, L25</td><td class="nw">30 min</td></tr>
+<tr><td><a href="#join-order">5.7 Join order and dynamic programming</a></td><td>L25</td><td class="nw">2 h</td></tr>
+<tr><td><a href="#physical">5.8 Physical plans and pipelining</a></td><td>L25</td><td class="nw">30 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 4 · <span>The 2026 assignment and the exam</span></th></tr>
+<tr><td><a href="#qp-assignment">5.9 The query processing assignment, solved</a></td><td>Assignment</td><td class="nw">1 h 30 min</td></tr>
+<tr><td><a href="#exam-hall">5.10 In the exam hall</a></td><td></td><td class="nw">30 min</td></tr>
 </table>
 <p>The times add up to 9 hours. If you are short of time, do 5.5 and 5.7 first. Almost every numerical question on this part of the course is a size estimate or a join order, and the assignment needs both.</p>
 <p class="small">Based on the Spring 2026 slides (L23 to L25) and the query processing assignment. A few slides have errors, and this page says where and shows why. The L25 join-order example lists V(U,d) = 100, but its numbers only work with 1000.</p>
@@ -1298,7 +1307,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="qp-assignment"><span class="num">5.9</span>The query processing assignment, solved<span class="est"><span class="sr">, time to budget </span>1 h 30 min</span></h2>
-<p class="slides">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
+<p class="slides" data-from="Assignment">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
 <p class="oneline">Four-hop cheapest paths in a graph stored as a table, planned first by heuristics and then by cost.</p>
 <p>This was the one assignment on L23 to L25. It uses everything on this page, so it is the best model of what a long question on query processing looks like. Here is the task in short.</p>
 <div class="card ex"><span class="tag">The task</span>

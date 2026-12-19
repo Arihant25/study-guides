@@ -17,7 +17,7 @@ A long multi-page guide is intimidating to someone in this position. Give them o
 
 Put these sections in this order.
 
-1. **Read this first.** List the syllabus topics in the order the page covers them, with a time budget for each that adds up correctly. Say which parts matter most if time runs out. Explain how the exam is marked (for example, a correct formula with no steps may get 0 marks). Say plainly what the page is based on and what is uncertain, such as a syllabus taken from a photo of the board, or topics with no past questions.
+1. **Read this first.** List the syllabus topics in a table with one row per section, in page order. Each row has a link to the section, the lecture it comes from and its time. Use the page's parts as dividers. Do not merge sections into rows such as "1.6 to 1.9", because the reader cannot see what the grouping is based on or how long each section takes. Say which parts matter most if time runs out. Explain how the exam is marked (for example, a correct formula with no steps may get 0 marks). Say plainly what the page is based on and what is uncertain, such as a syllabus taken from a photo of the board, or topics with no past questions.
 2. **Part 0, the basics.** Teach every background idea that the later parts use, with a tiny example for each. Put one or two "Try it" questions at the end of each basics section.
 3. **One part per syllabus topic.** For each part, give:
    - a plain explanation of what the model or system is
@@ -30,7 +30,7 @@ Put these sections in this order.
 Put a back-to-top button on the page.
 
 **Give every numbered section a time estimate next to its heading.** The reader should know how long each section takes without scrolling back to the table at the top. For example, "2.1 Extendible hashing" has a small "55 min" tag beside it.
-- Take the times from the "Read this first" table so the two always agree. When a table row covers several sections ("2.1 to 2.3, 2 h"), split its time over those sections in proportion to their length. Round to 5 minutes and make the parts add back up to the row.
+- Keep each time in one place, the tag in the heading. Have the build script generate the "Read this first" table and every total from those tags, so they cannot disagree. This includes totals quoted on the start page. Round to 5 minutes.
 - Write the time as "35 min", "1 h" or "1 h 15 min".
 - Style it as a quiet tag rather than as part of the heading: a small muted pill after the heading text, with no accent colour and with `white-space: nowrap`. Give it visually hidden text in front ("time to budget") so a screen reader does not run the time into the title.
 - Keep the estimate out of the sidebar and the "On this page" list. When that list is built from the headings, strip the tag first.
@@ -134,7 +134,7 @@ Use headless Chrome (Puppeteer) with every `<details>` opened, at 360, 390 and 1
 - no `li` or `p` in `main` has `scrollWidth > clientWidth`
 - no maths element with an overflow setting has horizontal overflow
 - the build reports 0 TeX errors
-- every numbered section has a time estimate, and the estimates in each table row add up to that row's time
+- every numbered section has a time estimate, and every stated total equals the sum of the section times
 
 Also take screenshots of a few answers and derivation boxes and look at them. This is how the stray scrollbars, the clipped lines and the awkward square root were found.
 

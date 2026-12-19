@@ -2,7 +2,7 @@
 <header class="hero">
   <div class="kicker">DS 2026 prep · Page 1</div>
   <h1>Storage</h1>
-  <p class="lead">Lectures L01 to L06 of the 2026 course. It starts with what a relation is and ends with the cost of finding a row in a file of a billion rows. Most of the exam-style arithmetic in the course (blocking factors, block accesses, I/O counts) starts on this page. Budget about 7 hours with pen and paper.</p>
+  <p class="lead">Lectures L01 to L06 of the 2026 course. It starts with what a relation is and ends with the cost of finding a row in a file of a billion rows. Most of the exam-style arithmetic in the course (blocking factors, block accesses, I/O counts) starts on this page. Budget about {{TIME}} with pen and paper.</p>
 </header>
 
 <section>
@@ -10,16 +10,8 @@
 <p>This page follows the lectures in order. Each section explains one idea in plain words, gives its formulas with a small worked example, shows the method the course expects in two levels, and ends with questions. Questions marked "L06 slide" are problems the instructor put on the slides. "Class notes" marks a worked example from the handwritten board notes (up to 3 February 2026). "Practice" means the question was written for this guide.</p>
 <p>The method boxes have two levels. The numbered lines are what you would write on an exam paper. Under a line, the small "Why" link opens a step-by-step explanation of that line, one action per step. Read the lines first, then open the explanations you need.</p>
 <p>If logarithms, ceilings or "block access" are unfamiliar, read the <a href="../basics/#logs">basics on logarithms</a> and <a href="../basics/#units">units and blocks</a> first. This page uses both constantly.</p>
-<table class="tbl">
-<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
-<tr><td>1.1 to 1.3 Relations, keys, select, project, join, SQL</td><td>L01</td><td>1 h</td></tr>
-<tr><td>1.4 to 1.5 Data types, float encoding, large values</td><td>L02</td><td>1 h</td></tr>
-<tr><td>1.6 to 1.9 Files, segments, pages, slotted pages, rows</td><td>L03 to L05</td><td>1.5 h</td></tr>
-<tr><td>1.10 Heap and sorted files, block access counts</td><td>L06</td><td>1.5 h</td></tr>
-<tr><td>1.11 to 1.12 Static external hashing and hash files</td><td>L06</td><td>1.5 h</td></tr>
-<tr><td>1.13 In the exam hall</td><td></td><td>0.5 h</td></tr>
-</table>
-<p>The times add up to 7 hours. If you are short of time, do 1.10 and 1.11 first. They are pure computation, and the index and query cost questions on later pages are built on them.</p>
+{{SECTIONS}}
+<p>The times add up to {{TIME}}. If you are short of time, do 1.10 and 1.11 first. They are pure computation, and the index and query cost questions on later pages are built on them.</p>
 <div class="notice"><p><strong>What this page is based on.</strong> It uses the 2026 slides for L01 to L06 and the class notes. There are no past exam papers for this course in the material, so the exam format is not known. Where the slides contain an arithmetic slip, this page says so and shows the correct number.</p></div>
 </section>
 

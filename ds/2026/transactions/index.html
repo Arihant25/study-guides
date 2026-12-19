@@ -200,6 +200,9 @@ math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
 .tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
 .tbl tr:nth-child(even) td{background:var(--muted-2)}
 .tbl td.c, .tbl th.c{text-align:center}
+.tbl td.nw{white-space:nowrap}
+.tbl tr.grp th{background:var(--muted); color:var(--muted-fg); padding-top:12px}
+.tbl.secs tr td{background:none}
 
 /* figures */
 figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
@@ -452,17 +455,31 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h2 id="read-first">Read this first</h2>
 <p>This half of the course is about many users reading and writing the same data at the same time. The lectures were taught out of order (locking in L17 and timestamps in L18 came before the definitions in L19 to L21), so this page puts the definitions first. Read it top to bottom.</p>
 <p>Almost every question on this topic is a small puzzle on paper. You are given a few transactions and a <em class="t">schedule</em> (an order of their reads and writes), and you are asked whether it is serializable, whether it is recoverable, what two-phase locking or timestamp ordering would do with it, or you are asked to build a schedule with some property. The 2026 Quiz 2 was exactly that kind of task (section 4.14). Each test has a "Write this in the exam" recipe. Learn the recipes and do the questions on paper.</p>
-<table class="tbl">
-<tr><th>Section</th><th>Lectures</th><th>Time</th></tr>
-<tr><td>4.1 to 4.3 Transactions, what goes wrong, ACID</td><td>L19, L20, L21</td><td>1 h</td></tr>
-<tr><td>4.4 to 4.5 Schedules, conflicts, the serializability graph</td><td>L21</td><td>1.5 h</td></tr>
-<tr><td>4.6 to 4.7 Recoverability and view serializability</td><td>L21</td><td>1.5 h</td></tr>
-<tr><td>4.8 to 4.9 Locking, two-phase locking, deadlocks</td><td>L17</td><td>1 h</td></tr>
-<tr><td>4.10 Timestamp ordering</td><td>L18</td><td>1 h</td></tr>
-<tr><td>4.11 to 4.12 Optimistic and multi-version concurrency control</td><td>L22</td><td>1 h</td></tr>
-<tr><td>4.13 Recovery from failures (not in the 2026 slides)</td><td>2027 outline</td><td>1 h</td></tr>
-<tr><td>4.14 Quiz 2 (2026) task, solved</td><td>L17 to L21</td><td>1.5 h</td></tr>
-<tr><td>4.15 In the exam hall</td><td></td><td>0.5 h</td></tr>
+<table class="tbl secs">
+<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 1 · <span>L19, L20 · Transactions and what goes wrong</span></th></tr>
+<tr><td><a href="#transactions">4.1 What a transaction is</a></td><td>L19, L20</td><td class="nw">30 min</td></tr>
+<tr><td><a href="#anomalies">4.2 What goes wrong without control</a></td><td>L20</td><td class="nw">20 min</td></tr>
+<tr><td><a href="#acid">4.3 The ACID properties</a></td><td>L21</td><td class="nw">10 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 2 · <span>L21 · Serializability</span></th></tr>
+<tr><td><a href="#schedules">4.4 Schedules and conflicting operations</a></td><td>L21</td><td class="nw">30 min</td></tr>
+<tr><td><a href="#conflict-serializability">4.5 Conflict serializability and the serializability graph</a></td><td>L21</td><td class="nw">1 h</td></tr>
+<tr><td><a href="#recoverability">4.6 Recoverable, cascadeless and strict schedules</a></td><td>L21</td><td class="nw">50 min</td></tr>
+<tr><td><a href="#view-serializability">4.7 View serializability</a></td><td>L21</td><td class="nw">40 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 3 · <span>L17 · Locking</span></th></tr>
+<tr><td><a href="#locking">4.8 Locks and two-phase locking</a></td><td>L17</td><td class="nw">45 min</td></tr>
+<tr><td><a href="#deadlock">4.9 Deadlocks and lock granularity</a></td><td>L17</td><td class="nw">15 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 4 · <span>L18 · Timestamp ordering</span></th></tr>
+<tr><td><a href="#timestamp">4.10 Timestamp ordering</a></td><td>L18</td><td class="nw">1 h</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 5 · <span>L22 · Optimistic and multi-version concurrency control</span></th></tr>
+<tr><td><a href="#occ">4.11 Optimistic concurrency control</a></td><td>L22</td><td class="nw">25 min</td></tr>
+<tr><td><a href="#mvcc">4.12 Multi-version concurrency control</a></td><td>L22</td><td class="nw">35 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 6 · <span>Not in the 2026 slides · Recovery</span></th></tr>
+<tr><td><a href="#recovery">4.13 Recovery from failures</a></td><td>Not in the 2026 slides</td><td class="nw">1 h</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 7 · <span>Quiz 2, 2026 · Building schedules</span></th></tr>
+<tr><td><a href="#quiz2">4.14 The 2026 Quiz 2 task, solved</a></td><td>Quiz 2, 2026</td><td class="nw">1 h 30 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">To finish</th></tr>
+<tr><td><a href="#exam-hall">4.15 In the exam hall</a></td><td></td><td class="nw">30 min</td></tr>
 </table>
 <p>The times add up to 10 hours. If you are short of time, do 4.4, 4.5, 4.6, 4.8 and 4.10. Those are the tests that Quiz 2 asked for.</p>
 <div class="notice"><p><strong>What this page is based on.</strong> The L17 to L22 slides, and a group's submitted answer to the 2026 Quiz 2 (the only trace of that task in the course folder). There are no past exam papers, so the exam format is not known. Questions marked "L21 slide" and so on are the slide examples. Questions marked "Practice" were written for this guide. Where a slide has a typo, this page says so and shows the corrected version.</p></div>
@@ -1364,7 +1381,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="recovery"><span class="num">4.13</span>Recovery from failures<span class="est"><span class="sr">, time to budget </span>1 h</span></h2>
-<p class="slides">No 2026 slides · Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, chapter on coping with system failures</p>
+<p class="slides" data-from="Not in the 2026 slides">No 2026 slides · Garcia-Molina, Ullman and Widom, <em>Database Systems: The Complete Book</em>, chapter on coping with system failures</p>
 <p class="oneline">The database writes a log of every change before the change reaches the disk, and after a crash it reads the log to undo or redo work.</p>
 <div class="notice"><p><strong>Why this section is here.</strong> No 2026 slide deck covers recovery. L14 and L20 only say "more in recovery management". Both the Spring 2026 and Spring 2027 course outlines list "coping with system failures" and "transaction management" as units. The 2026 lectures skipped it anyway, so 2027 may too. It is taught here from the standard textbook treatment (the outline's first reference, which is also "Complete DB Book.pdf" in the 2026 course folder). Expect the 2027 slides to differ in notation.</p></div>
 <h3>The problem</h3>
@@ -1533,7 +1550,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="quiz2"><span class="num">4.14</span>The 2026 Quiz 2 task, solved<span class="est"><span class="sr">, time to budget </span>1 h 30 min</span></h2>
-<p class="slides">Uses 4.4 to 4.10</p>
+<p class="slides" data-from="Quiz 2, 2026">Uses 4.4 to 4.10</p>
 <p class="oneline">Quiz 2 asked you to invent transactions and then build schedules with given properties, which tests every recipe on this page at once.</p>
 <div class="notice"><p><strong>Where the question comes from.</strong> The question paper is not in the course folder. The wording below is reconstructed from one group's submitted answer, which states the set-up and the parts it answers. The marks for each part are not known. Because students chose their own transactions, the answers here use transactions chosen for this guide, and every claim is checked step by step. The group's answer is not reproduced or graded here.</p></div>
 <p>The task as reconstructed:</p>

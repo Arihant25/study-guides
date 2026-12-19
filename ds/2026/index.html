@@ -200,6 +200,9 @@ math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
 .tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
 .tbl tr:nth-child(even) td{background:var(--muted-2)}
 .tbl td.c, .tbl th.c{text-align:center}
+.tbl td.nw{white-space:nowrap}
+.tbl tr.grp th{background:var(--muted); color:var(--muted-fg); padding-top:12px}
+.tbl.secs tr td{background:none}
 
 /* figures */
 figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
@@ -445,17 +448,17 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <table class="tbl collapse-last">
 <thead><tr><th>Page</th><th>What it covers</th><th>Lectures</th><th>Time</th></tr></thead>
 <tbody>
-<tr><td><a href="basics/">Basics</a><span class="sm">about 3 h</span></td><td>Logarithms and ceilings, bytes and blocks, the block-access cost model, binary numbers and mod, sets and bags, relational algebra symbols, counting</td><td>Background for all</td><td>about 3 h</td></tr>
-<tr><td><a href="storage/">1 · Storage</a><span class="sm">about 6 h</span></td><td>Relations, keys and integrity constraints, SQL, data types, pages and slotted pages, files, heap and sorted file costs, static external hashing</td><td>L01 to L06</td><td>about 6 h</td></tr>
-<tr><td><a href="indexing/">2 · Hashing and indexes</a><span class="sm">about 8 h</span></td><td>Extendible, dynamic and linear hashing, the four kinds of index and their block-access costs, external sorting, B-trees, B+-trees, bitmap indexes</td><td>L07 to L10, L16</td><td>about 8 h</td></tr>
-<tr><td><a href="execution/">3 · Operators and buffers</a><span class="sm">about 6 h</span></td><td>Partitioning, compression, row and column storage, Parquet, select and project, join algorithms and their costs, distributed joins, the buffer pool, page replacement</td><td>L11 to L15</td><td>about 6 h</td></tr>
-<tr><td><a href="transactions/">4 · Transactions</a><span class="sm">about 8 h</span></td><td>ACID, anomalies, schedules, conflict and view serializability, recoverability, two-phase locking, deadlock, timestamp ordering, OCC, MVCC, the Quiz 2 task solved</td><td>L17 to L22</td><td>about 8 h</td></tr>
-<tr><td><a href="queries/">5 · Query processing</a><span class="sm">about 6 h</span></td><td>Query trees, heuristic optimisation, transformation rules, size estimation, cost-based plans, join order by dynamic programming, the assignment solved</td><td>L23 to L25</td><td>about 6 h</td></tr>
-<tr><td><a href="practice/">Practice papers</a><span class="sm">about 5 h</span></td><td>A mock mid-sem and a mock end-sem with worked answers, written for this guide</td><td>All</td><td>about 5 h</td></tr>
+<tr><td><a href="basics/">Basics</a><span class="sm">3 h</span></td><td>Logarithms and ceilings, bytes and blocks, the block-access cost model, binary numbers and mod, sets and bags, relational algebra symbols, counting</td><td>Background for all</td><td>3 h</td></tr>
+<tr><td><a href="storage/">1 · Storage</a><span class="sm">7 h</span></td><td>Relations, keys and integrity constraints, SQL, data types, pages and slotted pages, files, heap and sorted file costs, static external hashing</td><td>L01 to L06</td><td>7 h</td></tr>
+<tr><td><a href="indexing/">2 · Hashing and indexes</a><span class="sm">8 h 15 min</span></td><td>Extendible, dynamic and linear hashing, the four kinds of index and their block-access costs, external sorting, B-trees, B+-trees, bitmap indexes</td><td>L07 to L10, L16</td><td>8 h 15 min</td></tr>
+<tr><td><a href="execution/">3 · Operators and buffers</a><span class="sm">9 h</span></td><td>Partitioning, compression, row and column storage, Parquet, select and project, join algorithms and their costs, distributed joins, the buffer pool, page replacement</td><td>L11 to L15</td><td>9 h</td></tr>
+<tr><td><a href="transactions/">4 · Transactions</a><span class="sm">10 h</span></td><td>ACID, anomalies, schedules, conflict and view serializability, recoverability, two-phase locking, deadlock, timestamp ordering, OCC, MVCC, the Quiz 2 task solved</td><td>L17 to L22</td><td>10 h</td></tr>
+<tr><td><a href="queries/">5 · Query processing</a><span class="sm">9 h</span></td><td>Query trees, heuristic optimisation, transformation rules, size estimation, cost-based plans, join order by dynamic programming, the assignment solved</td><td>L23 to L25</td><td>9 h</td></tr>
+<tr><td><a href="practice/">Practice papers</a><span class="sm">5 h 25 min</span></td><td>A mock mid-sem and a mock end-sem with worked answers, written for this guide</td><td>All</td><td>5 h 25 min</td></tr>
 <tr><td><a href="sheet/">Formula sheet</a><span class="sm">keep open</span></td><td>Every formula in one table, with the section it comes from</td><td>All</td><td>keep open</td></tr>
 </tbody>
 </table>
-<p>That adds up to about 42 hours. If you have less time, do the basics and Pages 1 and 2 properly, then Page 4. Block-access counting and serializability are the two skills that come back in almost every later topic.</p>
+<p>That adds up to about 52 hours. If you have less time, do the basics and Pages 1 and 2 properly, then Page 4. Block-access counting and serializability are the two skills that come back in almost every later topic.</p>
 </section>
 
 <section>
@@ -568,7 +571,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <section>
 <h2 id="plan">A three-week plan before the semester</h2>
-<p>The semester starts in early January, so there are about three weeks left. At two to three hours a day you can get through the whole guide. If you have less time, stop after week 2.</p>
+<p>The semester starts in early January, so there are about three weeks left. At about two and a half hours a day you can get through the whole guide. If you have less time, stop after week 2.</p>
 <table class="tbl">
 <thead><tr><th>Week</th><th>Read</th><th>Also do</th></tr></thead>
 <tbody>

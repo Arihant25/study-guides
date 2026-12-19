@@ -200,6 +200,9 @@ math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
 .tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
 .tbl tr:nth-child(even) td{background:var(--muted-2)}
 .tbl td.c, .tbl th.c{text-align:center}
+.tbl td.nw{white-space:nowrap}
+.tbl tr.grp th{background:var(--muted); color:var(--muted-fg); padding-top:12px}
+.tbl.secs tr td{background:none}
 
 /* figures */
 figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
@@ -437,24 +440,34 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <header class="hero">
   <div class="kicker">DS 2026 prep · Page 2</div>
   <h1>Hashing and indexes</h1>
-  <p class="lead">Lectures L07 to L10 and L16 of the 2026 course, with the worked block-access calculations from the handwritten class notes. This page is about one question. How few disk blocks can we read to find the rows we want? Budget about 9 hours with pen and paper.</p>
+  <p class="lead">Lectures L07 to L10 and L16 of the 2026 course, with the worked block-access calculations from the handwritten class notes. This page is about one question. How few disk blocks can we read to find the rows we want? Budget about 8 hours 15 minutes with pen and paper.</p>
 </header>
 
 <section>
 <h2 id="read-first">Read this first</h2>
 <p>Page 1 showed that a heap file needs to read about half the file to find one row, and a sorted file needs a binary search. This page adds the structures that do better. Hashing jumps straight to a bucket. An index is a small sorted file of (value, pointer) pairs that is searched instead of the data. A B+-tree is an index arranged as a short, wide tree.</p>
 <p>Most of what the course can ask from this material is computation. How many block accesses does a lookup take with each kind of index? What is the order of a B+-tree node, and how many levels does the tree need? Where does each key go when it is inserted into an extendible or linear hash file? Those are the parts this page works through in full.</p>
-<table class="tbl">
+<table class="tbl secs">
 <tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
-<tr><td>2.1 to 2.3 Extendible, dynamic and linear hashing</td><td>L07</td><td>2 h</td></tr>
-<tr><td>2.4 Kinds of index</td><td>L08</td><td>45 min</td></tr>
-<tr><td>2.5 Block accesses with each index (the class-notes example)</td><td>Class notes, pages 13 to 30</td><td>2 h</td></tr>
-<tr><td>2.6 External sorting</td><td>L09, class notes pages 47 to 49</td><td>45 min</td></tr>
-<tr><td>2.7 to 2.9 Multi-level indexes, B-trees and B+-trees</td><td>L10, class notes pages 31 to 45</td><td>2 h</td></tr>
-<tr><td>2.10 Bitmap indexes</td><td>L16</td><td>30 min</td></tr>
-<tr><td>2.11 In the exam hall</td><td></td><td>15 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 1 · <span>L07 · Dynamic, extendable and linear hashing</span></th></tr>
+<tr><td><a href="#extendible">2.1 Extendible hashing</a></td><td>L07</td><td class="nw">55 min</td></tr>
+<tr><td><a href="#dynamic">2.2 Dynamic hashing</a></td><td>L07</td><td class="nw">15 min</td></tr>
+<tr><td><a href="#linear">2.3 Linear hashing</a></td><td>L07</td><td class="nw">50 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 2 · <span>L08 · Indices, and the class-notes calculations</span></th></tr>
+<tr><td><a href="#index-types">2.4 What an index is, and its four kinds</a></td><td>L08</td><td class="nw">45 min</td></tr>
+<tr><td><a href="#index-costs">2.5 Block accesses with each kind of index</a></td><td>L08, class notes</td><td class="nw">2 h</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 3 · <span>L09 · Sorting</span></th></tr>
+<tr><td><a href="#sorting">2.6 External sorting</a></td><td>L09, class notes</td><td class="nw">45 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 4 · <span>L10 · Trees</span></th></tr>
+<tr><td><a href="#multilevel">2.7 Multi-level indexes and search trees</a></td><td>L10</td><td class="nw">25 min</td></tr>
+<tr><td><a href="#btree">2.8 B-trees, their order and their height</a></td><td>L10, class notes</td><td class="nw">25 min</td></tr>
+<tr><td><a href="#bplustree">2.9 B+-trees, their order and their height</a></td><td>L10, class notes</td><td class="nw">1 h 10 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">Part 5 · <span>L16 · Bitmap indices</span></th></tr>
+<tr><td><a href="#bitmap">2.10 Bitmap indexes</a></td><td>L16</td><td class="nw">30 min</td></tr>
+<tr class="grp"><th colspan="3" scope="colgroup">To finish</th></tr>
+<tr><td><a href="#exam-hall">2.11 In the exam hall</a></td><td></td><td class="nw">15 min</td></tr>
 </table>
-<p>The times add up to about 9 hours. If you are short of time, do 2.5 and 2.9 first. They are the calculations the instructor worked on the board, so they are the most likely to come back in an exam.</p>
+<p>The times add up to 8 hours 15 minutes. If you are short of time, do 2.5 and 2.9 first. They are the calculations the instructor worked on the board, so they are the most likely to come back in an exam.</p>
 <div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L07 (hashing), L08 (indexes), L09 (sorting), L10 (trees) and L16 (bitmaps), and the handwritten notes the instructor wrote in class up to 3 February 2026. There are no past exam papers for this course in the material, so the exam format is not known. Questions marked "L07 slide" or "Class notes" are worked examples from the course. Questions marked "Practice" were written for this guide in the same style, and their numbers were checked by hand.</p>
 <p><strong>Where the sources slip.</strong> The board notes make three small arithmetic slips (a blocking factor of 50 instead of 51, a B-tree order of 33 instead of 34, and 51 leaf entries instead of 50). The final answers do not change, and each slip is pointed out where it happens. The linear hashing pictures on L07 slide 11 also drift from the rule on the slide before it. Section 2.3 follows the rule. The general formula on page 29 of the class notes takes the logarithm of the wrong number, which 2.5 explains.</p></div>
 <p>You need <a href="../basics/#logs">logarithms and ceilings</a>, <a href="../basics/#units">bytes and blocks</a> and <a href="../basics/#binary">binary numbers and mod</a> from the basics page, and the <a href="../storage/#file-costs">blocking factor and file costs</a> from Page 1.</p>

@@ -49,12 +49,44 @@ function pickPyq(fromSlug, id, intoSlug) {
   return block.replace(/<\/div>$/, `<p class="pyqsrc">This question is also in the <a href="${where}">${PAPER[fromSlug]}</a>.</p>\n</div>`);
 }
 
+// Times come only from the <span class="est"> tags. {{TIME}} is this page's total in words,
+// {{TIME:storage}} another page's total, {{TIME:all}} the whole guide, and {{SECTIONS}} the
+// "Read this first" table with one linked row per numbered section, divided by the page's parts.
+const EST = /<span class="est">([\s\S]*?)<\/span>/;
+const mins = t => { const h = t.match(/([\d.]+) h/), m = t.match(/(\d+) min/); return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); };
+const total = p => [...fs.readFileSync(path.join('src/2026', p.src), 'utf8').matchAll(new RegExp(EST, 'g'))].reduce((s, m) => s + mins(m[1]), 0);
+const short = n => [Math.floor(n / 60) && `${Math.floor(n / 60)} h`, n % 60 && `${n % 60} min`].filter(Boolean).join(' ');
+const long = n => `${Math.floor(n / 60)} hours${n % 60 ? ` ${n % 60} minutes` : ''}`;
+function sectionTable(src) {
+  let rows = '', part = '';
+  const group = t => { rows += `<tr class="grp"><th colspan="3" scope="colgroup">${t}</th></tr>\n`; };
+  for (const m of src.matchAll(/<div class="part">([\s\S]*?)<\/div>|<h2 id="([\w-]+)"[^>]*>([\s\S]*?)<\/h2>\s*(<p class="slides"[^>]*>[\s\S]*?<\/p>)?/g)) {
+    if (m[1]) { part = m[1].replace(/<span>/, ' · <span>'); group(part); continue; }
+    const num = m[3].match(/<span class="num">([\s\S]*?)<\/span>/);
+    if (!num) continue;
+    if (m[2] === 'exam-hall' && !/exam/.test(part)) group('To finish');
+    const name = m[3].replace(num[0], '').replace(EST, ''), s = m[4] || '';
+    const from = (s.match(/data-from="([^"]*)"/) || [])[1]
+      ?? [...new Set(s.match(/\bL\d\d\b/g) || []), ...(/class notes/i.test(s) ? ['class notes'] : [])].join(', ');
+    rows += `<tr><td><a href="#${m[2]}">${num[1]} ${name}</a></td><td>${from.replace(/^c/, 'C')}</td><td class="nw">${(m[3].match(EST) || [, ''])[1]}</td></tr>\n`;
+  }
+  return `<table class="tbl secs">\n<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>\n${rows}</table>`;
+}
+
 for (const page of built) {
   const root = page.slug ? '../' : '';       // from this page back to ds/2026/
   const href = p => root + (p.slug ? p.slug + '/' : '');
   let body = fs.readFileSync(path.join('src/2026', page.src), 'utf8');
   body = body.replace(/<!--pyq:(\w+)#([\w-]+)-->/g, (m, from, id) => pickPyq(from, id, page.slug));
   body = body.replace(/\{\{ASSETS\}\}/g, root + '../assets/');
+  body = body.replace('{{SECTIONS}}', () => sectionTable(body));
+  body = body.replace(/\{\{TIME(?::([\w-]+))?\}\}/g, (m, slug) => {
+    if (!slug) return long(total(page));
+    if (slug === 'all') return `${Math.round(built.reduce((s, p) => s + total(p), 0) / 60)} hours`;
+    const p = built.find(p => p.slug === slug);
+    if (!p) throw new Error(`TIME: no page ${slug}`);
+    return short(total(p));
+  });
   const meta = (body.match(/<!--desc:([\s\S]*?)-->/) || [, page.sub])[1].trim();
 
   // "On this page": every <h2 id> becomes a sidebar link. Headings may hold TeX, so strip it.

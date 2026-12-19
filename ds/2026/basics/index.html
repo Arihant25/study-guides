@@ -200,6 +200,9 @@ math .tml-box, math menclose{border:1px solid var(--border-2); padding:3px}
 .tbl th{background:var(--muted); font-weight:650; font-size:.82rem}
 .tbl tr:nth-child(even) td{background:var(--muted-2)}
 .tbl td.c, .tbl th.c{text-align:center}
+.tbl td.nw{white-space:nowrap}
+.tbl tr.grp th{background:var(--muted); color:var(--muted-fg); padding-top:12px}
+.tbl.secs tr td{background:none}
 
 /* figures */
 figure.fig{margin:20px 0; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm)}
@@ -436,12 +439,12 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>Each section explains one idea with a tiny example, then ends with two or three questions. The questions on this page were written for this guide and are labelled "Practice". Try each one on paper before opening the answer. Every answer has three rows. They give the formula to use, the place on this page it comes from, and the working with a check at the end.</p>
 <table class="tbl">
 <tr><th>Section</th><th>Used later in</th><th>Time</th></tr>
-<tr><td>B.1 Logarithms, ceilings and floors</td><td>binary search, index costs, tree heights</td><td>30 min</td></tr>
-<tr><td>B.2 Bytes, blocks and block accesses</td><td>every cost question</td><td>35 min</td></tr>
-<tr><td>B.3 Binary numbers and mod</td><td>extendible and linear hashing</td><td>30 min</td></tr>
-<tr><td>B.4 Sets, bags and keys</td><td>SQL results, size estimates</td><td>20 min</td></tr>
-<tr><td>B.5 Relational algebra</td><td>operators, query trees, optimisation</td><td>45 min</td></tr>
-<tr><td>B.6 Counting</td><td>join orders, schedules</td><td>20 min</td></tr>
+<tr><td><a href="#logs">B.1 Logarithms, ceilings and floors</a></td><td>binary search, index costs, tree heights</td><td>30 min</td></tr>
+<tr><td><a href="#units">B.2 Bytes, blocks and block accesses</a></td><td>every cost question</td><td>35 min</td></tr>
+<tr><td><a href="#binary">B.3 Binary numbers and mod</a></td><td>extendible and linear hashing</td><td>30 min</td></tr>
+<tr><td><a href="#sets">B.4 Sets, bags and keys</a></td><td>SQL results, size estimates</td><td>20 min</td></tr>
+<tr><td><a href="#algebra">B.5 Relational algebra</a></td><td>operators, query trees, optimisation</td><td>45 min</td></tr>
+<tr><td><a href="#counting">B.6 Counting</a></td><td>join orders, schedules</td><td>20 min</td></tr>
 </table>
 <p>The times add up to 3 hours. If you are short of time, do B.1 and B.2 properly, because they are behind most of the numbers in the course.</p>
 </section>

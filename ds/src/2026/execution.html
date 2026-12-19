@@ -2,7 +2,7 @@
 <header class="hero">
   <div class="kicker">DS 2026 prep · Page 3</div>
   <h1>Operators and buffers</h1>
-  <p class="lead">Lectures L11 to L15. How tables are split and compressed, how column stores and Parquet lay out data, how the database actually runs select, project and join and what each method costs in block accesses, how operators run when the data sits on several machines, and how the buffer pool decides which pages stay in memory. Budget about 9 hours with pen and paper.</p>
+  <p class="lead">Lectures L11 to L15. How tables are split and compressed, how column stores and Parquet lay out data, how the database actually runs select, project and join and what each method costs in block accesses, how operators run when the data sits on several machines, and how the buffer pool decides which pages stay in memory. Budget about {{TIME}} with pen and paper.</p>
 </header>
 
 <section>
@@ -11,16 +11,8 @@
 <p>The derivation and method boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line, one action per step. Read the lines first, then open the explanations you need.</p>
 <p>This page uses the cost unit from <a href="../basics/#units">B.2</a> (one block access, about 10 ms on a disk), the file costs from <a href="../storage/#file-costs">1.10</a> and the index costs from <a href="../indexing/#index-costs">2.5</a>. If "blocking factor" or "secondary index" means nothing to you yet, read those first.</p>
 
-<table class="tbl">
-<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
-<tr><td>3.1 to 3.3 Partitioning, compression, column stores and Parquet</td><td>L11</td><td>2 h</td></tr>
-<tr><td>3.4 to 3.5 Running select and project</td><td>L12, class notes</td><td>1 h</td></tr>
-<tr><td>3.6 to 3.8 Join algorithms and their costs, hash joins, aggregates</td><td>L12</td><td>2.5 h</td></tr>
-<tr><td>3.9 Distributed operators and the semijoin</td><td>L13</td><td>1 h</td></tr>
-<tr><td>3.10 to 3.11 The buffer pool and replacement policies</td><td>L14, L15</td><td>1.5 h</td></tr>
-<tr><td>3.12 In the exam hall</td><td></td><td>1 h</td></tr>
-</table>
-<p>The times add up to 9 hours. If you are short of time, do the join costs (3.6 and 3.7) and the replacement traces (3.11) first. They are the parts of these lectures that turn into numerical questions most easily.</p>
+{{SECTIONS}}
+<p>The times add up to {{TIME}}. If you are short of time, do the join costs (3.6 and 3.7) and the replacement traces (3.11) first. They are the parts of these lectures that turn into numerical questions most easily.</p>
 <div class="notice"><p><strong>What this page is based on.</strong> The 2026 slides for L11 to L15 and the handwritten class notes. Part of L11 reuses slides by Matthias Boehm (TU Graz) on partitioning and compression and by Pulkit Singhal and Sheldon Tauro (Databricks) on Parquet. There are no past exam papers for this course, so every question here is labelled "Practice", which means it was written for this guide in the style of the slides. The L12 slides describe the join algorithms in words but give no cost formulas. The block-access formulas in 3.6 and 3.7 are the standard textbook ones, added here because cost questions need them. They are marked where they appear.</p></div>
 </section>
 

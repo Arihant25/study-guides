@@ -2,7 +2,7 @@
 <header class="hero">
   <div class="kicker">DS 2026 prep · Page 5</div>
   <h1>Query processing</h1>
-  <p class="lead">Lectures L23 to L25, the last part of the course. A SQL query says what result is wanted. This page shows how the database turns it into a plan, estimates how big each intermediate result will be, and picks the cheapest order of joins. The 2026 query processing assignment is solved at the end. Budget about 9 hours with pen and paper.</p>
+  <p class="lead">Lectures L23 to L25, the last part of the course. A SQL query says what result is wanted. This page shows how the database turns it into a plan, estimates how big each intermediate result will be, and picks the cheapest order of joins. The 2026 query processing assignment is solved at the end. Budget about {{TIME}} with pen and paper.</p>
 </header>
 
 <section>
@@ -12,18 +12,8 @@
 <p>The derivation boxes have two levels. The numbered lines are what you would write on paper. Under a line, the small "Why" link opens a step-by-step explanation of that line. Read the lines first, then open the explanations you need.</p>
 <p>You need the relational algebra symbols from <a href="../basics/#algebra">B.5</a> (σ, π, ⋈, ×, δ, γ), sets and bags from <a href="../basics/#sets">B.4</a>, and the counting from <a href="../basics/#counting">B.6</a>. The join algorithms named in <a href="#physical">5.8</a> are explained in <a href="../execution/#joins">3.6</a> and <a href="../execution/#hash-join">3.7</a>.</p>
 
-<table class="tbl">
-<tr><th>Section</th><th>Lecture</th><th>Time</th></tr>
-<tr><td>5.1 to 5.3 Steps, query trees, heuristic optimisation, rules</td><td>L23</td><td>1.5 h</td></tr>
-<tr><td>5.4 Sets and bags</td><td>L24</td><td>0.5 h</td></tr>
-<tr><td>5.5 Estimating result sizes</td><td>L24</td><td>2 h</td></tr>
-<tr><td>5.6 Histograms and comparing plans</td><td>L24, L25</td><td>0.5 h</td></tr>
-<tr><td>5.7 Join order and dynamic programming</td><td>L25</td><td>2 h</td></tr>
-<tr><td>5.8 Physical plans and pipelining</td><td>L25</td><td>0.5 h</td></tr>
-<tr><td>5.9 The 2026 assignment solved</td><td>Assignment</td><td>1.5 h</td></tr>
-<tr><td>5.10 In the exam hall</td><td></td><td>0.5 h</td></tr>
-</table>
-<p>The times add up to 9 hours. If you are short of time, do 5.5 and 5.7 first. Almost every numerical question on this part of the course is a size estimate or a join order, and the assignment needs both.</p>
+{{SECTIONS}}
+<p>The times add up to {{TIME}}. If you are short of time, do 5.5 and 5.7 first. Almost every numerical question on this part of the course is a size estimate or a join order, and the assignment needs both.</p>
 <p class="small">Based on the Spring 2026 slides (L23 to L25) and the query processing assignment. A few slides have errors, and this page says where and shows why. The L25 join-order example lists V(U,d) = 100, but its numbers only work with 1000.</p>
 </section>
 
@@ -865,7 +855,7 @@
 
 <section>
 <h2 id="qp-assignment"><span class="num">5.9</span>The query processing assignment, solved<span class="est">1 h 30 min</span></h2>
-<p class="slides">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
+<p class="slides" data-from="Assignment">Query Processing Assignment, Spring 2026 (handwritten submission)</p>
 <p class="oneline">Four-hop cheapest paths in a graph stored as a table, planned first by heuristics and then by cost.</p>
 <p>This was the one assignment on L23 to L25. It uses everything on this page, so it is the best model of what a long question on query processing looks like. Here is the task in short.</p>
 <div class="card ex"><span class="tag">The task</span>
