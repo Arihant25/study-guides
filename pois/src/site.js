@@ -47,6 +47,25 @@
   function tint(){ var on=mast.getBoundingClientRect().bottom<=bar.offsetHeight; bar.classList.toggle('stuck',on);
     tc.content=getComputedStyle(root).getPropertyValue(on?'--paper':'--tomato').trim(); }
   addEventListener('scroll',tint,{passive:true}); addEventListener('resize',tint); btn.addEventListener('click',tint); tint();
+  // Reading progress. A closed answer counts with the height it has when open, so opening one does not move the bar.
+  var fill=document.getElementById('prog'), dets=$('main details'), wide=0, due=0;
+  function measure(){
+    var was=dets.map(function(d){return d.open}), y=scrollY; wide=innerWidth; root.classList.add('measuring');
+    dets.forEach(function(d){d.open=false}); dets.forEach(function(d){d._c=d.firstElementChild.offsetHeight});
+    dets.forEach(function(d){d.open=true}); dets.forEach(function(d){d._f=d.offsetHeight});
+    dets.forEach(function(d,i){d.open=was[i]}); if(scrollY!==y) scrollTo({top:y,behavior:'instant'});
+    root.classList.remove('measuring'); progress();
+  }
+  function progress(){
+    due=0; var h=root.scrollHeight, max=h-innerHeight, at=max>0?Math.min(1,Math.max(0,scrollY/max)):1, line=innerHeight*at, hidden=0, rest=0;
+    dets.forEach(function(d){ if(d.open||d.parentElement.closest('details:not([open])')) return;
+      var x=d._f-d._c; rest+=x; if(d.getBoundingClientRect().top<line) hidden+=x; });
+    fill.style.transform='scaleX('+Math.min(1,(scrollY+line+hidden)/(h+rest)).toFixed(4)+')';
+  }
+  function later(){ if(!due) due=requestAnimationFrame(progress); }
+  addEventListener('scroll',later,{passive:true}); dets.forEach(function(d){d.addEventListener('toggle',later)});
+  var rz; addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ innerWidth!==wide?measure():later() },150); });
+  measure(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(measure);
   var top=document.getElementById('totop');
   function sc(){ top.classList.toggle('show',scrollY>1200); } addEventListener('scroll',sc,{passive:true}); sc();
   top.addEventListener('click',function(){ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });

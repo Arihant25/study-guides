@@ -127,6 +127,11 @@ summary{list-style:none} summary::-webkit-details-marker{display:none}
 .bar.stuck{background:var(--paper); color:var(--ink); border-color:var(--line)}
 .bar.stuck .barin>a:hover,.bar.stuck summary:hover,.bar.stuck button:hover{color:var(--ink); background:var(--deep)}
 .bar.stuck :focus-visible{outline-color:var(--red)}
+/* reading progress, measured against the page with every answer open */
+.prog{position:absolute; left:0; right:0; top:100%; height:3px; pointer-events:none; overflow:hidden}
+.prog i{display:block; height:100%; background:var(--on); transform-origin:0 50%; transform:scaleX(0); transition:transform .18s ease-out}
+.stuck .prog{background:var(--deep)} .stuck .prog i{background:var(--red)}
+.measuring details::details-content{transition:none!important}
 .mast{background:var(--tomato); color:var(--on)}
 .mastin{max-width:1180px; margin:0 auto; padding:clamp(30px,6vw,72px) clamp(16px,4vw,40px) clamp(30px,4.5vw,54px); display:grid; gap:0 clamp(20px,4vw,52px)}
 .pn{font:800 clamp(4.4rem,15vw,11rem)/.74 var(--head); font-stretch:75%; margin:0 0 24px}
@@ -201,14 +206,18 @@ tfoot td{font-weight:700; border-bottom:0} .n{white-space:nowrap; text-align:rig
 .qid{font:600 .82rem/1 var(--mono); text-decoration:none; color:var(--soft); min-width:3.1rem; padding-top:3px}
 .qid b{display:block; font:800 2.3rem/.95 var(--head); font-stretch:80%; color:var(--ink); margin-top:5px; font-variant-numeric:tabular-nums} .qid:hover b{color:var(--red)}
 .q h3{margin:0 0 3px; font-size:1.3rem} .qt{margin:0; color:var(--soft); font-size:.93rem}
-.tick{min-height:44px; padding:0 14px; border:1.5px solid var(--line); border-radius:99px; background:none; font-weight:600; font-size:.9rem; transition:transform .12s}
-.tick:hover{border-color:var(--ink)} .tick[aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .tick[aria-pressed=true]::before{content:"✓ "}
-.tick:active,.filters button:active{transform:scale(.98)}
+.tick{min-height:44px; min-width:44px; padding:0; border:0; background:none; display:inline-flex; align-items:center; justify-content:flex-end; gap:9px; font-weight:500; font-size:.93rem; color:var(--soft)}
+.tick i{flex:none; width:22px; height:22px; border:1.5px solid var(--soft); border-radius:5px; position:relative; transition:background-color .15s,border-color .15s}
+.tick i::after{content:""; position:absolute; inset:0; background:var(--paper); clip-path:polygon(22% 51%,30% 43%,43% 56%,70% 28%,78% 36%,43% 72%); opacity:0; transition:opacity .15s}
+.tick:hover{color:var(--ink)} .tick:hover i{border-color:var(--ink)}
+.tick[aria-pressed=true]{color:var(--ink)} .tick[aria-pressed=true] i{background:var(--ink); border-color:var(--ink)} .tick[aria-pressed=true] i::after{opacity:1}
+.filters button:active{transform:scale(.98)}
 .ask{background:var(--wash); border-radius:8px; padding:14px 18px; margin:14px 0} .ask>:last-child{margin-bottom:0}
-.hint>summary,.ans>summary{display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:underline; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.22em; padding:0 2px}
-.hint>summary::after,.ans>summary::after{content:"show"; font-weight:400; font-size:.88rem; color:var(--soft); margin-left:.5em; display:inline-block}
-.hint[open]>summary::after,.ans[open]>summary::after{content:"hide"}
+.hint>summary,.idea>summary,.ans>summary{display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:underline; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.22em; padding:0 2px}
+.hint>summary::after,.idea>summary::after,.ans>summary::after{content:"show"; font-weight:400; font-size:.88rem; color:var(--soft); margin-left:.5em; display:inline-block}
+.hint[open]>summary::after,.idea[open]>summary::after,.ans[open]>summary::after{content:"hide"}
 .hint>:last-child{margin-bottom:8px}
+.ideab{background:var(--wash); border-radius:8px; padding:16px clamp(14px,3vw,22px); margin:4px 0 10px} .ideab>:last-child{margin-bottom:0}
 .ansb{border:1.5px solid var(--ink); border-radius:8px; padding:18px clamp(14px,3vw,24px); margin:4px 0 10px}
 .lines{list-style:none; counter-reset:l; padding:0; max-width:none}
 .lines>li{counter-increment:l; display:grid; grid-template-columns:1.7rem minmax(0,1fr); margin:.55em 0}
@@ -227,10 +236,10 @@ details::details-content{height:0; overflow:clip; transition:height .22s ease,co
 .filters{display:flex; flex-wrap:wrap; gap:8px; margin:1em 0} .filters button{min-height:44px; padding:0 15px; border-radius:99px; border:1.5px solid var(--line); background:none; font-weight:600; font-size:.93rem}
 .filters span{color:var(--soft); font-weight:400} .filters [aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .filters [aria-pressed=true] span{color:inherit}
 .bank h2{margin:2em 0 .15em} .bankmeta{color:var(--soft)}
-.qlist{list-style:none; padding:0; margin:0; max-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); column-gap:28px} .qlist li{margin:0; border-top:1px solid var(--line)} .qlist li[hidden],.bank[hidden]{display:none}
+.qlist{list-style:none; padding:0; margin:0; max-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); column-gap:28px} .qlist li{margin:0; border-top:1px solid var(--line); display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start} .qlist .tick{min-height:48px} .qlist li[hidden],.bank[hidden]{display:none}
 .qlist a{display:grid; grid-template-columns:2.6rem minmax(0,1fr); min-height:60px; padding:10px 0; text-decoration:none; line-height:1.3; align-items:start}
 .qlist b{font:800 1.4rem/1 var(--head); font-stretch:80%; font-variant-numeric:tabular-nums} .qlist small{display:block; color:var(--soft); font-size:.85rem; margin-top:2px}
-.qlist .on b::after{content:" ✓"; font:600 .8rem var(--body)} .qlist .on span{color:var(--soft)}
+.qlist .on a{color:var(--soft)}
 
 /* one-time pad demo */
 #pad{background:#191414; color:#f7f1ef; border-radius:8px; padding:18px clamp(14px,3vw,22px); margin:1.5em 0}
@@ -247,7 +256,7 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
   body{font-size:16.5px} .bar a,.bar summary,.bar button{padding:0 6px; font-size:.88rem} .barin{gap:0} .bar .home{font-size:1.05rem; margin-right:2px; padding-left:0} .menu{position:static} .barin{position:relative} .drop{left:16px; right:16px; width:auto} .bar .theme{font-size:0; width:44px; justify-content:center} .bar .theme::before{content:"◐"; font-size:1.25rem}
   .drop a{padding:7px 10px; font-size:.95rem}
   .gc,.ga{padding-inline:11px} .gm{margin-inline:11px} .gh{padding-inline:11px} .lanes{font-size:.92rem}
-  .q header{column-gap:12px} .qid{min-width:2.6rem} .tick{padding:0 11px}
+  .q header{column-gap:12px} .qid{min-width:2.6rem}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,details::details-content{transition:none!important} html{scroll-behavior:auto}}
 @media print{.bar,.side,.totop,.tick,.pager,.closeall,#pad button{display:none!important} .mast{background:none; color:#000} .wrap{display:block} h2,h3,h4{break-after:avoid} details::details-content{height:auto; content-visibility:visible}}
@@ -263,20 +272,22 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
   <details class="menu sec"><summary>Sections</summary><div class="drop"><ol><li><a href="#use"><span>How to use it</span></a></li><li><a href="#exams"><span>What the exams look like</span></a></li><li><a href="#idk"><span>The "I don't know" rule</span></a></li><li><a href="#plan"><span>The plan</span></a></li><li><a href="#errata"><span>Two questions with errors in print</span></a></li><li><a href="#hall"><span>In the exam hall</span></a></li></ol></div></details>
   <a class="find" href="questions/">Questions</a>
   <button class="theme" id="theme" type="button">Theme: auto</button>
-</div></header>
+</div><div class="prog" aria-hidden="true"><i id="prog"></i></div></header>
 <div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">0</p><div><h1>Principles of Information Security</h1><p class="lead">This course has no slides. It has four question banks, and they are hard to read. This guide teaches what each question assumes, says in plain words what it wants, and writes out the answer.</p></div></div></div>
 <div class="wrap">
 <nav class="side" id="side" aria-label="On this page"><p>On this page</p><ol><li><a href="#use"><span>How to use it</span></a></li><li><a href="#exams"><span>What the exams look like</span></a></li><li><a href="#idk"><span>The "I don't know" rule</span></a></li><li><a href="#plan"><span>The plan</span></a></li><li><a href="#errata"><span>Two questions with errors in print</span></a></li><li><a href="#hall"><span>In the exam hall</span></a></li></ol></nav>
 <main id="main">
-<p>It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You do not need to have attended a class or to have done any cryptography. Start with the <a href="basics/">Basics</a> page.</p>
-<h2 id="use">How to use it</h2><p>Every question has the same parts.</p>
+<p>It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You need not have attended a single class, and you need no background in security. The maths goes a little beyond class 11, and the <a href="basics/">Basics</a> page starts by revising that much. So read that page first.</p>
+<h2 id="use">How to use it</h2><p>Every section begins with a part called <strong>In simple words</strong>. It explains the theory with small numbers and everyday examples, so read it before you try the questions below it.</p>
+<p>Every question has the same parts.</p>
 <ol>
 <li>The question, with its number in the bank.</li>
 <li><strong>In plain words</strong>, which says what is being asked.</li>
 <li><strong>Hint</strong>, which names the idea to use. Open it if you are stuck for five minutes.</li>
-<li><strong>Answer</strong>, as numbered lines that you could write in the exam. Under many lines there is a <strong>Why</strong> that explains it in more detail.</li>
+<li><strong>Solution in simple words</strong>, which explains why the answer is what it is, usually with a small example.</li>
+<li><strong>Exam answer</strong>, as numbered lines in the formal language that the examiner expects. Under many lines there is a <strong>Why</strong> that explains it in more detail.</li>
 </ol>
-<p>Try each question on paper before you open the answer. Tick it off when you can write the answer without looking. Your ticks show up on the <a href="questions/">list of all 111 questions</a>, which also lets you jump to a question by its number.</p>
+<p>Do not mug up the exam answers. If you have understood the solution in simple words, you can write the formal lines yourself, and you need them only to check. Try each question on paper before you open the exam answer. Tick it off when you can write the answer without looking. Your ticks show up on the <a href="questions/">list of all 111 questions</a>, which also lets you jump to a question by its number.</p>
 <aside class="box remember"><h4>Remember</h4><p>The short lines are what to write. The Why steps are for understanding and do not need to go on the paper.</p>
 </aside><h2 id="exams">What the exams look like</h2><p>The banks came out shortly before each exam in 2026. Students who took the course say the exam questions come from them. Nothing official says so, so treat it as strong advice from seniors.</p>
 <div class="tbl" tabindex="0"><table>
@@ -329,16 +340,16 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
 <li>Writing it anywhere in a problem caps the <strong>whole problem</strong> at 10%, even if other parts are right.</li>
 </ul>
 <p>So use it only when you have nothing for any part. If you can do part (a), write part (a) and leave the sentence out.</p>
-<h2 id="plan">The plan</h2><div class="tbl" tabindex="0"><table><thead><tr><th>Page</th><th>Questions solved</th><th class="n">Time</th></tr></thead><tbody><tr><td><a href="basics/">B. Basics</a></td><td>background</td><td class="n">3 h 20 min</td></tr><tr><td><a href="encryption/">1. Secrecy and randomness</a></td><td>28</td><td class="n">9 h 45 min</td></tr><tr><td><a href="integrity/">2. Integrity and hashing</a></td><td>29</td><td class="n">7 h 55 min</td></tr><tr><td><a href="public-key/">3. Public keys and sharing</a></td><td>22</td><td class="n">6 h 35 min</td></tr><tr><td><a href="protocols/">4. Protocols and agreement</a></td><td>11</td><td class="n">4 h 15 min</td></tr><tr><td><a href="quantum/">5. Quantum</a></td><td>21</td><td class="n">7 h 35 min</td></tr><tr><td><a href="sheet/">F. Definition sheet</a></td><td>background</td><td class="n">1 h 35 min</td></tr></tbody><tfoot><tr><td>Everything</td><td>111</td><td class="n">41 h</td></tr></tfoot></table></div>
-<p>The time is for a first reading with every question tried on paper. Revision is much faster.</p>
-<p>If you have little time, work in this order.</p>
+<h2 id="plan">The plan</h2><div class="tbl" tabindex="0"><table><thead><tr><th>Page</th><th>Questions solved</th><th class="n">Time</th></tr></thead><tbody><tr><td><a href="basics/">B. Basics</a></td><td>background</td><td class="n">4 h 25 min</td></tr><tr><td><a href="encryption/">1. Secrecy and randomness</a></td><td>28</td><td class="n">11 h 45 min</td></tr><tr><td><a href="integrity/">2. Integrity and hashing</a></td><td>29</td><td class="n">9 h 55 min</td></tr><tr><td><a href="public-key/">3. Public keys and sharing</a></td><td>22</td><td class="n">8 h</td></tr><tr><td><a href="protocols/">4. Protocols and agreement</a></td><td>11</td><td class="n">5 h 5 min</td></tr><tr><td><a href="quantum/">5. Quantum</a></td><td>21</td><td class="n">9 h 5 min</td></tr><tr><td><a href="sheet/">F. Definition sheet</a></td><td>background</td><td class="n">1 h 35 min</td></tr></tbody><tfoot><tr><td>Everything</td><td>111</td><td class="n">49 h 50 min</td></tr></tfoot></table></div>
+<p>The time is for a first reading in which you try every question on paper. When you come back to revise, you will need far less.</p>
+<p>If the exam is close and you cannot do everything, go in this order.</p>
 <ol>
-<li><strong><a class="ref" href="basics/#games">section B.5</a> and <a class="ref" href="basics/#patterns">section B.6</a>.</strong> The games and the six proof patterns. Nothing else pays back as much.</li>
-<li><strong>The page for your next exam.</strong> Read the explanations, then do the &quot;Break it&quot; questions first. They are short, and they are the easiest full marks.</li>
-<li><strong>The reductions on that page.</strong> Learn one completely, then notice how the others copy it.</li>
-<li><strong>The <a href="sheet/">Definition sheet</a>.</strong> Definitions are marks for memory.</li>
+<li><strong><a class="ref" href="basics/#games">section B.5</a> and <a class="ref" href="basics/#patterns">section B.6</a>.</strong> They teach the games and the six proof patterns, which come back in almost every question.</li>
+<li><strong>The page for your next exam.</strong> Read the parts called &quot;In simple words&quot; and then begin with the &quot;Break it&quot; questions, because they are short and you can get full marks in them.</li>
+<li><strong>The reductions on that page.</strong> Once you have understood one of them completely, you will see that the others follow the same steps.</li>
+<li><strong>The <a href="sheet/">Definition sheet</a>.</strong> Questions often begin by asking for a definition, so keep these ready.</li>
 </ol>
-<aside class="box warn"><h4>Careful<span>The end-sem covers new ground</span></h4><p>Problem Set 4 is almost all new material. About two thirds of it is quantum, which needs only small matrices. Those questions are more mechanical than the rest of the course, so do them even if the earlier pages went badly.</p>
+<aside class="box warn"><h4>Careful<span>The end-sem covers new ground</span></h4><p>Problem Set 4 is almost all new material, and about two thirds of it is quantum. That part needs only small matrices and is more mechanical than the rest of the course, so do it even if the earlier pages went badly for you.</p>
 </aside><h2 id="errata">Two questions with errors in print</h2><p>While solving the banks, two statements in Problem Set 4 turned out to be misprinted. Say so in your answer if they appear in the same form.</p>
 <ul>
 <li><a class="ref" href="quantum/#ps4-13">PS4&nbsp;13</a> prints a bound that is false. One number in it should be <span class="nb"><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>δ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>n</mi></mrow></math>.</span></li>
@@ -346,13 +357,13 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
 </ul>
 <p><a class="ref" href="quantum/#ps4-24">PS4&nbsp;24</a> also refers to &quot;Problem 30&quot; where it means Problem 23.</p>
 <h2 id="hall">In the exam hall</h2><ol>
-<li>Decide which of the six kinds the question is. <a class="ref" href="basics/#patterns">section B.6</a> has the table.</li>
-<li>Write the definition first, as a game. It earns marks even when the proof does not work out.</li>
-<li>For an attack, state the queries, the computation and the winning probability.</li>
-<li>For a reduction, write the four parts, which are setup, simulation, view and probability.</li>
-<li>For &quot;is it necessarily secure&quot;, decide yes or no before writing. If you can undo the wrapper, try a reduction. If the wrapper throws something away or repeats something, look for a counterexample.</li>
+<li>Find out which of the six kinds the question is. The table in <a class="ref" href="basics/#patterns">section B.6</a> lists them.</li>
+<li>Write the definition first, as a game. It can earn marks even if your proof does not work out afterwards.</li>
+<li>If you are asked for an attack, say what the adversary asks for, what it computes from the answers, and how often it wins.</li>
+<li>If you need a reduction, write its four parts, which are setup, simulation, view and probability.</li>
+<li>If the question is &quot;is it necessarily secure&quot;, settle on yes or no before you start writing. When you can undo the change that was made to the scheme, try a reduction. When the change throws something away or repeats something, look for a counterexample.</li>
 </ol>
-<p>Quick checks before you move on.</p>
+<p>Before you go to the next question, check these.</p>
 <ul>
 <li>Does your attack work with the number of queries the game allows?</li>
 <li>Is your forged message really new?</li>
@@ -416,6 +427,25 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
   function tint(){ var on=mast.getBoundingClientRect().bottom<=bar.offsetHeight; bar.classList.toggle('stuck',on);
     tc.content=getComputedStyle(root).getPropertyValue(on?'--paper':'--tomato').trim(); }
   addEventListener('scroll',tint,{passive:true}); addEventListener('resize',tint); btn.addEventListener('click',tint); tint();
+  // Reading progress. A closed answer counts with the height it has when open, so opening one does not move the bar.
+  var fill=document.getElementById('prog'), dets=$('main details'), wide=0, due=0;
+  function measure(){
+    var was=dets.map(function(d){return d.open}), y=scrollY; wide=innerWidth; root.classList.add('measuring');
+    dets.forEach(function(d){d.open=false}); dets.forEach(function(d){d._c=d.firstElementChild.offsetHeight});
+    dets.forEach(function(d){d.open=true}); dets.forEach(function(d){d._f=d.offsetHeight});
+    dets.forEach(function(d,i){d.open=was[i]}); if(scrollY!==y) scrollTo({top:y,behavior:'instant'});
+    root.classList.remove('measuring'); progress();
+  }
+  function progress(){
+    due=0; var h=root.scrollHeight, max=h-innerHeight, at=max>0?Math.min(1,Math.max(0,scrollY/max)):1, line=innerHeight*at, hidden=0, rest=0;
+    dets.forEach(function(d){ if(d.open||d.parentElement.closest('details:not([open])')) return;
+      var x=d._f-d._c; rest+=x; if(d.getBoundingClientRect().top<line) hidden+=x; });
+    fill.style.transform='scaleX('+Math.min(1,(scrollY+line+hidden)/(h+rest)).toFixed(4)+')';
+  }
+  function later(){ if(!due) due=requestAnimationFrame(progress); }
+  addEventListener('scroll',later,{passive:true}); dets.forEach(function(d){d.addEventListener('toggle',later)});
+  var rz; addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ innerWidth!==wide?measure():later() },150); });
+  measure(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(measure);
   var top=document.getElementById('totop');
   function sc(){ top.classList.toggle('show',scrollY>1200); } addEventListener('scroll',sc,{passive:true}); sc();
   top.addEventListener('click',function(){ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });

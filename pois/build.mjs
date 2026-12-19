@@ -158,19 +158,20 @@ function makeRenderer(page) {
       return `<div class="gr">${t}</div>`;
     }).join('');
     const [name, left = 'Challenger', right = 'Adversary'] = title.split('|').map(s => s.trim());
-    return `<figure class="game${/adv|eve|mallory|attacker|distinguisher/i.test(right) ? '' : ' fair'}"><figcaption>${md(name, true)}</figcaption><div class="lanes"><div class="gh">${left}</div><div class="gh adv">${right}</div>${rows}</div></figure>`;
+    return `<figure class="game${/adv|eve|mallory|attacker|distinguisher/i.test(right) ? '' : ' fair'}"><figcaption>${md(name, true)}</figcaption><div class="lanes"><div class="gh">${md(left, true)}</div><div class="gh adv">${md(right, true)}</div>${rows}</div></figure>`;
   };
   const question = (head, src) => {
-    const [id] = head.split(' | '), q = Q[id], parts = { ask: '', use: '', write: '', note: '' };
+    const [id] = head.split(' | '), q = Q[id], parts = { ask: '', use: '', idea: '', write: '', note: '' };
     const bits = src.split(/^== (\w+)$/m), stmt = bits[0];
     for (let i = 1; i < bits.length; i += 2) { if (!(bits[i] in parts)) fail('bad part ' + bits[i] + ' in ' + id); parts[bits[i]] = bits[i + 1]; }
-    for (const k of ['ask', 'use', 'write']) if (!parts[k].trim()) fail(`${id} has no "${k}" part`);
+    for (const k of ['ask', 'use', 'idea', 'write']) if (!parts[k].trim()) fail(`${id} has no "${k}" part`);
     return `<article class="q" id="${q.anchor}" data-q="${id}">
-<header><a class="qid" href="#${q.anchor}">${q.bank}<b>${q.k}</b></a><div><h3>${md(q.title, true)}</h3><p class="qt">${TYPES[q.type]}</p></div><button class="tick" type="button" aria-pressed="false" data-tick="${id}">Done</button></header>
+<header><a class="qid" href="#${q.anchor}">${q.bank}<b>${q.k}</b></a><div><h3>${md(q.title, true)}</h3><p class="qt">${TYPES[q.type]}</p></div><button class="tick" type="button" aria-pressed="false" data-tick="${id}"><i></i>Done</button></header>
 <div class="stmt">${md(stmt)}</div>
 <div class="ask"><h4>In plain words</h4>${md(parts.ask)}</div>
 <details class="hint"><summary>Hint</summary>${md(parts.use)}</details>
-<details class="ans"><summary>Answer</summary><div class="ansb"><h4>Write this in the exam</h4>${writeLines(parts.write)}${parts.note.trim() ? `<div class="note">${md(parts.note)}</div>` : ''}</div></details>
+<details class="idea"><summary>Solution in simple words</summary><div class="ideab">${md(parts.idea)}</div></details>
+<details class="ans"><summary>Exam answer</summary><div class="ansb"><h4>Write this in the exam</h4>${writeLines(parts.write)}${parts.note.trim() ? `<div class="note">${md(parts.note)}</div>` : ''}</div></details>
 </article>`;
   };
   const LABEL = { def: 'Definition', exam: 'Write this in the exam', remember: 'Remember', reading: 'Reading it', try: 'Try it', warn: 'Careful' };
@@ -196,7 +197,7 @@ function makeRenderer(page) {
   // generated pieces
   const times = () => `<div class="tbl" tabindex="0"><table><thead><tr><th>Section</th><th>Bank questions</th><th class="n">Time</th></tr></thead><tbody>${page.secs.filter(s => s.num).map(s => `<tr><td><a href="#${s.id}">${s.num} ${md(s.title, true)}</a></td><td>${s.qs.map(q => `<a class="qq" href="#${q.anchor}">${q.bank}&nbsp;${q.k}</a>`).join(' ') || 'background'}</td><td class="n">${dur(s.min)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Whole page</td><td>${page.secs.reduce((a, s) => a + s.qs.length, 0) || 'No'} questions</td><td class="n">${dur(sum(page))}</td></tr></tfoot></table></div>`;
   const plan = () => `<div class="tbl" tabindex="0"><table><thead><tr><th>Page</th><th>Questions solved</th><th class="n">Time</th></tr></thead><tbody>${PAGES.filter(p => sum(p) && p.slug).map(p => `<tr><td><a href="${href(p)}">${p.n}. ${p.title}</a></td><td>${p.secs.reduce((a, s) => a + s.qs.length, 0) || 'background'}</td><td class="n">${dur(sum(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td>Everything</td><td>${total}</td><td class="n">${dur(PAGES.filter(p => p.slug).reduce((a, p) => a + sum(p), 0))}</td></tr></tfoot></table></div>`;
-  const grid = () => BANKS.map(b => `<section class="bank" data-bank="${b.id}"><h2 id="${b.id.toLowerCase()}">${b.name}</h2><p class="bankmeta">${b.date}. ${b.count} questions, <span data-count="${b.id}">0</span> ticked.</p><ol class="qlist">${Array.from({ length: b.count }, (_, i) => Q[`${b.id}.${i + 1}`]).filter(Boolean).map(q => `<li data-type="${q.type}" data-q="${q.id}"><a href="${href(q.page, q.anchor)}"><b>${q.k}</b><span>${md(q.title, true)}<small>${TYPES[q.type]}</small></span></a></li>`).join('')}</ol></section>`).join('');
+  const grid = () => BANKS.map(b => `<section class="bank" data-bank="${b.id}"><h2 id="${b.id.toLowerCase()}">${b.name}</h2><p class="bankmeta">${b.date}. ${b.count} questions, <span data-count="${b.id}">0</span> ticked.</p><ol class="qlist">${Array.from({ length: b.count }, (_, i) => Q[`${b.id}.${i + 1}`]).filter(Boolean).map(q => `<li data-type="${q.type}" data-q="${q.id}"><a href="${href(q.page, q.anchor)}"><b>${q.k}</b><span>${md(q.title, true)}<small>${TYPES[q.type]}</small></span></a><button class="tick" type="button" aria-pressed="false" data-tick="${q.id}" aria-label="${q.bank} ${q.k} done"><i></i></button></li>`).join('')}</ol></section>`).join('');
   const filters = () => `<div class="filters" role="group" aria-label="Show one kind of question">${Object.entries(TYPES).map(([t, n]) => `<button type="button" data-filter="${t}" aria-pressed="false">${n} <span>${Object.values(Q).filter(q => q.type === t).length}</span></button>`).join('')}</div>`;
   return { root, href, md, blocks, gen: { times, plan, grid, filters } };
 }
@@ -254,7 +255,7 @@ ${css}
   <details class="menu sec"><summary>Sections</summary><div class="drop"><ol>${toc}</ol></div></details>
   <a class="find" href="${href(PAGES.find(p => p.slug === 'questions')) || './'}">Questions</a>
   <button class="theme" id="theme" type="button">Theme: auto</button>
-</div></header>
+</div><div class="prog" aria-hidden="true"><i id="prog"></i></div></header>
 <div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">${page.n}</p><div><h1>${page.slug ? page.title : 'Principles of Information Security'}</h1><p class="lead">${r.md(lead, true)}</p></div></div></div>
 <div class="wrap">
 <nav class="side" id="side" aria-label="On this page"><p>On this page</p><ol>${toc}</ol></nav>
@@ -271,6 +272,9 @@ ${js}
 </body>
 </html>
 `;
+  // Raw TeX must never reach the reader.
+  const text = html.replace(/<head>[\s\S]*?<\/head>|<script[\s\S]*?<\/script>|<math[\s\S]*?<\/math>/g, ' ').replace(/<[^>]+>/g, '\n');
+  for (const m of text.matchAll(/.*(?:\\[a-zA-Z]+|\$|\^\{|_\{|\w_\w).*/g)) fail(`raw TeX on ${page.src}: ${m[0].trim().slice(0, 100)}`);
   const out = path.join('2026', page.slug, 'index.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);

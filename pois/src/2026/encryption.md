@@ -5,7 +5,19 @@ Read [[basics]] first, mainly [[B.5]] and [[B.6]]. The story of this page is one
 
 {{times}}
 
-## 1.1 Ciphers you can break by hand {#classical 60}
+## 1.1 Ciphers you can break by hand {#classical 75}
+
+### In simple words
+
+As children many of us wrote secret notes by moving every letter a few places ahead, so that "cab" became "fde". That is the **shift cipher**. The number of places, here 3, is the key. A friend who knows the key moves each letter back.
+
+It is easy to break. There are only 26 possible keys, so an attacker tries all of them and sees which one gives proper English.
+
+The **substitution cipher** uses a whole table instead, for example a→q, b→m, c→x. The number of tables is $26!=26\cdot25\cdots1$, which is far too many to try one by one. It still breaks, because the letter e is the most common in English, so the most common letter in the ciphertext probably stands for e.
+
+The **Vigenère cipher** uses a word as the key. With the key "dog" (3, 14, 6), the first letter is shifted by 3, the second by 14, the third by 6, the fourth by 3 again, and so on. The length of the key word is called the **period**.
+
+The sections below write the same three ciphers with symbols.
 
 An **encryption scheme** is three algorithms.
 
@@ -30,9 +42,22 @@ A company's secret encryption algorithm leaks, but its keys stay secret. Soon af
 
 (a) What does this say about the original design assumptions? (b) State a design guideline on what may be public and what must stay secret. (c) Explain and differentiate forward and backward secrecy.
 == ask
-The system only worked while the algorithm was secret. Say why that is a design flaw, name the rule it breaks, and define two properties about what happens when a key leaks.
+A company kept its locking method secret, and the method got leaked. Although nobody stole the keys, the system was broken soon after. Say what this tells you about the design, state the rule that the company ignored, and explain two terms about what happens after a key is stolen.
 == use
 Kerckhoffs' principle. For (c), ask which messages are still safe after today's key leaks. Is it the older ones or the newer ones?
+== idea
+Take the lock on your hostel door. The shopkeeper, the factory and every thief in the city know how such locks work, and yet your room is safe as long as only you have your key. A good lock does not depend on the thief being ignorant about locks.
+
+The company's system depended on exactly that. Once the method leaked, the attackers could break it without having any key, which tells you that the keys had never been protecting anything. The weakness was there from the first day, and this is what you write for (a).
+
+The rule asked for in (b) is **Kerckhoffs' principle**, which says that you should assume the attacker knows everything except the key. It makes sense because a leaked key can be changed in a minute, whereas a leaked method means redesigning the whole system.
+
+For (c), suppose that a thief steals today's key from your phone.
+
+- If he still cannot read last month's chats, which he had recorded at that time, then you have **forward secrecy**. The old chats are safe because each day had its own key, which was deleted afterwards.
+- If he cannot read next month's chats either, then you have **backward secrecy**, because fresh randomness goes into the key and the stolen one stops being of use.
+
+So forward secrecy protects the past, whereas backward secrecy protects the future. The names sound the wrong way round, so learn them along with this example.
 == write
 **(a)**
 
@@ -61,9 +86,15 @@ In papers on group messaging the two names are often used for a different idea. 
 ::: q PS1.4 | Substitution followed by a shift | attack
 Modify the substitution cipher. First apply a substitution, then a shift cipher to the result. Describe this scheme formally and show how to break it.
 == ask
-Two weak ciphers are stacked. Does stacking help? Write the combined scheme in symbols and then attack it.
+Somebody locks a message twice. First each letter is replaced using a table, and then the result is shifted. Write this as a proper scheme with symbols, and show that it is no harder to break than one lock.
 == use
 What is a rearrangement of the alphabet followed by a shift? It is another rearrangement of the alphabet.
+== idea
+Follow one letter through both steps. Say the table sends a to q. If the shift is 3, then q becomes t, so in the end every a in the message has turned into a t. The same thing happens to each of the other letters, which means that the two steps together are just another table.
+
+Once you see this, there is nothing new to attack. The attacker does not care how the table was prepared, so he breaks it like any substitution cipher. He counts the letters in the ciphertext and guesses that the most common one is e, and then he corrects his guesses as half-decoded words begin to appear.
+
+In the exam answer, $\pi$ is the first table, $k$ is the shift and $\sigma$ (sigma) is the combined table, so $\sigma(x)=\pi(x)+k$. The only thing you have to prove is that $\sigma$ never sends two letters to the same place, since otherwise it would not be a proper table. This is true because neither of the two steps ever does so.
 == write
 - $\Gen$ picks a uniform rearrangement $\pi$ of $\Z_{26}$ and a uniform shift $k\in\Z_{26}$. The key is $(\pi,k)$.
 - $\Enc_{\pi,k}(m_1\dots m_\ell)=c_1\dots c_\ell$ where $c_i=\pi(m_i)+k \bmod 26$.
@@ -81,9 +112,21 @@ What is a rearrangement of the alphabet followed by a shift? It is another rearr
 ::: q PS1.5 | Chosen-plaintext attacks on old ciphers | attack
 The adversary can get the encryption of any message it chooses. (a) Show how to learn the key of the shift, substitution and Vigenère ciphers using a single plaintext each. What is the shortest plaintext that works? (b) For Vigenère, treat the case where the period $t$ is known, and the case where only a bound $t_{\max}$ on it is known. In the second case an asymptotic bound on the length is enough.
 == ask
-You get one free encryption. Which message reveals the whole key, and how short can it be?
+You are allowed to give the machine any message and see its ciphertext, once. Choose the message so that the ciphertext tells you the whole key. Do it for each of the three old ciphers, and make the message as short as possible.
 == use
 The letter a is the number 0, and adding 0 changes nothing. So encrypting a's prints the key.
+== idea
+The letter a is number 0. When you add the key to 0, you get the key itself. So **encrypt a's, and the machine prints the key**.
+
+- **Shift.** Send "a". If the answer is "d", the key is 3. One letter is enough.
+- **Substitution.** You need the whole table. Send abc...y, which is 25 letters, and read off 25 entries. The last entry must be the letter that is left over, so z need not be sent.
+- **Vigenère, key length $t$ known.** Send $t$ times the letter a. With the key "dog", "aaa" becomes "dog".
+
+Now suppose you only know that the key has at most $t_{\max}$ letters. Send $2t_{\max}$ a's and you may see "dogdogdogd...". Find the shortest block that keeps repeating, which is "dog".
+
+Why twice the maximum? To be sure that a block really repeats, you must see it at least two times. Even for the longest key, $2t_{\max}$ letters show the key twice.
+
+$O(t_{\max})$ in the answer means "at most a fixed number times $t_{\max}$", and here that number is 2.
 == write
 **Shift**
 
@@ -112,7 +155,21 @@ The letter a is the number 0, and adding 0 changes nothing. So encrypting a's pr
 - The length used is $2t_{\max}=O(t_{\max})$. At least $t_{\max}$ letters are needed in the worst case, since the period could be $t_{\max}$. So this is the best possible up to a constant.
 :::
 
-## 1.2 Perfect secrecy {#perfect 75}
+## 1.2 Perfect secrecy {#perfect 95}
+
+### In simple words
+
+The old ciphers leak something, such as which letter is the most common. Can a cipher leak **nothing at all**? Yes, and this section is about such ciphers.
+
+Suppose that Eve believes there is a 70% chance that your message is "yes" and a 30% chance that it is "no". She then sees the ciphertext. If she still believes 70% and 30%, the ciphertext was of no use to her. That is **perfect secrecy**.
+
+**The one-time pad** achieves it. Say the message is one bit and the key is a fair coin toss. If the coin is 0, send the message as it is. If the coin is 1, send the flipped message. Eve sees a 1. It could be the message 1 with coin 0, or the message 0 with coin 1, and both are equally likely. So the 1 tells her nothing.
+
+For longer messages, toss one coin for every bit. This is exactly $c=m\oplus k$.
+
+**How all proofs in this section go.** Fix a ciphertext. For each possible message, count how many keys turn that message into this ciphertext. If the count is the same for all messages, the ciphertext favours no message and the scheme is perfect. If some message has a count of 0, then Eve can cross it off her list, and that is a leak.
+
+Capital letters such as $M$, $K$ and $C$ stand for the message, key and ciphertext before we know their values, the way "the number on the die" makes sense even before you roll it. Small letters are actual values. The bar in $\Pr[M=m\mid C=c]$ is read "given that".
 
 Think of the message as a random variable $M$. It can have any distribution, since the attacker may already know that "attack at dawn" is more likely than "xqzt". The ciphertext is a random variable $C$.
 
@@ -145,9 +202,22 @@ It has two limits. The key must be as long as the message, and it can be used on
 ::: q PS1.22 | One-time pad without the zero key | count
 With the key $k=0^\ell$ the one-time pad sends the message in the clear. So someone suggests choosing $k$ uniformly from the *nonzero* strings. Is the scheme still perfectly secret?
 == ask
-Removing the "bad" key sounds safer. Does the proof of perfect secrecy survive?
+If the pad's key happens to be 000...0, then $c=m\oplus0=m$ and the message goes out openly. It looks like a good idea to ban this key. Decide whether the pad is still perfect after the ban.
 == use
 If the zero key never happens, what does the attacker know for sure when it sees $c$?
+== idea
+Take messages of only 2 bits, so that we can list everything. With all four keys, the ciphertext 01 could have come from any message.
+
+| Key | Message that gives 01 |
+|---|---|
+| 00 | 01 |
+| 01 | 00 |
+| 10 | 11 |
+| 11 | 10 |
+
+Now ban the key 00. The first row goes away. Nobody can get the ciphertext 01 from the message 01 any more. So when Eve sees 01, she knows for sure that the message is **not** 01. That is information, so the scheme is not perfect.
+
+But is it not dangerous to send the message openly? No, because Eve cannot know that it happened. When she sees 01, the true message could be any of the four. The "bad" key is one of the reasons why she cannot rule anything out.
 == write
 - No, it is not perfectly secret.
 - Since $k\ne 0^\ell$, we always have $c=m\oplus k\ne m$. So a ciphertext $c$ rules out the message $m=c$.
@@ -160,9 +230,17 @@ If the zero key never happens, what does the attacker know for sure when it sees
 ::: q PS1.11 | Hiding messages of different lengths | count
 The message space is $\M=\bits^{\le\ell}$, all nonempty strings of length at most $\ell$. (a) $\Gen$ picks a uniform $k\in\bits^\ell$ and $\Enc_k(m)=k_{|m|}\oplus m$, where $k_t$ is the first $t$ bits of $k$. Show this is not perfectly secret. (b) Design a perfectly secret scheme for $\M$.
 == ask
-This is the one-time pad cut to the length of the message. What does the ciphertext still give away? Then repair it.
+Messages can now be long or short, up to $\ell$ bits. The scheme uses only as much of the key as the message needs. Show that something still leaks, and then design a version that leaks nothing.
 == use
 Look at the length of the ciphertext. To hide the length, make all messages equally long before encrypting.
+== idea
+What leaks is the **length**. If the only possible messages are "yes" and "absolutely not", Eve does not have to decrypt anything, because she can tell them apart by how long the ciphertext is. The pad hides which letters were sent, but not how many.
+
+To prove it, compare a 1-bit message with a 2-bit message. A given 1-bit ciphertext comes from the first with chance $\frac12$ and can never come from the second, so the two chances are not equal as the definition wants.
+
+The repair is the one that a post office would suggest, which is to put every letter into the same size of envelope. Before encrypting, add extra bits at the end until all messages are equally long. Bob must be able to find where the real message stops, so put a single 1 there as a marker and fill the rest with 0s.
+
+With $\ell=4$, for example, the message 10 becomes 10100 and the message 0 becomes 01000, so that both have 5 bits. Bob undoes this by deleting the 0s at the end and then the last 1. After the padding you can use an ordinary one-time pad with a 5-bit key, and since all ciphertexts now have 5 bits, each one is equally likely for every message.
 == write
 **(a)**
 
@@ -183,9 +261,17 @@ Look at the length of the ciphertext. To hide the length, make all messages equa
 ::: q PS1.8 | Any key distribution can be made uniform | count
 $(\Gen,\Enc,\Dec)$ has a key $K$ from an arbitrary distribution over a finite set. Prove there is an equivalent scheme $(\Gen',\Enc',\Dec')$ whose key is uniform over some set $\mathcal K'$, such that for all $m,c$ we have $\Pr[C=c\mid M=m]=\Pr[C'=c\mid M=m]$.
 == ask
-Some schemes pick some keys more often than others. Show you may always assume keys are equally likely, without changing any ciphertext probability.
+In some scheme the keys are not equally likely. Perhaps key A is chosen $\frac34$ of the time and key B $\frac14$ of the time. Show that we can always rewrite the scheme so that all keys are equally likely, while every ciphertext keeps the same probability as before.
 == use
 $\Gen$ is an algorithm, so its output is decided by the random coins it flips. Those coins *are* uniform.
+== idea
+Ask how a computer would choose A with chance $\frac34$. It has only fair coins. It tosses two of them. For 00, 01 and 10 it takes A, and for 11 it takes B.
+
+Now call the **coin tosses** the key. There are four keys, 00, 01, 10 and 11, and all are equally likely. Before encrypting, Alice and Bob both look up which old key the tosses stand for, and then they use the old scheme.
+
+Nothing has changed for Eve. The old key A is still used $\frac34$ of the time and B $\frac14$ of the time, so every ciphertext appears as often as earlier.
+
+The exam answer says exactly this with symbols. $\rho$ (rho) is the string of coin tosses. $\Gen(\rho)$ is the old key that these tosses stand for. The long equation in the middle only says "add up over all old keys $k$, the chance that $k$ is used times the chance that $k$ gives $c$".
 == write
 - $\Gen$ is a randomised algorithm. Let $\rho\in\bits^r$ be the coins it uses. Write $\Gen(\rho)$ for the key it outputs on coins $\rho$. This part has no randomness left.
 - **New scheme.** Let $\mathcal K'=\bits^r$. $\Gen'$ outputs a uniform $\rho\in\mathcal K'$.
@@ -206,9 +292,17 @@ A scheme is **2-time perfectly secure** if for all $m_1\ne m_2$, all $m_1'\ne m_
 
 Over $\Z_{23}$, the key is uniform $a,b\in\Z_{23}$, $\Enc((a,b),m)=am+b\bmod 23$, and $\Dec$ computes $(c-b)a^{-1}$, or an error if $a$ has no inverse. (a) Prove $\Pr[\Dec(K,\Enc(K,m))=m]=\frac{22}{23}$. (b) Prove the scheme is 2-time secure.
 == ask
-Encryption is a random straight line $y=ax+b$. Show decryption fails only for flat lines, and that two points on a random line reveal nothing about which messages were used.
+Here the key is used for **two** different messages, and we want both to stay hidden. Arithmetic is mod 23, on the numbers 0 to 22. The key is a pair $(a,b)$ and the ciphertext is $am+b$. First show that decryption works with chance $\frac{22}{23}$. Then show that two ciphertexts together tell nothing about the two messages.
 == use
 Two points with different $x$ determine exactly one line. Count the keys that match.
+== idea
+$y=ax+b$ is the straight line from school. Here the key chooses a secret line, the message is the $x$ value, and the ciphertext is the height of the line at that $x$.
+
+For (a), decrypting means solving $am+b=c$ for $m$, where you subtract $b$ and then divide by $a$. The division fails only when $a=0$, because then the line is flat and every message has the same height. That is one bad value of $a$ out of 23, so decryption works with chance $\frac{22}{23}$.
+
+For (b), imagine that Eve has seen two heights $c_1$ and $c_2$ and wonders whether the messages were 5 and 9. Is there a line that has height $c_1$ at 5 and height $c_2$ at 9? There is exactly one, since two points fix a line. If she tries the messages 2 and 7 instead, she again finds exactly one line. Every pair of different messages is explained by one key out of $23\cdot23=529$, so no pair fits better than any other and Eve has learnt nothing.
+
+In the written proof you find that one line by school algebra. Subtracting one equation from the other removes $b$ and gives you $a$, after which $b$ follows.
 == write
 **(a)**
 
@@ -234,9 +328,23 @@ Prove that no encryption scheme can satisfy this definition of perfect secrecy f
 
 $$\Pr[M_1{=}m_1\wedge M_2{=}m_2\mid C_1{=}c_1\wedge C_2{=}c_2]=\Pr[M_1{=}m_1\wedge M_2{=}m_2].$$
 == ask
-Two messages are sent under the same key. Show that something about the pair always leaks, whatever the scheme.
+Show that no cipher can be perfect for two messages if the two messages are allowed to be **the same**. Here "perfect" would mean that after seeing both ciphertexts, Eve's belief about the pair of messages has not changed at all.
 == use
 What do you learn if the two ciphertexts are the same string? Compare with [[PS1.10]], which carefully demanded $m_1\ne m_2$.
+== idea
+Suppose Eve sees two ciphertexts and they are exactly the same string. Both were made with the same key. When Bob decrypts them, he does the same calculation twice and gets the same message. So the two messages must have been equal.
+
+Eve has now learnt a fact, "message 1 = message 2". She did not know it earlier. So the cipher is not perfect for pairs.
+
+The proof only makes this precise.
+
+1. Let both messages be random, so that any pair $(m_1,m_2)$ has a chance greater than 0 before Eve looks.
+2. Show that equal ciphertexts can really happen. They can, when the same message is sent twice.
+3. When they happen, a pair with $m_1\ne m_2$ has chance 0. Earlier it was more than 0. So the belief changed.
+
+Compare this with [[PS1.10]]. There the definition only talks about two *different* messages, and that is why a scheme could exist.
+
+The symbol $\wedge$ means "and".
 == write
 - Suppose a scheme satisfies it, with $|\M|\ge 2$. Let $(M_1,M_2)$ be uniform on $\M\times\M$, both encrypted with the same key $k$.
 - Pick a message $m$, a key $k$ and a ciphertext $c$ with $\Pr[\Enc_k(m)=c]>0$. Then $\Pr[C_1=c\wedge C_2=c]>0$.
@@ -248,7 +356,18 @@ What do you learn if the two ciphertexts are the same string? Compare with [[PS1
 - But $\Pr[M_1=m_1\wedge M_2=m_2]=1/|\M|^2>0$. The two sides differ, which is a contradiction.
 :::
 
-## 1.3 Is it negligible? {#negl-questions 40}
+## 1.3 Is it negligible? {#negl-questions 50}
+
+### In simple words
+
+Read [[B.3]] once more before this section. A function is negligible when it becomes smaller than $\frac1n$, $\frac1{n^2}$, $\frac1{n^3}$ and all the others of this kind, if you wait long enough.
+
+There is one trick that solves almost every question. **Rewrite the function as $n$ to the power minus something.** Then look only at that something.
+
+- $n^{-5}$ has the power 5, which stays 5 forever. So it is not negligible, because it never goes below $n^{-6}$.
+- $n^{-\log n}$ has the power $\log n$. It slowly passes 5, then 6, then 100. So it is negligible.
+
+To rewrite, use $n=2^{\log n}$, which is just the meaning of $\log$. For example $2^{-3\log n}=(2^{\log n})^{-3}=n^{-3}$.
 
 The definition and the quick test are in [[B.3]]. To **prove** $f$ is negligible, take any $c$ and show $f(n)<n^{-c}$ for large $n$. To **disprove** it, find one $c$ with $f(n)\ge n^{-c}$ for infinitely many $n$.
 
@@ -257,9 +376,28 @@ The definition and the quick test are in [[B.3]]. To **prove** $f$ is negligible
 
 (b) Prove or disprove for each. (i) $1/2^{100\log n}$, (ii) $1/(\log n)^{\log n}$, (iii) $n^{-100}+2^{-n}$, (iv) $1.01^{-n}$, (v) $2^{-(\log n)^2}$, (vi) $2^{-\sqrt n}$, (vii) $2^{-\sqrt{\log n}}$, (viii) $1/(\log n)!$
 == ask
-Decide whether each function eventually drops below every $1/\text{polynomial}$.
+You get a list of functions. For each one, say whether it becomes smaller than every $\frac1{n^c}$ in the end. Part (a) asks what happens when you add a negligible function to another, or multiply it by a polynomial.
 == use
 Rewrite everything as $n^{-e(n)}$ with the rule $2^{\log n}=n$. It is negligible exactly when $e(n)$ grows without limit.
+== idea
+**Part (a).** Two tiny things added together are still tiny. And a polynomial cannot rescue a negligible function. Suppose you multiply by $n^3$. Since $f$ is below $n^{-100}$ in the end, the product is below $n^{-97}$. The same works with any number in place of 100, so the product is still negligible. In the proof we ask $f$ to be a little smaller than needed, $n^{-(c+d)}$, so that after multiplying by $n^d$ we still land below $n^{-c}$.
+
+**Part (b).** Write each as $n^{-\text{power}}$ and ask whether the power keeps growing.
+
+| Function | The power | Grows forever? | Negligible? |
+|---|---|---|---|
+| $1/2^{100\log n}$ | 100 | no | no |
+| $1/(\log n)^{\log n}$ | $\log\log n$ | yes, slowly | yes |
+| $n^{-100}+2^{-n}$ | about 100 | no | no |
+| $1.01^{-n}$ | about $0.014n/\log n$ | yes | yes |
+| $2^{-(\log n)^2}$ | $\log n$ | yes | yes |
+| $2^{-\sqrt n}$ | $\sqrt n/\log n$ | yes | yes |
+| $2^{-\sqrt{\log n}}$ | less than 1 | no | no |
+| $1/(\log n)!$ | about $\frac12\log\log n$ or more | yes | yes |
+
+The word "slowly" does no harm. The definition only asks that the power crosses every number at some point. It does not matter if $n$ has to be huge for that.
+
+$\log\log n$ means the log of the log. For the last row, $m!$ is $1\cdot2\cdot3\cdots m$, and half of those factors are bigger than $m/2$. This gives a lower limit on how big $m!$ is.
 == write
 **(a)**
 
@@ -286,9 +424,17 @@ Rewrite everything as $n^{-e(n)}$ with the rule $2^{\log n}=n$. It is negligible
 ::: q PS1.26 | The log n boundary | compute
 Let $g(n)=2^{-f(n)}$. (a) Prove that if $f(n)=\omega(\log n)$ then $g$ is negligible. (b) Prove that if $f(n)=O(\log n)$ then $g$ is not negligible.
 == ask
-Show that $\log n$ is the exact border. An exponent that grows faster than $\log n$ gives a negligible function, and one that does not grow faster gives a non-negligible one.
+Look at $2^{-f(n)}$. How fast must the exponent $f(n)$ grow for this to be negligible? Show that the border is exactly $\log n$.
 == use
 Write out what $\omega$ and $O$ mean. $f=\omega(\log n)$ says that for every $c$, $f(n)>c\log n$ for large $n$. $f=O(\log n)$ says that for some $c$, $f(n)\le c\log n$ for large $n$.
+== idea
+Start from the rule $2^{-c\log n}=n^{-c}$. It says that comparing the exponent with $c\log n$ is the same thing as comparing the function with $n^{-c}$, and the whole question is an application of it.
+
+If $f(n)$ grows past $c\log n$ for **every** $c$, then $2^{-f(n)}$ falls below $n^{-c}$ for every $c$, which is precisely the definition of negligible. If on the other hand $f(n)$ stays below $c\log n$ for even one $c$, then $2^{-f(n)}$ stays above that $n^{-c}$ forever and cannot be negligible.
+
+The two symbols in the question are shorthand for these two cases. $f=\omega(\log n)$, read "little omega", means that $f$ grows faster than every multiple of $\log n$, while $f=O(\log n)$, read "big O", means that it stays within some multiple of it. Once you have written out what they mean, the proof takes two lines.
+
+Be careful with the direction of the inequality, because a bigger exponent makes $2^{-\text{exponent}}$ smaller.
 == write
 **(a)**
 
@@ -303,7 +449,19 @@ Write out what $\omega$ and $O$ mean. $f=\omega(\log n)$ says that for every $c$
 - A negligible function must drop below $n^{-c}$ for large $n$. $g$ never does, so it is not negligible.
 :::
 
-## 1.4 One-way functions {#owf 90}
+## 1.4 One-way functions {#owf 105}
+
+### In simple words
+
+Mixing blue and yellow paint to get green takes a second. Separating the green back into blue and yellow is hopeless. A **one-way function** is like that. Computing $f(x)$ from $x$ is quick, but nobody can go from $f(x)$ back to an $x$ in reasonable time.
+
+A common example is multiplying two large primes. Your phone does it at once. Finding the two primes from the product is believed to take longer than anyone can wait when they have hundreds of digits.
+
+Websites use the same idea for passwords. They store $f(\text{password})$. When you log in they compute $f$ again and compare. A thief who steals the list gets only the outputs.
+
+**A point that decides most of these questions.** "One-way" only says that you cannot recover a whole input. It does not say that the output hides every part of the input. A function may print half of $x$ openly and still be one-way, because the other half remains hard to find. This looks like cheating, and it is exactly how we build counterexamples.
+
+"Prove or disprove" questions say "for every one-way $f$". So to disprove, you need only **one** strange $f$, and you are allowed to design it yourself.
 
 ::: def One-way function
 $f$ is **one-way** if it is easy to compute, and for every PPT adversary $\adv$ the chance of winning this game is negligible.
@@ -341,9 +499,21 @@ Guessing a bit is right half the time. So hard-core means that seeing $f(x)$ doe
 ::: q PS1.27 | Which modifications stay one-way? | counter
 $f$ is a length-preserving one-way function. Prove or give a counterexample for the one-wayness of (a) $f(f(x))$, (b) $f_1(x,y)=f(x)\cat f(x\oplus y)$, (c) $f_2(x)=f(x)\cat x_{[1:\log|x|]}$, (d) $f_3(x)=f(x)_{[1:|x|-1]}$, (e) $f_4(x)=f(x)\oplus x$.
 == ask
-Five ways of modifying a one-way function. For each, either show it is always one-way, or build a special one-way $f$ for which it is not. In (c) the function also prints the first $\log n$ bits of $x$, and in (d) the last output bit is cut off.
+Somebody takes a one-way function $f$ and changes it in five ways. For each way, is the result always one-way? If yes, prove it. If not, design a one-way $f$ for which the changed function is easy to invert.
+
+In (a) $f$ is applied twice. (b) gives two outputs. (c) also prints the first few bits of $x$. (d) cuts off the last output bit. (e) XORs the input onto the output.
 == use
 (a), (d) and (e) fail. (b) and (c) are fine. For the failures, use an $f$ whose output starts with many zeros, or that behaves specially on a tiny set of inputs.
+== idea
+**(a) Fails.** Design $f$ so that its output starts with many zeros, and so that it only uses the first half of its input. After the first round, the first half is all zeros. The second round uses only that half, so it always gets the same input. The final output never changes, and any input is a correct answer.
+
+**(b) Always works.** The second value, $f(x\oplus y)$, is about a completely random string that has nothing to do with $x$, since $y$ is a pad. An attacker on $f$ can make such a second value on his own. So it gives no help.
+
+**(c) Always works.** Only $\log n$ bits are printed, and these have just $2^{\log n}=n$ possible values. An attacker on $f$ could simply guess them and would be right one time in $n$. If the printed bits helped a lot, guessing them would help too, and $f$ would not be one-way.
+
+**(d) Fails.** Design $f$ with two kinds of inputs. For almost all inputs it does hard work and ends its output with 0. For a tiny set of inputs it prints the input openly and ends with 1. The last bit tells which kind it was. Cut off that bit, and a hard output looks just like an easy one. So the attacker always answers with an easy input.
+
+**(e) Fails.** Take the $f$ from (a), whose output is zeros followed by $h(x_1)$. XOR with $x=x_1\cat x_2$ puts $x_1$ openly where the zeros were. Knowing $x_1$, you compute $h(x_1)$ and peel off $x_2$.
 == write
 **(a) Not necessarily one-way**
 
@@ -385,9 +555,17 @@ Part (d) is the hard one. The tempting reduction gives $\adv$ the truncated $f(x
 ::: q PS1.14 | No single bit is always hard-core | counter
 Assume one-way functions exist. (a) Construct a one-way $f$ for which the first bit $x_1$ is not hard-core. (b) A predicate $b$ is **universal** if it is hard-core for every one-way function. Prove that no universal hard-core predicate exists. (c) Could there be a one-way function for which none of the individual input bits is hard-core? Construct one.
 == ask
-Show that a one-way function can leak any particular bit you name, and even leak a little about all of them at once, and still be one-way.
+A one-way function hides $x$ as a whole. A **hard-core bit** is a single yes/no fact about $x$ that stays hidden even from someone who has $f(x)$. Show that no fixed bit can do this job for all one-way functions, and that some one-way functions have no input bit that does it.
 == use
 Give the bit away in the output. Losing one bit can only double an inverter's success, because the bit could have been guessed anyway.
+== idea
+For (a), take any one-way $g$ and build an $f$ that prints the first bit of its input openly and applies $g$ to the rest. Finding the rest is as hard as before, so $f$ is still one-way, although everybody can read the first bit.
+
+Part (b) turns this into a trap. If somebody claims that their bit $b(x)$ works for every one-way function, we answer with $f(x)=g(x)\cat b(x)$, which prints that very bit. We only have to check that $f$ is still one-way. It is, because an attacker on $g$ could have guessed a single bit by tossing a coin, so printing it can at most double his success.
+
+In (c) we want one function that spoils all the bits. Let $f$ also take a random position $j$ and print the bit of $x$ at that position. Only one bit leaks each time, so $f$ remains one-way for the same reason as in (b).
+
+Now suppose you want to guess bit 5. With chance $\frac1n$ the printed position happens to be 5 and you simply read the answer, and in all other cases you toss a coin. Taken together you are right with chance $\frac12+\frac1{2n}$. The extra $\frac1{2n}$ may look tiny, but $\frac1{2n}$ is one over a polynomial and so it is not *negligible*. Bit 5 is therefore not hard-core, and the same argument works for every position.
 == write
 Let $g$ be a one-way function.
 
@@ -420,9 +598,22 @@ This does not contradict Goldreich–Levin. That theorem gives a hard-core bit t
 ::: q PS1.18 | One-way functions and P versus NP | reduce
 (1) Show that if one-way functions exist then $\mathsf P\ne\mathsf{NP}$. (2) Assume $\mathsf P\ne\mathsf{NP}$. Show there is an $f$ that is computable in polynomial time and hard to invert in the worst case (no PPT $\adv$ has $\Pr_x[f(\adv(f(x)))=f(x)]=1$), but is not one-way.
 == ask
-(1) If $\mathsf P=\mathsf{NP}$, show every function could be inverted. (2) Build a function that cannot *always* be inverted, but can be inverted *often*. This shows why "one-way" is defined on average rather than in the worst case.
+**P** is the set of yes/no problems that a computer can solve quickly. **NP** is the set of problems where a "yes" can be *checked* quickly if somebody hands you the solution, like a filled Sudoku. Nobody knows whether they are the same, but almost everyone believes that they are not.
+
+(1) Show that if one-way functions exist, then P and NP are different. (2) Show that "cannot always be inverted" is a weaker thing than "one-way".
 == use
 (1) Find the input one bit at a time, using an NP question for each bit. (2) Use satisfiability. Let $f$ print a formula and whether a given assignment satisfies it.
+== idea
+For (1), suppose that P = NP, so that anything which is quick to check is also quick to solve. Given $y$, we are looking for an $x$ with $f(x)=y$, and checking a proposed $x$ is quick because you only compute $f(x)$.
+
+We can then find $x$ as in the game of twenty questions. First ask whether some $x$ that starts with 0 gives $y$. If the answer is yes, the first bit is 0, and otherwise it must be 1. Then ask the same about the second bit, and carry on until all $n$ bits are known. Each of these is an NP question, which we can now answer quickly, so every function could be inverted and none would be one-way.
+
+For (2), we need a function that cannot be inverted *every* time although it can be inverted *often*. Let the input be a logic formula together with true/false values for its variables, and let the output be the formula together with its result.
+
+- Inverting it every time is hard. If you are given "this formula, true", you would have to find values that make it true, and that is the satisfiability problem, the most famous of all NP problems.
+- Inverting it often is easy, because you can put in random values and hope. If a share $p$ of all values makes the formula true, your result agrees with the given one with chance $p^2+(1-p)^2$, which is never below $\frac12$.
+
+A lock that opens for half of the thieves is not much of a lock, and that is why the definition of one-way asks for a function that is hard *on average*.
 == write
 **(1)**
 
@@ -450,7 +641,17 @@ This does not contradict Goldreich–Levin. That theorem gives a hard-core bit t
 - So this simple inverter succeeds at least half the time, and $f$ is not one-way.
 :::
 
-## 1.5 The discrete logarithm {#dlog 70}
+## 1.5 The discrete logarithm {#dlog 80}
+
+### In simple words
+
+Take the powers of 3 modulo 7. They are $3,2,6,4,5,1$, and then they repeat. Every number from 1 to 6 appears once, in a jumbled order.
+
+Going forward is easy. $3^4=81=11\cdot7+4$, so $3^4\equiv4$. Now go backwards. "3 to the power of what gives 5?" Nothing about the number 5 tells you, so you go through the list until you find it, and the answer is 5 itself here, since $3^5\equiv5$. This power is called the **discrete logarithm** of 5.
+
+With a prime of 600 digits the list is longer than the number of atoms in the universe, and no quick method is known. So $x\mapsto g^x\bmod p$ is believed to be one-way.
+
+**Order.** The powers of 3 modulo 7 repeat after 6 steps, so exponents behave like a clock with 6 hours. In general the exponents live mod $p-1$. The group formed by these numbers has $p-1$ members, and this number is called its **order**.
 
 Let $p$ be a large prime and $g$ a generator of $\Z_p^*$. Write $M=p-1$ for the order of the group. The function $f(x)=g^x\bmod p$ is believed to be one-way for well-chosen $p$. Inverting it is the **discrete logarithm problem**, DLP.
 
@@ -465,9 +666,19 @@ If $x=2k$, then $y^{(p-1)/2}=g^{k(p-1)}=1$. If $x$ is odd the result is $g^{(p-1
 ::: q PS1.7 | Primes that are bad for discrete logs | explain
 The group $\F_p^*$ has order $p-1$. Explain which primes $p$ are unsuitable for discrete-log cryptography because of the Pohlig–Hellman attack. Characterise the factorisation of $p-1$ that makes the discrete log easy.
 == ask
-One large discrete log can be split into several small ones when $p-1$ has only small factors. Explain the splitting and say which primes to avoid.
+A method called Pohlig–Hellman finds discrete logs quickly for certain primes $p$. Explain how it works, and describe which primes should therefore be avoided. It all depends on how $p-1$ splits into prime factors.
 == use
 Raising $y=g^x$ to the power $(p-1)/q$ gives an element that depends only on $x\bmod q$. Then combine with the Chinese remainder theorem.
+== idea
+Suppose a number $x$ below 1000 is hidden from you, but you can ask for its last digit, then its middle digit, then its first digit. Each time you search among 10 values instead of 1000. Breaking one big search into small ones makes it easy.
+
+Pohlig–Hellman does the same. If $p-1=2\cdot3\cdot5\cdot7=210$, the exponent $x$ lives on a clock with 210 hours. The method finds the remainder of $x$ mod 2, mod 3, mod 5 and mod 7 separately, with at most 7 tries each. The **Chinese remainder theorem** then joins the four remainders into $x$ mod 210. (It is proved in [[Q2.4]]. For now, trust that the remainders fix the number.)
+
+How can you see only the remainder mod 5? Raise $y=g^x$ to the power $\frac{210}5=42$. Then $y^{42}=(g^{42})^x$, and the element $g^{42}$ comes back to 1 after only 5 steps. So the result depends only on $x$ mod 5, and there are just 5 cases to compare.
+
+The total work is decided by the **largest** prime factor of $p-1$. If all the factors are small, $p$ is a bad choice. If one of them is enormous, the search for that part is hopeless, and $p$ passes this test.
+
+The best is a prime of the form $p=2q+1$ with $q$ also prime. It is called a safe prime.
 == write
 - Write $p-1=q_1^{e_1}\cdots q_k^{e_k}$ with distinct primes $q_i$. Given $y=g^x$, we want $x\bmod(p-1)$.
 - **Work on one prime $q$ with exponent $e$.** Raise both sides to the power $(p-1)/q$. This gives $y^{(p-1)/q}=\left(g^{(p-1)/q}\right)^{x}$.
@@ -484,11 +695,29 @@ A large prime factor is necessary but not enough. The prime $p$ itself must also
 ::: q PS1.3 | Hard-core bits of the discrete log | reduce
 $f(x)=g^x\bmod p$ and $p-1=s\cdot 2^r$ with $s$ odd. Prove these are hard-core predicates for DLP. (a) The msb of $x$. (b) The $(r+1)$-th least significant bit, which says whether $x\bmod 2^{r+1}\ge 2^r$. Using either one, design a provably secure PRG assuming DLP is hard in $\Z_p^*$.
 == ask
-Show that anyone who can guess this one bit of $x$ from $g^x$, slightly better than a coin flip, can find all of $x$. Then use such a bit to build a generator.
+Everybody can compute $g^x$. The claim is that one particular yes/no fact about $x$ stays hidden, as hard to find as the whole of $x$. In (a) the fact is "is $x$ in the upper half of its range?", called the **msb** or most significant bit. In (b) it is a certain bit near the low end. Then use such a hidden bit to make random-looking strings.
 
 Here $x\in\{0,\dots,M-1\}$ with $M=p-1$, and $\mathrm{msb}(x)=1$ when $x\ge M/2$.
 == use
 Peel bits off $x$ from the bottom by halving the exponent. Each halving step has one unknown, and the predicate settles it. If the predictor is only slightly better than chance, ask it many times about randomly shifted copies and take a majority vote.
+== idea
+This is the longest proof in Problem Set 1, so first see the story.
+
+**The claim to prove.** Suppose a friend can look at $g^x$ and tell you whether $x$ is in the upper half. Then you can find the whole of $x$ by asking him again and again. Since finding $x$ is believed to be impossible, such a friend cannot exist.
+
+**How we find $x$.** We read $x$ in binary from the last bit, as if dividing by 2 repeatedly.
+
+1. The last bit of $x$ (odd or even) is easy to find with Euler's criterion, which is in the box just above this question.
+2. If it is 1, divide by $g$ to make the exponent even.
+3. Take a square root, which halves the exponent. Now repeat from step 1.
+
+There is one problem in step 3. A square has **two** square roots. Their exponents are $u$ and $u+\frac M2$, so one lies in the lower half and one in the upper half. We need the lower one, and this is exactly what the friend can tell us.
+
+**If the friend is right only 51% of the time**, ask him many times and take the majority, as in a poll. But asking the same question gives the same wrong answer, so we shift the exponent by a random amount $t$ that we know, ask about the shifted one, and correct for the shift. That is all that the part with $\delta$ and $t$ is doing.
+
+**(b)** is the same story with a different bit. Here the friend tells us directly whether a certain number $k$ is odd or even, and halving gives no confusion, since the group that is left has an odd size.
+
+**The generator.** Start with a random $x_0$. Output its hidden bit. Replace $x_0$ by $x_1=g^{x_0}$, output the hidden bit of $x_1$, and continue. Each bit is unpredictable for somebody who sees only the later values. So you get a long random-looking string out of one short start value.
 == write
 **(a) The msb**
 
@@ -530,7 +759,19 @@ Peel bits off $x$ from the bottom by halving the exponent. Each halving step has
 **If time is short**, give the version with a perfect predictor. For the msb it has no voting. $\mathrm{msb}$ of $2^ix\bmod M$ is binary digit $i+1$ of the fraction $x/M$, so calling the predictor on $y, y^2, y^4, y^8,\dots$ prints $x/M$ in binary. That shows the bit is hard to compute exactly. The voting argument is what makes it hard-core.
 :::
 
-## 1.6 Pseudorandom generators {#prg 70}
+## 1.6 Pseudorandom generators {#prg 85}
+
+### In simple words
+
+The one-time pad needs a random key as long as the message. For a 2 GB film you would need a 2 GB key, which is of no use in real life. We would like to take a short random key and stretch it into a long string that **looks** random.
+
+That is a **pseudorandom generator**, or PRG. "Pseudo" means false. The output is not truly random, but no fast program can tell the difference. The short random input is called the **seed**.
+
+How do you test whether something looks random? Set up a challenge. Show a program $D$ either a generator output or a truly random string, and let it say "generator" or "random". If it cannot do noticeably better than a coin toss, the generator passes. $D$ is called a **distinguisher**.
+
+Compare this with perfect secrecy. A PRG can never be perfect. There are few seeds and many strings, so most strings never come out. A program with unlimited time could try all seeds and catch it. We are safe only because $2^n$ seeds are too many to try.
+
+**For "is it always a PRG?" questions**, check two things. Does $G$ still receive a truly random seed? Does the final output show any pattern?
 
 A **pseudorandom generator** stretches a short random seed into a longer string that looks random to every efficient test.
 
@@ -551,9 +792,18 @@ $G$ has only $2^n$ possible outputs out of $2^{\ell(n)}$ strings. So its output 
 ::: q PS1.2 | Perfect PRGs do not exist | count
 Give a definition for a *perfect* pseudorandom generator $G:\bits^n\to\bits^{n+1}$ and prove that perfect PRGs do not exist.
 == ask
-"Perfect" means secure against attackers with unlimited time, as in perfect secrecy. Write that definition, then break every candidate by counting.
+A normal PRG only has to fool *fast* programs. Define a "perfect" one that fools even a program with unlimited time, and prove that it cannot exist.
 == use
 $G$ has $2^n$ seeds, so it can reach at most half of the $2^{n+1}$ strings.
+== idea
+Take $n=2$. The generator turns 2 bits into 3 bits. There are 4 seeds, so there are at most 4 different outputs. But there are 8 strings of 3 bits. So at least half of the strings can **never** come out.
+
+A program with unlimited time makes a list of all the outputs by trying each seed. When it is shown a string, it checks the list.
+
+- If the string came from the generator, it is on the list for sure. The chance is 1.
+- If the string is truly random, it is on the list with chance at most $\frac48=\frac12$.
+
+1 and $\frac12$ are very different, so the program can tell the two cases apart. The same counting works for every $n$, since $2^n$ is always half of $2^{n+1}$.
 == write
 - **Definition.** $G$ is a perfect PRG if for **every** distinguisher $D$, with no limit on its running time, $\Pr[D(G(s))=1]=\Pr[D(y)=1]$, where $s\in\bits^n$ and $y\in\bits^{n+1}$ are uniform.
 - Equivalently, $G(s)$ is exactly uniform on $\bits^{n+1}$.
@@ -567,9 +817,17 @@ $G$ has $2^n$ seeds, so it can reach at most half of the $2^{n+1}$ strings.
 ::: q PS1.9 | PRG or not? | counter
 $G:\bits^{2n}\to\bits^{2n+1}$ is a PRG. Prove or disprove that $G'$ is always a PRG. (a) $G'(x)=G(\pi(x))$ for a polynomial-time bijection $\pi$, whose inverse may be hard to compute. (b) $G'(x\cat y)=G(x\cat(x\oplus y))$. (c) $G'(x\cat y)=G(x\cat 0^n)\oplus G(0^n\cat y)$. (d) $G'(x\cat y)=G(x\cat y)\oplus(x\cat 0^{n+1})$.
 == ask
-For each change, decide whether it can ever break the generator. "No matter which PRG $G$ is used" means that one strange but valid $G$ is enough to disprove it.
+You have a good generator $G$. Four people change it a little. For each change, will the new one be good for **every** good $G$? If not, invent one good $G$ where the change spoils everything.
 == use
 Is the seed that reaches $G$ still uniform? In (a) and (b) it is. In (c) it is always a special seed, and a PRG is allowed to behave badly on special seeds. In (d) the seed itself is mixed into the output.
+== idea
+**(a) and (b) are fine.** They only rearrange the seed before using it. Shuffle a fair pack of cards in any fixed way, and it is still a fair pack. In the same way, a random seed that goes through a one-to-one map is still a random seed. So $G$ receives what it expects. In (b) the map is "keep $x$, and XOR $x$ onto $y$". You can undo it by doing it again, so it is one-to-one.
+
+**(c) can fail.** Here $G$ never gets a random seed. It always gets a seed with one half full of zeros. Suppose $G$ has a fault and prints all zeros for such seeds. $G$ is still good, because a random seed almost never has a half full of zeros. But the new generator hits that fault every single time, and its output is always zero.
+
+**(d) can fail.** A generator is allowed to copy part of its seed to the output, since that part is random anyway. So take $G(x\cat y)=x\cat G_0(y)$. Now the change XORs $x$ onto the front, $x\oplus x=0$, and the output starts with $n$ zeros. Anybody can see that.
+
+For (c) and (d), remember to show both things. Your strange $G$ is still a PRG, **and** the new one is not.
 == write
 **(a) PRG**
 
@@ -600,9 +858,19 @@ Is the seed that reaches $G$ still uniform? In (a) and (b) it is. In (c) it is a
 ::: q PS1.16 | Building one primitive from another | explain
 Give complete details of how to construct $Y$ from $X$. (a) $X$ = one-way permutation, $Y$ = PRG. (b) $X$ = PRG, $Y$ = one-way function. (c) $X$ = PRG, $Y$ = pseudorandom function.
 == ask
-Three standard constructions. For each, give the construction and the main steps of the proof. A one-way **permutation** is a one-way function that is also a bijection on $\bits^n$. Pseudorandom functions are defined in [[1.7]].
+Three building jobs. (a) Make a generator from a one-way permutation, which is a one-way function that only shuffles the $n$-bit strings. (b) Make a one-way function from a generator. (c) Make a pseudorandom *function* from a generator. A pseudorandom function is like a huge table of random-looking values that you can look up with a short key, and [[1.7]] explains it.
 == use
 (a) Output $f(x)$ together with a hard-core bit. (b) The generator itself, if it stretches enough. (c) A binary tree where the input bits choose left or right at each level (Goldreich, Goldwasser and Micali, called GGM).
+== idea
+**(a)** Feed in a random $x$. Since $f$ only shuffles, $f(x)$ is a random string too, so those $n$ bits are already perfect. We need just one extra bit. Use the hard-core bit $b(x)$, which nobody can guess from $f(x)$. A bit that nobody can guess is as good as a coin toss. So $G(x)=f(x)\cat b(x)$ stretches by one bit. To get more bits, repeat.
+
+**(b)** A generator is already a one-way function, if it stretches enough. Suppose someone could find the seed from the output. Then he could also tell generator outputs from random strings. He would try to find a seed. If he finds one that fits, it was the generator. A random string of $2n$ bits almost never has a seed, since there are only $2^n$ seeds for $2^{2n}$ strings.
+
+**(c)** Use a generator that doubles the length, and draw a family tree. The key $k$ is at the top. Apply $G$ to it and cut the result into two halves, the left child and the right child. Do the same for each child, and so on for $n$ levels.
+
+The input $x$ is the set of directions, where 0 is left and 1 is right. For $x=011$ you go left, right, right. The label you land on is $F_k(x)$. The tree has $2^n$ leaves, more than anyone can store, but you compute only the $n$ labels on your path.
+
+In the proof we replace the labels by truly random strings, one level after another from the top. Nobody notices any single replacement, because $G$ is a good generator. This is the **hybrid argument** from [[B.6]].
 == write
 **(a) One-way permutation to PRG**
 
@@ -634,7 +902,19 @@ Three standard constructions. For each, give the construction and the main steps
 - Replace those pairs one at a time. Each replacement costs at most the PRG advantage $\varepsilon$. The total is at most $nq\varepsilon$, which is negligible.
 :::
 
-## 1.7 Pseudorandom functions {#prf 60}
+## 1.7 Pseudorandom functions {#prf 75}
+
+### In simple words
+
+Imagine a telephone directory that has one entry for every possible $n$-bit string, where each entry was filled in by tossing coins. If Alice and Bob both had a copy, they could take fresh pads from it for years. Unfortunately, for $n=128$ nobody could ever print such a book.
+
+A **pseudorandom function**, or PRF, gives them nearly the same thing without any printing. The two of them share only a short key $k$, and whenever they need entry number $x$ they compute it as $F_k(x)$. To somebody who does not have the key, the entries look as if they came from coin tosses.
+
+**The game.** Imagine the attacker in front of a closed box, inside which there is either $F_k$ or a truly random book. He can type in any $x$ and see the answer, as often as he likes, and in the end he has to say which of the two it was.
+
+**How to attack.** Different entries of a truly random book have nothing to do with each other. So if you can find two or three inputs whose answers are always related in some way, even if it is only that two of them are always equal, you have caught the PRF.
+
+**How to prove safety.** Put the random book in place of the PRF, and then check that every new question really reads a **new** entry.
 
 A PRG gives one long string. A **pseudorandom function** (PRF) gives a whole table of random-looking values, indexed by $x$, from one short key.
 
@@ -658,9 +938,17 @@ A **pseudorandom permutation** (PRP), also called a block cipher, is a PRF where
 ::: q PS1.19 | XOR of two PRF values | attack
 $F:\bits^n\times\bits^n\to\bits^n$ is a PRF and $G(k,(x,y))=F(k,x)\oplus F(k,y)$. Prove that $G$ is not a PRF.
 == ask
-Find inputs where the structure of $G$ shows.
+Somebody builds a function with two inputs $x$ and $y$ from a good PRF, by looking up both and XORing the two answers. Show that this one does not look random.
 == use
 What is $G$ when $x=y$?
+== idea
+What if you type in the same thing twice, $x=y$? The box looks up $F(k,x)$ two times, and XORs a value with itself. The answer is 000...0, whatever the key is.
+
+A truly random book would give all zeros with a chance of only $\frac1{2^n}$.
+
+So ask one question with $x=y$. If you see all zeros, say "this is the construction". You are right practically every time.
+
+In the answer sheet, write the question you ask, what happens in each of the two cases, and the difference between the two chances.
 == write
 - The adversary asks one query, $(0^n,0^n)$, and receives $z$. It says "real" if $z=0^n$.
 - If the oracle is $G$, then $z=F(k,0^n)\oplus F(k,0^n)=0^n$ always.
@@ -673,9 +961,19 @@ Forbidding $x=y$ does not repair it. $G(k,(x,y))=G(k,(y,x))$ is a second relatio
 ::: q PS1.21 | XOR with the input | reduce
 $F:\bits^n\times\bits^n\to\bits^n$ is a PRF. Prove that $H(k,x)=F(k,x)\oplus x$ is also a PRF.
 == ask
-The output is changed in a way that anyone who knows $x$ can undo. Show that this cannot hurt.
+$H$ looks up $F(k,x)$ and then XORs the input $x$ onto the answer. Everybody knows $x$. Show that $H$ still looks random whenever $F$ does.
 == use
 This is the easiest reduction in the set, so use it to practise the four parts. $\red$ can add the $\oplus x$ itself.
+== idea
+Suppose the box gives you $H(k,x)$ for an $x$ that you typed in yourself. You can XOR $x$ back off and get $F(k,x)$. So having a box for $H$ is the same as having a box for $F$. If you could catch $H$, you could catch $F$.
+
+That sentence is the whole reduction. Now see how it is written formally, since this is the easiest one and others copy it.
+
+1. **Suppose** an attacker $\adv$ can catch $H$.
+2. **Build** a new attacker $\red$ who wants to catch $F$. He has a box that contains $F$ or a random book. He keeps $\adv$ as a helper.
+3. **Translate.** When $\adv$ asks for $x$, $\red$ types $x$ into his own box, XORs $x$ onto the answer, and passes it on.
+4. **Check both cases.** If the box has $F$, the helper sees exactly $H$. If the box has a random book, the helper sees random entries with a fixed string XORed on, and these are still random.
+5. So $\red$ is right exactly when $\adv$ is right. But nobody can catch $F$, so nobody can catch $H$.
 == write
 - **Setup.** Suppose $\adv$ breaks $H$ with advantage $\varepsilon$. Build $\red$ that breaks $F$. $\red$ has an oracle $\mathcal O$ that is either $F_k$ or a random function $R$.
 - **Simulation.** $\red$ runs $\adv$. When $\adv$ asks $x$, $\red$ asks $\mathcal O(x)$ and returns $\mathcal O(x)\oplus x$. $\red$ outputs whatever $\adv$ outputs.
@@ -688,9 +986,17 @@ This is the easiest reduction in the set, so use it to practise the four parts. 
 ::: q PS1.12 | Joining two PRF calls | counter
 $f:\bits^n\times\bits^n\to\bits^n$ is a PRF. Prove that each $f'$ is a PRF for all $f$, or that it is not. (a) $f'_k(x)=f_k(0\cat x)\cat f_k(1\cat x)$. (b) $f'_k(x)=f_k(0\cat x)\cat f_k(x\cat 1)$. Here $|x|=n-1$.
 == ask
-Both call $f_k$ twice and join the results. In which one can two different queries lead to the same call?
+To get a longer output, look up two entries and write them one after the other. The two versions differ in which entries they look up. In one of them, two different questions read the same entry. Find out which.
 == use
 In (a), the first bit keeps the two calls apart. In (b), look for $x\ne x'$ with $x\cat 1=0\cat x'$.
+== idea
+Work it out with tiny inputs, where $x$ has 2 bits and every lookup has 3.
+
+In (a) the two lookups are $0x$ and $1x$, so for $x=01$ they read the entries 001 and 101. Because the first lookup always starts with 0 and the second always starts with 1, they can never read the same entry, and different values of $x$ lead to different entries as well. All the answers are therefore fresh, which is why the result looks random.
+
+In (b) the lookups are $0x$ and $x1$. For $x=00$ they read 000 and **001**, and for $x=01$ they read **001** and 011. Since the entry 001 has been used in both, the second half of the first answer is equal to the first half of the second answer, something that would almost never happen in a truly random book.
+
+When the inputs are longer, $x=00\dots0$ and $x'=00\dots01$ do the same job.
 == write
 **(a) PRF**
 
@@ -710,9 +1016,17 @@ In (a), the first bit keeps the two calls apart. In (b), look for $x\ne x'$ with
 ::: q PS1.28 | Four ways to take two inputs | counter
 $f_k$ is from a PRF family. Prove that $f'$ is a PRF, or give an attack. (a) $f_k(x)\oplus f_k(y)$. (b) $f_k(x\oplus y)$. (c) $f_{k\oplus x}(y)$. (d) $f_{f_k(x)}(y)$.
 == ask
-Turn a one-input PRF into a two-input PRF $f'_k(x,y)$. Only one of the four attempts is safe. In (c) the first input changes the key, and in (d) the first output becomes the key of a second call.
+You have a PRF with one input and you want one with two inputs, $x$ and $y$. Here are four attempts. For each, find a pattern in the answers, or prove that there is none.
 == use
 (a) and (b) have inputs that collide. (c) needs a PRF with a useless key bit. (d) is a two-level version of the GGM tree.
+== idea
+**(a)** XOR the two lookups. Put $x=y$ and you get all zeros. Broken, as in [[PS1.19]].
+
+**(b)** XOR the two inputs first, then do one lookup. The inputs (00, 00) and (11, 11) both give 00 after XOR. So both read the same entry and the answers are equal. Broken.
+
+**(c)** XOR $x$ onto the **key**. The PRF promise is about one random key. It says nothing about what happens when somebody changes the key in a known way. So design a PRF that ignores the first bit of its key. It is still a fine PRF. But now changing that key bit changes nothing, and two different $x$ give equal answers. Broken for this PRF.
+
+**(d)** Look up $x$, and use the **answer** as the key for looking up $y$. For each $x$, the first lookup gives a fresh random-looking key. So each $x$ has its own private random book, and $y$ is looked up in that book. Every new pair gives a fresh value. Safe. The proof replaces first the outer function and then each of the private books by truly random ones.
 == write
 **(a) Not a PRF**
 
@@ -737,7 +1051,25 @@ Turn a one-input PRF into a two-input PRF $f'_k(x,y)$. Only one of the four atte
 - Now every new pair $(x,y)$ gets a fresh uniform value, which is a random function. The total advantage is at most $(q+1)\varepsilon$, which is negligible.
 :::
 
-## 1.8 Security against chosen messages {#cpa 120}
+## 1.8 Security against chosen messages {#cpa 140}
+
+### In simple words
+
+So far Eve only looked at a ciphertext. In real life she can often make you encrypt things of her choice. In the Second World War, the British laid mines at a known place so that German ships would report that place in code. They then had a ciphertext for a message they already knew.
+
+The **CPA game** gives Eve this power. CPA stands for chosen-plaintext attack, and "plaintext" means an unencrypted message.
+
+1. Eve may ask for the encryption of any messages she likes.
+2. She then names two messages, $m_0$ and $m_1$. One of them is picked by a secret coin toss and encrypted.
+3. She gets the result, may ask for more encryptions, and finally guesses which one it was.
+
+If she cannot do noticeably better than 50%, the scheme is **CPA-secure**.
+
+**Why randomness is needed.** Suppose the same message always gives the same ciphertext. Eve asks for the encryption of $m_0$, and compares. She always wins. So a good scheme must give a different ciphertext each time, even for the same message.
+
+**The trick that works.** Use the huge random book from [[1.7]]. For each message pick a random entry number $r$, use entry $F_k(r)$ as a one-time pad, and send $r$ along so that Bob can look up the same entry. The number $r$ need not be secret, because Eve does not have the book. The only danger is picking the same $r$ twice, and that hardly ever happens.
+
+**Long messages** are cut into blocks of $n$ bits. A **mode of operation** is a rule for encrypting the blocks one after another. The **IV** (initialisation vector) is the random start value that takes the place of $r$.
 
 In practice an attacker often sees encryptions of messages it knows or even picks. The **CPA** game (chosen-plaintext attack) allows this.
 
@@ -781,9 +1113,17 @@ OFB and CTR produce a **key stream** and XOR it on. CBC chains each ciphertext b
 ::: q PS1.17 | EAV-secure or CPA-secure? | counter
 $F$ is a length-preserving PRF and $G$ a PRG that stretches $n$ bits to $n+1$. The key $k\in\bits^n$ is uniform. For each scheme say whether it is EAV-secure and whether it is CPA-secure. (1) For $m\in\bits^{n+1}$, pick uniform $r$ and send $\langle r,G(r)\oplus m\rangle$. (2) For $m\in\bits^n$, send $m\oplus F_k(0^n)$. (3) For $m=m_1\cat m_2$, pick uniform $r$ and send $\langle r,\ m_1\oplus F_k(r),\ m_2\oplus F_k(r+1)\rangle$.
 == ask
-EAV means the attacker sees one ciphertext, and CPA means it can also request encryptions. Check where the key is used, and whether there is fresh randomness.
+Three schemes. For each, answer two questions. Is it safe if Eve sees just one ciphertext (EAV)? Is it safe if she may also ask for encryptions of her own messages (CPA)?
 == use
 In (1), where is $k$? In (2), what happens if the same message is encrypted twice? (3) is counter mode with two blocks.
+== idea
+**(1)** The pad is $G(r)$, and $r$ is sent openly. The secret key is not used anywhere. Eve computes $G(r)$ herself and removes the pad. Unsafe in both cases. Whenever you see a scheme, first check that the key is really being used.
+
+**(2)** The pad is always entry number 0, $F_k(0^n)$. With one message, that is a fine pad, so EAV is all right. But the same pad is used for every message. The same message always gives the same ciphertext, so Eve asks for $m_0$ beforehand and compares. CPA fails.
+
+**(3)** Each message picks a random $r$ and uses entries $r$ and $r+1$ as pads for its two halves. These entries are fresh unless some other message picked a nearby number. An overlap needs the other number to be $r-1$, $r$ or $r+1$, so three bad values out of $2^n$. With $q$ messages the chance of trouble is at most $\frac{3q}{2^n}$, which is tiny. Safe in both cases.
+
+CPA is the harder test. A scheme that passes CPA also passes EAV.
 == write
 **(1) Neither**
 
@@ -806,9 +1146,24 @@ In (1), where is $k$? In (2), what happens if the same message is encrypted twic
 ::: q PS1.23 | Encrypting a random pad | reduce
 $(\Gen,\Enc,\Dec)$ is CPA-secure. Build $(\Gen_1,\Enc_1,\Dec_1)$ with $\Gen_1=\Gen$. $\Enc_1(k,m)$ samples a uniform $r\in\bits^n$ and outputs $c_0=\Enc(k,r)$ and $c_1=r\oplus m$. (a) Fill in $\Dec_1$. (b) Prove that the new scheme is CPA-secure. (The same question is [[PS2.17]].)
 == ask
-Instead of encrypting $m$, encrypt a random pad $r$ and use $r$ as a one-time pad for $m$. Prove that this is as safe as the original scheme.
+Instead of encrypting the message itself, encrypt a random string $r$ with the old scheme, and send $r\oplus m$ next to it. Write down how to decrypt. Then prove that if the old scheme is CPA-secure, the new one is too.
 == use
 In the challenge, compare $\Enc(k,r)$ with $\Enc(k,r')$, where $r'$ has nothing to do with the pad. The original scheme says nobody can tell these apart. In the second case $c_1$ is a perfect one-time pad.
+== idea
+**Decryption.** Open the first part to get $r$. XOR it onto the second part, and $r$ cancels, which leaves $m$.
+
+**Why it is safe.** $r\oplus m$ is a one-time pad, so it is perfect as long as Eve knows nothing about $r$. Her only information on $r$ is $\Enc(k,r)$, and the old scheme hides that.
+
+**Turning this into a proof.** Think of two worlds.
+
+- **Real world.** The first part encrypts $r$, the pad that was used.
+- **Fake world.** The first part encrypts some other random string $r'$, which has nothing to do with the pad.
+
+In the fake world the pad $r$ appears nowhere else, so the message is perfectly hidden. Eve wins exactly half the time.
+
+Can she notice which world she is in? That would mean telling an encryption of $r$ from an encryption of $r'$. This is just the CPA game of the old scheme, which nobody can win. So she does not notice, and her chance in the real world is also about $\frac12$.
+
+The calculation at the end puts this into numbers. $\red$ is in either world with chance $\frac12$. He is right with chance $p$ in the first and $\frac12$ in the second. The average is $\frac p2+\frac14$. This has to be about $\frac12$, so $p$ is about $\frac12$.
 == write
 **(a)**
 
@@ -830,9 +1185,21 @@ In the challenge, compare $\Enc(k,r)$ with $\Enc(k,r')$, where $r'$ has nothing 
 ::: q PS1.15 | Leaking a polynomial of the message | attack
 $(\Gen,\Enc,\Dec)$ is CPA-secure with messages in a field $\F$. The new key is $(k',p)$, where $k'\leftarrow\Gen(1^n)$ and $p$ is a random degree-$d$ polynomial over $\F$. $\Enc_1(k,m)=\Enc(k',m)\cat p(m)$. In the CPA experiment, what is the minimum number of queries to the $\Enc$ oracle needed to break the scheme?
 == ask
-Each ciphertext also shows the value $p(m)$ of a secret polynomial. How many encryptions do you need before this helps you win?
+A good scheme is spoiled by adding one more thing to each ciphertext, the value $p(m)$ of a secret polynomial at the message. How few encryptions does Eve have to ask for before she can win the CPA game?
 == use
 You do not need to recover $p$, which would take $d+1$ points. Note that $p(m)$ is deterministic.
+== idea
+Many students start thinking about how to find the polynomial. A polynomial of degree $d$ needs $d+1$ points. But Eve does not have to find it. She only has to tell $m_0$ from $m_1$.
+
+Notice that $p(m)$ has no randomness in it. The same message always gives the same value.
+
+1. Eve asks for the encryption of $m_0$ and notes the value at the end, $p(m_0)$.
+2. She sends $m_0$ and $m_1$ as the challenge.
+3. If the value at the end is the same as before, she says $m_0$. Otherwise she says $m_1$.
+
+She goes wrong only when $p(m_1)$ happens to equal $p(m_0)$, which is rare for a random polynomial. So **one** query is enough.
+
+Could she win with none? Then she sees a single value of a random polynomial. Its constant term is a random number that is added on, like a pad, so one value alone tells nothing. So the minimum is exactly one.
 == write
 - **Answer: one query**, for $d\ge 1$.
 - **One query is enough.** Pick $m_0\ne m_1$. Ask for the encryption of $m_0$, and read off $p(m_0)$ from the end.
@@ -851,9 +1218,20 @@ A common wrong answer is $d+1$. That many points would recover $p$, but winning 
 ::: q PS1.13 | Randomised counter mode | reduce
 $F$ is a PRF with inputs $X=\{0,\dots,N-1\}$ and outputs $\bits^n$, where $N$ is super-polynomial. For a polynomially bounded $l\ge 1$ let $F'(k,x)$ be the list $F(k,x)$, $F(k,x+1)$, and so on up to $F(k,x+l-1)$, with inputs taken mod $N$. (a) Show $F'$ is a weakly secure PRF. (b) Prove that randomised counter mode is CPA-secure.
 == ask
-$F'$ outputs $l$ consecutive values of $F$. **Weakly secure** means the adversary cannot choose the inputs. It receives the values at *random* points $x_1,\dots,x_Q$. Show these look random, then use this to prove that CTR mode is safe.
+In counter mode you pick a random page $x$ in the random book and use the entries $x,x+1,\dots,x+l-1$ as pads for the $l$ blocks of your message. (a) Show that these runs of entries look random when the starting pages are random. (b) Use this to show that counter mode is CPA-secure.
 == use
 The only problem is two runs $x,\dots,x+l-1$ and $x',\dots,x'+l-1$ that overlap. Bound the chance of that.
+== idea
+The book has $N$ entries, and $N$ is enormous. ("Super-polynomial" means that it grows faster than any polynomial.) Each message opens the book at a random place and uses $l$ entries in a row. As long as no entry is used twice, all the pads are fresh random strings, and everything is perfectly hidden.
+
+So the whole question is how likely it is that two runs overlap.
+
+- Take two runs of length 3, the first starting at 100. The second overlaps if it starts at 98, 99, 100, 101 or 102. That is $2\cdot3-1=5$ places. In general it is $2l-1$ places out of $N$.
+- With $Q$ runs there are about $\frac{Q^2}2$ pairs of runs. Multiply the two, and the chance of any overlap is at most about $\frac{Q^2l}N$.
+
+Since $N$ is huge, this is negligible. That is (a).
+
+For (b), every ciphertext is the message XORed with such a run. By (a) we may pretend that each run is a fresh random string. Then the challenge is a one-time pad and Eve can only toss a coin.
 == write
 **(a)**
 
@@ -879,9 +1257,16 @@ $F'$ is not a PRF in the usual sense if $l\ge 2$. If the adversary may choose th
 ::: q PS1.20 | Dropped blocks, and a bound for CTR | reduce
 (1) The ciphertext $c_1,c_2,c_3,\dots$ arrives as $c_1,c_3,\dots$ with $c_2$ lost. What is the effect in CBC, OFB and CTR mode? (2) In a variant of CTR a uniform $IV\in\bits^n$ is chosen and $c_i=m_i\oplus F_k(IV+i)$. Prove it is CPA-secure. What concrete bound do you get?
 == ask
-(1) The receiver does not know that a block is missing. What will it compute for each block? (2) Prove the same kind of statement as [[PS1.13]], and give the number.
+(1) A long message was cut into blocks and encrypted. On the way, the second block got lost, and Bob does not know. Which of the remaining blocks will he decrypt correctly in each of the three modes? (2) Prove that counter mode with a random start is CPA-secure, and give the actual number for Eve's chance.
 == use
 (1) Put the wrong blocks into the decryption formulas in the table above. (2) Bound the chance that the counters of the challenge overlap with those of any query.
+== idea
+**(1)** Look at what Bob needs to decrypt a block.
+
+- **OFB and CTR.** Block number 3 needs pad number 3. Bob thinks that the third block is the second one, so he uses pad number 2. Every later block is also off by one. It is like filling an OMR sheet after skipping one question, where everything after that point is wrong. All remaining blocks become garbage.
+- **CBC.** To decrypt a block, Bob needs only that block and **the one just before it**. Block 3 now has the wrong neighbour in front, so it becomes garbage. Block 4 has block 3 in front of it, as it should, so it comes out right. CBC repairs itself.
+
+**(2)** This is [[PS1.13]] again, with the numbers written out. Two messages of $\ell$ blocks overlap when their starting points are less than $\ell$ apart. That is $2\ell-1$ bad places out of $2^n$. With $q$ other messages, the chance is at most $\frac{q(2\ell-1)}{2^n}$. If there is no overlap, Eve has exactly $\frac12$. So her total is $\frac12$, plus this chance, plus the tiny chance that she can catch the PRF.
 == write
 **(1)**
 
@@ -906,9 +1291,17 @@ With $n=128$, $q=2^{32}$ messages and $\ell=2^{32}$ blocks each, the middle term
 ::: q PS1.25 | CBC with a predictable IV | attack
 (a) In a stateful version of CBC, the sender adds 1 to the $IV$ for each new message instead of choosing it at random. Show this is not CPA-secure. (b) CBC is used with a block cipher with a 256-bit key and 128-bit blocks to encrypt a 1024-bit message. How long is the ciphertext?
 == ask
-(a) The attacker knows the next $IV$ in advance. Use this to make two encryptions collide. (b) Count blocks.
+CBC needs a random start value (IV) for each message. (a) A lazy programmer adds 1 to the last IV instead. Show how Eve uses this to win. (b) Work out the length of a ciphertext by counting blocks.
 == use
 (a) In CBC the first block is $F_k(IV\oplus m)$. If you know the next $IV$, you can choose $m$ so that $IV\oplus m$ takes a value you have seen before.
+== idea
+For (a), remember that the first block of CBC is $F_k(IV\oplus m)$. If the input to $F_k$ ever repeats, then the output repeats too. Normally Eve cannot arrange this, since she does not know the next IV, but here she can work it out by adding 1.
+
+Let us try it with two bits. She asks for the encryption of $m=00$, and suppose that the IV was 01, so that she gets $c=F_k(01)$. The next IV will be 10, and she wants the input of $F_k$ to come out as 01 once more. For this she chooses $m_0=11$, because $10\oplus11=01$. If the challenge is equal to $c$ then the message was $m_0$, and if it is not, the message must have been $m_1$.
+
+The general formula $m_0=IV\oplus IV'$ in the answer does the same thing for any length, since $IV'$ cancels and the old input $IV$ is left.
+
+For (b), the message has $1024\div128=8$ blocks, which become 8 blocks of ciphertext. The IV has to be sent along as one more block, so the total is $9\times128=1152$ bits. The 256-bit key length is in the question only to distract you.
 == write
 **(a)**
 

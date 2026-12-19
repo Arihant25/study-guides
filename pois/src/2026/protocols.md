@@ -5,7 +5,17 @@ The bank marks each question easy, medium or hard. The label is repeated under e
 
 {{times}}
 
-## 4.1 Oblivious transfer {#ot 75}
+## 4.1 Oblivious transfer {#ot 90}
+
+### In simple words
+
+A library has $n$ books behind the counter. You want to read one of them, but you do not want the librarian to know which. The librarian wants to be sure that you read only one. **Oblivious transfer** (OT) does this for messages. "Oblivious" means "not knowing". The sender does not know what you took, and you do not know what was in the others.
+
+It sounds impossible, but it can be built from public keys. Here we do not look inside. We take OT as a ready-made box and use it.
+
+"1-out-of-$n$" means that you get one message out of $n$. The smallest version is 1-out-of-2. The sender has two messages, and you choose the first or the second with a bit 0 or 1.
+
+**Malicious** means a person who breaks the rules on purpose, in any way he likes.
 
 A sender has several messages, and a receiver wants one of them. In **oblivious transfer** (OT), the receiver gets the one it picked and nothing about the others. The sender does not find out which one was picked.
 
@@ -26,9 +36,17 @@ Either side may be the cheater, so a security proof needs one part for each side
 ::: q PS4.1 | Online-offline OT, correctness | count
 *Easy.* The sender has $m_0,\dots,m_{n-1}\in\bits^\ell$ and the receiver wants $m_i$. Beforehand the sender got uniform $(x_0,\dots,x_{n-1})$ and the receiver got $(j,x_j)$ for a random $j\in\Z_n$. The receiver sends $\Delta=j-i\in\Z_n$. The sender replies with $c_u=m_u\oplus x_{(u+\Delta)\,\mathrm{mod}\,n}$ for all $u$. The receiver outputs $c_i\oplus x_j$. Show that an honest run gives $m_i$.
 == ask
-The receiver knows one random pad $x_j$ but wants message number $i$. The shift $\Delta$ lines up pad $j$ with message $i$. Check the arithmetic.
+The work is split into two phases. At night, when there is time, the sender receives a list of random pads and the receiver receives **one** of those pads. In the morning the receiver decides which message he wants, and one short exchange is enough. Show that he gets the right message.
 == use
 Put $u=i$ into the sender's formula.
+== idea
+The receiver holds pad number $j$ and wants message number $i$, so the sender has to lock message $i$ with pad $j$. He cannot simply ask for that, because then the sender would come to know $i$.
+
+What he does is to tell the sender how far the pads must be **shifted**, which is $\Delta=j-i$. The sender moves the whole list of pads by $\Delta$ and locks every message with the pad that is now in its place.
+
+As an example take $n=4$, and let the receiver have pad 1 and want message 3. The shift is $1-3=-2$, which is the same as 2 when you count round and round with 4. Message 3 is then locked with pad $3+2=5$, which is pad 1 after going round, and that is the one he has.
+
+In the proof this becomes a single line. Message $i$ is locked with pad $i+\Delta=i+j-i=j$, and XORing the same pad twice removes it.
 == write
 - By definition $c_i=m_i\oplus x_{(i+\Delta)\,\mathrm{mod}\,n}$.
 - $\Delta=j-i$, so $(i+\Delta)\bmod n=(i+j-i)\bmod n=j$.
@@ -41,9 +59,17 @@ Example with $n=4$, $i=3$ and $j=1$. Then $\Delta=1-3=-2\equiv 2$. Message 3 is 
 ::: q PS4.2 | Online-offline OT, security | count
 *Medium.* For the protocol of Problem 1 prove that (a) a possibly malicious sender learns nothing about $i$, and (b) a possibly malicious receiver learns nothing about any $m_u$ with $u\ne i$, where $i=j-\Delta\in\Z_n$ is the index determined by the receiver's choice of $\Delta$.
 == ask
-Show that $\Delta$ hides $i$, and that every other message is hidden by a pad the receiver has never seen.
+Show that the protocol above is safe even against cheaters. (a) The sender cannot find out which message was wanted. (b) The receiver learns nothing about the other messages.
 == use
 Both parts are the masking fact from [[B.2]], once mod $n$ and once with XOR.
+== idea
+**(a)** The sender sees only one number, the shift $\Delta=j-i$. And $j$ is a random pad number that he does not know. So the shift is random for him. If he sees "2", it could be $j=1,i=3$, or $j=2,i=0$, or $j=3,i=1$, and so on. For each wanted message there is exactly one $j$ that fits. So he cannot say anything about $i$.
+
+**(b)** Every message is locked with a different pad. The receiver has just one pad. The other pads are random strings that he has never seen. So for him the other messages are locked with a one-time pad, and those are perfectly secret.
+
+What if he lies about the shift? Then a different message gets locked with his pad. But it is still only one message. He cannot get a second one, whatever he sends.
+
+Both parts use the masking fact from [[B.2]]. Something secret plus something random and unknown looks random.
 == write
 **(a)**
 
@@ -64,9 +90,19 @@ Both parts are the masking fact from [[B.2]], once mod $n$ and once with XOR.
 ::: q PS4.3 | All-but-one OT | explain
 *Medium.* The receiver should get all of $m_1,\dots,m_n$ **except** $m_i$, and the sender should not learn $i$. The sender picks a random key $k$ of a CPA-secure cipher and computes $c_j=E(k,m_j)$. They run $n$ independent 1-out-of-2 OTs. In instance $j$ the sender's pair is $(c_j,k)$ and the receiver has a choice bit $b_j$. (a) Explain why the receiver can learn at most $n-1$ messages and why the sender learns nothing about $i$. (b) Generalise it so that the receiver learns at most $n-2$ messages. (Hint: $n$ independent 1-out-of-3 OTs.)
 == ask
-In each OT the receiver takes either a ciphertext or the key. To read anything it must use one OT to get the key, and that OT's ciphertext is lost.
+Now the receiver is supposed to get **all the messages except one**, and the sender must not know which one is missing. Understand the method given in the question. Then change it so that two messages are missing.
 == use
 (b) Make the receiver need two different keys, so that it has to give up two ciphertexts.
+== idea
+All the messages are locked with the same key $k$. There are $n$ counters. At each counter $j$ you may take **one** of two things, the locked message $j$ or the key $k$.
+
+You need the key, otherwise everything stays locked. So you have to give up a locked message at one counter in order to take the key there. At all the other counters you take the locked messages. In the end you have the key and $n-1$ messages.
+
+**Can you cheat and get all of them?** No. To have all $n$ locked messages you would have to take a message at each counter, and then you have no key.
+
+**Does the sender notice which one is missing?** No. OT hides your choice at each counter.
+
+**(b)** To make two messages go missing, lock every message **twice**, with two different keys $k_1$ and $k_2$. Each counter now offers three things, the locked message, $k_1$ or $k_2$. You need both keys, so you have to give up two locked messages.
 == write
 **(a)**
 
@@ -91,9 +127,17 @@ In each OT the receiver takes either a ciphertext or the key. To read anything i
 ::: q PS4.4 | 1-out-of-n from 1-out-of-2 | reduce
 *Hard.* Let $n=2^t$ and let $b_0,\dots,b_{t-1}$ be the bits of the receiver's index $i$. The sender picks uniform keys $k_j[0],k_j[1]$ for $j=0,\dots,t-1$. In OT number $j$ the receiver inputs $b_j$ and gets $k_j[b_j]$. For every index $\ell$ with bits $d_0,\dots,d_{t-1}$, the sender computes $k_\ell=H(k_0[d_0],\dots,k_{t-1}[d_{t-1}])$ and sends $c_\ell=E(k_\ell,m_\ell)$. The receiver computes $\hat k_i=H(k_0[b_0],\dots,k_{t-1}[b_{t-1}])$ and outputs $D(\hat k_i,c_i)$. (a) Show correctness. (b) Show the receiver learns nothing about $m_\ell$ for $\ell\ne i$. Precisely, for $\mathbf m,\mathbf m'$ with $m_i=m_i'$, an adversary that plays the receiver with input $i$ cannot tell which the sender used. $H$ is a random oracle, $(E,D)$ is semantically secure, and the 1-out-of-2 OT is secure.
 == ask
-Each bit of the index gets a pair of keys, like a row of $t$ switches. Message $\ell$ is locked with the combination of keys that spells $\ell$. The receiver holds one key per position, so it can spell only its own index.
+You have only the small box, which gives 1 message out of 2. Build a big one that gives 1 message out of $n$, and use the small box only $\log_2n$ times. Show that it works, and that the receiver cannot read any other message.
 == use
 Any $\ell\ne i$ differs from $i$ in at least one bit. So at least one key needed for $k_\ell$ is missing. A random oracle gives nothing to someone who cannot supply the full input.
+== idea
+Take $n=8$, so that the messages are numbered from 0 to 7, or from 000 to 111 in three bits. Now think of a lock with three levers, each of which can be up or down. For every lever the sender makes two keys, one for "0" and one for "1". Message number 101 is locked with the key for "lever 1 at 1", the key for "lever 2 at 0" and the key for "lever 3 at 1", mixed together by the hash $H$.
+
+If the receiver wants message 101, he uses the small box once for each lever and takes the key for 1, then the one for 0, then the one for 1. With these three keys he can open message 101.
+
+He cannot open any other message, because its number differs from 101 in at least one lever, and for that lever he has the wrong key. Having two right keys out of three does not help him either, since the hash gives a completely unrelated value unless every part of its input is right. The sender, for his part, does not find out which message was opened, as the small box hides every choice.
+
+The proof goes through a chain of "games". In each game we change one thing that the receiver cannot notice, until all the other messages have been swapped for something else. If he cannot notice even that, then he knew nothing about them. This is the hybrid argument from [[B.6]].
 == write
 **(a)**
 
@@ -120,7 +164,17 @@ We change the sender's side in steps, so that each step is invisible to the adve
 Here $n$ must be polynomial, since the sender sends $n$ ciphertexts. What is saved is OTs, $\log_2n$ of them instead of about $n$.
 :::
 
-## 4.2 Computing with circuits {#mpc 55}
+## 4.2 Computing with circuits {#mpc 70}
+
+### In simple words
+
+Five friends want to know their average salary, but nobody wants to reveal his own. **Multi-party computation** (MPC) makes this possible. Everybody cuts his number into random pieces and gives the pieces to the others. They calculate with the pieces, and only the final result is put together. [[3.5]] shows how that works for two people.
+
+For this the function has to be written using only plus and times. Such a recipe is called an **arithmetic circuit**. A "gate" is one step in it, one addition or one multiplication. There is no "if", no comparison and no loop.
+
+Adding is free, since everyone adds the pieces he has. Multiplying costs messages. So the questions below ask for recipes with few multiplications.
+
+The main trick is to write "yes or no" as a number, 1 for yes and 0 for no, and then to find a polynomial that gives 1 or 0 at the right places.
 
 In **multi-party computation** (MPC), several people compute a function of their secret inputs and learn only the result. The usual method writes the function as an **arithmetic circuit** over $\Z_q$, made of addition and multiplication gates, and works through it on shares.
 
@@ -129,9 +183,25 @@ On shares, additions are free, because everyone adds locally. Multiplying by a p
 ::: q PS4.5 | Majority as an arithmetic circuit | explain
 *Easy.* For odd $n$, the majority function takes $x_1,\dots,x_n\in\bits$ and outputs 1 if most of them are 1, and 0 otherwise. Implement it as an arithmetic circuit over $\Z_q$ for a prime $q>n$, with just $n-1$ multiplication gates and $O(n)$ addition gates. (Hint: polynomial interpolation.)
 == ask
-Majority depends only on the *number* of ones. Turn "is the count more than half?" into a polynomial.
+$n$ people vote 0 or 1. Compute whether the 1s are in the majority, using only plus and times, with at most $n-1$ multiplications.
 == use
 The sum $s=x_1+\dots+x_n$ is a number from 0 to $n$. Find a polynomial with the right value at each of these $n+1$ points.
+== idea
+**Step 1.** Add up all the votes. The sum $s$ is the number of people who voted 1. No multiplication is needed.
+
+**Step 2.** Now we want "1 if $s$ is more than half, otherwise 0". We have no comparison, only plus and times. But we know that $s$ can only be $0,1,2,\dots,n$. So draw a curve that has exactly the right height at each of these points.
+
+For $n=3$ the table is
+
+| Number of 1s | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Result | 0 | 0 | 1 | 1 |
+
+Through four points there is a curve of degree 3. In general there is one of degree $n$, by [[Q2.14]].
+
+**Step 3.** Evaluate the curve. You need $s^2,s^3,\dots,s^n$, each one from the last by a single multiplication. That makes $n-1$. Multiplying by the fixed numbers in front is not counted, because those are public.
+
+Why must $q$ be greater than $n$? So that the sum does not jump back to 0, and so that the points $0,\dots,n$ are all different.
 == write
 - **Step 1, the sum.** Compute $s=x_1+x_2+\dots+x_n$ with $n-1$ additions. Since $q>n$, there is no wrap-around, and $s\in\{0,1,\dots,n\}$ is the number of ones.
 - **Step 2, the polynomial.** We want $P$ with $P(s)=0$ for $s\le\frac{n-1}2$ and $P(s)=1$ for $s\ge\frac{n+1}2$.
@@ -147,9 +217,19 @@ Example with $n=3$. We need $P(0)=P(1)=0$ and $P(2)=P(3)=1$. Interpolation gives
 ::: q PS4.6 | Table lookup as an arithmetic circuit | explain
 *Medium.* $f(x_1,\dots,x_n,x)=1$ if $x\in\{x_1,\dots,x_n\}$ and 0 otherwise, for inputs in $\Z_q$. Give an arithmetic circuit for $f$ that uses $O(n+\log q)$ multiplication gates and $O(n)$ addition or subtraction gates. (Hint: Fermat's little theorem.)
 == ask
-Test whether $x$ equals at least one of the $x_i$, using only $+$, $-$ and $\times$.
+Is a number $x$ in the list $x_1,\dots,x_n$? Answer with 1 or 0, using only plus, minus and times.
 == use
 A product is zero exactly when some factor is zero. Then turn "zero or not" into 1 or 0 by raising to the power $q-1$.
+== idea
+**Step 1.** Subtract $x$ from each number in the list. If $x$ is in the list, one of the differences is 0.
+
+**Step 2.** Multiply all the differences. If even one of them is 0, the whole product is 0. If none is 0, the product is not 0 (this is true because $q$ is a prime). So now we have "0 means yes, and anything else means no".
+
+**Step 3.** "Anything else" must become exactly 1. Here Fermat's little theorem helps. Any nonzero number raised to the power $q-1$ gives 1, and 0 stays 0.
+
+**Step 4.** Now 0 means yes and 1 means no. We want it the other way round, so compute 1 minus the result.
+
+**How expensive?** The product needs $n-1$ multiplications. The power looks expensive, but by squaring again and again you need only about $2\log_2q$. For a 256-bit $q$ this is about 510 multiplications.
 == write
 - **Step 1.** Compute $d_i=x-x_i$ for all $i$, with $n$ subtractions. Then $d_i=0$ exactly when $x=x_i$.
 - **Step 2.** Compute $d=d_1d_2\cdots d_n$ with $n-1$ multiplications. $q$ is prime, so $d=0$ exactly when some $d_i=0$.
@@ -165,9 +245,22 @@ A product is zero exactly when some factor is zero. Then turn "zero or not" into
 ::: q PS4.7 | Multiplying with OT | reduce
 *Medium.* $P_1$ holds $a\in\Z_q$ and $P_2$ holds $b\in\Z_q$. They want $c_1+c_2=ab$ without revealing $a$ or $b$. Write $a=\sum_{i=0}^n\alpha_i2^i$ with bits $\alpha_i$. $P_2$ picks uniform $r_0,\dots,r_n\in\Z_q$. In OT number $i$, $P_2$ is the sender with $(r_i,\ r_i+b)$ and $P_1$ is the receiver with choice $\alpha_i$, getting $t_i$. $P_1$ sets $c_1=\sum_i2^it_i$ and $P_2$ sets $c_2=-\sum_i2^ir_i$. (a) Show $c_1+c_2=ab$. (b) Design a simulator to show that if the OT is secure, $P_1$ learns nothing about $b$ and $P_2$ learns nothing about $a$.
 == ask
-This is long multiplication in binary. For each bit of $a$, $P_1$ gets either a random number, or the same number plus $b$. It cannot tell which case it is in.
+Person 1 has a number $a$ and person 2 has a number $b$. They want two random-looking pieces whose sum is $a\times b$, without showing each other their numbers. Use 1-out-of-2 OT.
 == use
 Write $t_i$ as one formula, $t_i=r_i+\alpha_ib$. For (b), what does each side see, and could it have made this up by itself?
+== idea
+Do it the way you learnt long multiplication, but in binary. Take $a=5$, which is 101 in binary. Then $5b=1\cdot b+0\cdot2b+1\cdot4b$. So for each bit of $a$, person 1 needs either $b$ or 0.
+
+She cannot simply be given $b$, so person 2 hides it. For each bit he picks a random number $r$ and offers two things through OT.
+
+- If your bit is 0, take $r$.
+- If your bit is 1, take $r+b$.
+
+She gets one of them, and to her it looks like a random number in both cases. He does not know which one she took.
+
+In the end she adds everything up, each with its weight 1, 2, 4 and so on. Her sum is $ab$ plus all the random numbers. He knows the random numbers, so he puts minus their sum into his piece. The two pieces together make $ab$.
+
+**Privacy.** She has seen only random numbers. She could have invented them at home. He has seen nothing at all. This is what the two simulators in (b) say.
 == write
 **(a)**
 
@@ -192,7 +285,17 @@ Write $t_i$ as one formula, $t_i=r_i+\alpha_ib$. For (b), what does each side se
 To multiply two *shared* values $x=x_1+x_2$ and $y=y_1+y_2$, expand the product into $x_1y_1+x_1y_2+x_2y_1+x_2y_2$. The first and last terms are local. Run this protocol once for each of the two mixed terms.
 :::
 
-## 4.3 Byzantine agreement {#byzantine 55}
+## 4.3 Byzantine agreement {#byzantine 65}
+
+### In simple words
+
+Several generals surround a city. They can win only if all of them attack together, or all of them retreat together. They can only send messengers to each other, and some of the generals are traitors. A traitor may tell one general "attack" and another one "retreat". Can the loyal generals still come to the same decision?
+
+This is **Byzantine agreement**. In computing, the generals are servers. A faulty or hacked server can send different things to different people. A bank that has copies of its data on several servers has exactly this problem.
+
+There are two important rules. All the honest ones must decide the same (**agreement**). And if all the honest ones wanted the same thing from the beginning, that must be the result (**validity**). Without the second rule they could always say "retreat", and the problem would be silly.
+
+$n$ is the number of all parties and $f$ is the number of traitors among them.
 
 Several parties are connected by private channels. Some of them are **Byzantine**, meaning that they may lie, stay silent, or tell different stories to different people. The honest ones must still agree.
 
@@ -211,9 +314,23 @@ With $n$ parties and $f$ Byzantine ones, agreement without signatures is possibl
 ::: q PS4.29 | Three parties, one traitor | count
 *Easy.* Prove that no Byzantine agreement protocol exists for 3 parties with 1 of them being Byzantine.
 == ask
-Show that a single liar can always confuse two honest parties. The proof must cover *every* protocol, not just the obvious ones.
+Three parties, and one of them is a traitor. There are no signatures. Show that **no** protocol can work, however clever it may be.
 == use
 Connect **six** honest copies of the parties in a ring. Each pair of neighbours cannot tell the ring from a real run with a liar. Three of these pairs lead to a contradiction. Here there are no signatures.
+== idea
+First feel the problem. Asha hears "attack" from Bharat. Charu tells her, "Bharat told me to retreat." Somebody is lying, but is it Bharat or Charu? Asha has no way to find out. Both cases look exactly the same to her.
+
+To prove it for every possible protocol, we use a trick. Suppose there is a protocol with three programs $A$, $B$ and $C$. Install each program on two computers, so that we have six, and connect them in a **ring**. Three of them start with 0 and three start with 1.
+
+No computer notices anything strange. $A$ still talks to one $B$ and one $C$, as usual.
+
+Now look at two neighbours in the ring. For them, everything that the other four do could also be the work of one traitor. So for these two it looks like a normal run with a traitor, and the protocol has to work.
+
+- Neighbours $B_0,C_0$ both started with 0. So they must say 0.
+- Neighbours $A_1,B_1$ both started with 1. So they must say 1.
+- $C_0$ and $A_1$ are also neighbours, and both are honest. So they must say **the same**.
+
+But $C_0$ says 0 and $A_1$ says 1. That is a contradiction, so there is no such protocol.
 == write
 - Suppose a protocol exists, with programs $A,B,C$ for the three parties, which works with any one Byzantine party.
 - **The ring.** Take two copies of each program and connect them in a circle in the order $A_0,B_0,C_0,A_1,B_1,C_1$ and back to $A_0$. Copies with index 0 start with input 0, and copies with index 1 start with input 1.
@@ -230,9 +347,19 @@ The same idea gives $n>3f$ in general. Split the $n\le 3f$ parties into three gr
 ::: q PS4.30 | Authenticated agreement, and broadcast | explain
 *Easy.* State the authenticated Byzantine agreement protocol and show how the Byzantine agreement problem can be reduced to the broadcast problem.
 == ask
-Give the protocol that uses digital signatures (Dolev and Strong, 1983). Then show that if you can broadcast, you can also agree.
+Now everyone can **sign** messages, and signatures cannot be forged. Describe the protocol by Dolev and Strong, in which one sender tells everyone a value. Then show how to get agreement out of such a broadcast.
 == use
 In the protocol, a message is believed in round $r$ only if it carries $r$ different signatures. For the reduction, let everybody broadcast their input and take the majority.
+== idea
+With signatures, a liar can no longer say "Bharat told me to retreat" unless Bharat has really signed that.
+
+**The protocol.** The sender signs his value and sends it to all. Whoever receives a value for the first time adds his own signature and passes it on. There is one strict rule. **In round $r$, a value counts only if it carries at least $r$ different signatures.** There are $f+1$ rounds.
+
+**Why this rule?** The danger is that a traitor shows a second value to only one person in the last minute, when there is no time to tell the others. But in the last round, $f+1$ signatures are needed. There are only $f$ traitors, so at least one honest person has signed. That person has already sent the value to everybody. So nobody can be surprised at the end.
+
+At the end everybody has seen the same set of values. If there is exactly one value, take it. If there are two or none, the sender is a traitor, and everybody takes the agreed default value.
+
+**Agreement from broadcast.** Everybody broadcasts his own wish, so there are $n$ broadcasts. Everybody now has the same list of $n$ wishes. Take the one that appears most often. The same list gives the same result. And if all the honest ones wished the same, and they are more than half, then they win the vote.
 == write
 **The Dolev–Strong protocol (authenticated broadcast)**
 
@@ -259,7 +386,17 @@ In the protocol, a message is believed in round $r$ only if it carries $r$ diffe
 The reduction also works in the other direction. To broadcast with a BA protocol, the sender sends its value to everyone, and then all run BA on what they received. If the sender is honest, validity gives its value. If not, agreement still holds. So for $n>2f$ the two problems are equivalent.
 :::
 
-## 4.4 Proof of work {#pow 70}
+## 4.4 Proof of work {#pow 80}
+
+### In simple words
+
+When you have a bank account, it is the bank that makes the entries in your passbook. In Bitcoin there is no bank, and everybody has a copy of one huge common passbook, the **blockchain**. Its pages are called blocks, and on each page is written the hash of the page before it. If somebody changes an old page, the hash of that page changes too, and it no longer matches what is written on the next one.
+
+Who gets to write the next page is decided by a kind of lottery. You put some number $x$ (a **nonce**) on your page and compute the hash of the page. If the hash is small enough you have won and can add your page, and if not, you try another number. Since there is no shortcut, winning proves that you have done a great deal of calculation, which is why this is called **proof of work**. The people who do it are called **miners**, and the winner gets a reward.
+
+Now and then two people win at nearly the same time, and then there are two versions of the passbook. The rule is that the **longer** one counts. The pages that are only in the other one become worthless, along with their rewards.
+
+**Hash power** is your share of all the calculations that are going on in the network. Somebody with 10% of the hash power wins about 10% of the pages.
 
 A **blockchain** is a list of blocks, in which each block contains the hash of the one before. In Bitcoin anyone may add a block, but only after solving a puzzle called **proof of work**. They must find a nonce $x$ such that the hash of the block header is below a target $T$. This makes adding blocks expensive, and it makes rewriting history as expensive as redoing all the work.
 
@@ -268,9 +405,19 @@ A **blockchain** is a list of blocks, in which each block contains the hash of t
 ::: q PS4.31 | Proof of work and hash properties | compute
 *Medium.* Miners look for a nonce such that the block header hashes to a value below $T$. $H$ is a random oracle with 256-bit outputs. (a) For $T=2^{200}$, what is the probability that a single hash evaluation gives a valid block? What is the expected number of evaluations? (b) Explain why the puzzle strictly requires preimage resistance. (c) Does it strictly require collision resistance? Say whether an attacker who can find arbitrary collisions gains a meaningful advantage in mining.
 == ask
-(a) is a probability calculation. In (b) and (c), ask what the miner has to find, and whether breaking each property would help to find it.
+A block is valid if its 256-bit hash is below a limit $T=2^{200}$. (a) How likely is a single try to succeed, and how many tries do you need on average? (b) and (c) ask which safety level of the hash function from [[2.2]] is needed for this.
 == use
 Below $T$ there are exactly $T$ values. Each try is an independent coin flip with a small chance of success.
+== idea
+**(a)** The hash is a random number from 0 to $2^{256}-1$. Below $T$ there are $2^{200}$ numbers. So the chance is $\frac{2^{200}}{2^{256}}=2^{-56}$.
+
+If something has a chance of $\frac16$, like a six on a die, you need 6 throws on average. In the same way you need $2^{56}$ tries here, about 720 crore crore.
+
+**(b) Preimage resistance means** that you cannot go from a hash back to an input. If you could, you would choose a small hash, say 5, compute an input for it, and have a valid block at once without any work. Then the lottery would be pointless. So it is needed.
+
+**(c) Collision resistance means** that nobody can find two inputs with the same hash. Suppose someone could. He would have two inputs with the same hash, but that hash is some arbitrary number and almost never below $T$. So he does not win the lottery any faster. It is not needed for *mining*.
+
+It is needed in other places. With two versions of a page that have the same hash, one could secretly swap the pages.
 == write
 **(a)**
 
@@ -302,9 +449,27 @@ The question is how large a pool must be before this pays. Follow the pool's **l
 ::: q PS4.32 | The selfish mining threshold | compute
 *Medium.* A pool with a fraction $\alpha$ of the hash power mines selfishly, and the honest miners have $1-\alpha$. The connectivity advantage is $\gamma=0$. This means that when the pool and the honest network have competing blocks of the same height, honest miners build on the honest block. Derive the threshold fraction $\alpha$ above which selfish mining gives a higher relative revenue than honest mining.
 == ask
-Work out what share of the final chain belongs to the pool, as a function of $\alpha$. Find where this share is larger than $\alpha$, which is what honest mining would give.
+A group of miners (a "pool") with a share $\alpha$ of the hash power plays a trick. When it finds a block it tells nobody, and works on the next one in secret. From which $\alpha$ onwards does this earn more than playing fair? $\gamma=0$ means that in a tie, all the others side with the honest block.
 == use
 Make a Markov chain (a system that jumps between states with fixed probabilities) on the pool's lead. Find how often it is in each state, then count the blocks that each side earns.
+== idea
+Why should hiding a block help at all? As long as the pool keeps its block secret, everybody else goes on working on an old page. When the pool then publishes a longer chain, all that work is thrown away. The pool also loses a block now and then, but if the others lose more, the pool's **share** of the surviving blocks goes up, and the rewards follow this share.
+
+To calculate it, keep track of the "lead", which is the number of secret blocks by which the pool is ahead.
+
+- When the pool finds a block (chance $\alpha$), the lead goes up by 1.
+- When the others find one (chance $1-\alpha$), the pool has to react. With a lead of 1 it publishes its block and there is a tie. With a lead of 2 it publishes both and wins both. If the lead is larger, it publishes only one block and stays ahead.
+
+A system like this, which jumps between states with fixed chances, is called a **Markov chain**. The calculation then has four steps.
+
+1. Find how often each lead occurs. In the long run the jumps up from a state must balance the jumps back down to it, and this gives you one equation for each state.
+2. For every state, note who earns how many blocks there.
+3. Add up the pool's blocks to get $R_p$, and the blocks of the others to get $R_h$.
+4. An honest pool would earn the share $\alpha$, so solve $\frac{R_p}{R_p+R_h}>\alpha$.
+
+Nearly everything cancels in the last step and you are left with $\alpha>1-2\alpha$, which means $\alpha>\frac13$.
+
+In the exam, draw the states first and write the chances on the arrows, because the equations can be read off from the picture.
 == write
 **The strategy**
 

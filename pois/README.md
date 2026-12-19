@@ -14,10 +14,11 @@ cd pois
 npm install
 node build.mjs
 node check.mjs           # layout check at 360, 390 and 1100 px (needs Chrome)
+node tools/progress-test.mjs   # checks the reading progress bar (needs Chrome)
 python tools/verify.py   # recomputes the numbers used in the answers
 ```
 
-`build.mjs` renders the TeX with temml and writes `2026/<page>/index.html`. It stops with an error if a question from any bank is missing or appears twice, if a link points nowhere, if TeX does not parse, or if a numbered section has no time estimate.
+`build.mjs` renders the TeX with temml and writes `2026/<page>/index.html`. It stops with an error if a question from any bank is missing or appears twice, if a link points nowhere, if TeX does not parse or is left unrendered in the text, if a question has no simple solution, or if a numbered section has no time estimate.
 
 ## Writing a page
 
@@ -27,7 +28,7 @@ Blocks start with `::: kind` and end with `:::`.
 
 | Block | Use |
 |---|---|
-| `::: q PS1.2 \| Title \| type` | one bank question, with the parts `== ask`, `== use`, `== write` and an optional `== note`. Types are `attack`, `reduce`, `counter`, `count`, `compute` and `explain` |
+| `::: q PS1.2 \| Title \| type` | one bank question, with the parts `== ask` (in plain words), `== use` (hint), `== idea` (solution in simple words), `== write` (exam answer) and an optional `== note`. Types are `attack`, `reduce`, `counter`, `count`, `compute` and `explain` |
 | `::: game Title \| Left \| Right` | a protocol or security game, with rows `C:`, `A:`, `C>`, `A>`, `W:` and `...` |
 | `::: exam Title` | lines to write in the exam |
 | `::: def`, `reading`, `remember`, `warn`, `try` | boxes |

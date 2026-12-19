@@ -1,18 +1,21 @@
 desc: Start page of the POIS 2026 study guide for IIIT Hyderabad (CS8.401, Kannan Srinathan). How the course is examined, what the four question banks cover, and a plan for working through all 111 questions.
 lead: This course has no slides. It has four question banks, and they are hard to read. This guide teaches what each question assumes, says in plain words what it wants, and writes out the answer.
 
-It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You do not need to have attended a class or to have done any cryptography. Start with the [[basics]] page.
+It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You need not have attended a single class, and you need no background in security. The maths goes a little beyond class 11, and the [[basics]] page starts by revising that much. So read that page first.
 
 ## How to use it {#use}
+
+Every section begins with a part called **In simple words**. It explains the theory with small numbers and everyday examples, so read it before you try the questions below it.
 
 Every question has the same parts.
 
 1. The question, with its number in the bank.
 2. **In plain words**, which says what is being asked.
 3. **Hint**, which names the idea to use. Open it if you are stuck for five minutes.
-4. **Answer**, as numbered lines that you could write in the exam. Under many lines there is a **Why** that explains it in more detail.
+4. **Solution in simple words**, which explains why the answer is what it is, usually with a small example.
+5. **Exam answer**, as numbered lines in the formal language that the examiner expects. Under many lines there is a **Why** that explains it in more detail.
 
-Try each question on paper before you open the answer. Tick it off when you can write the answer without looking. Your ticks show up on the [[questions|list of all 111 questions]], which also lets you jump to a question by its number.
+Do not mug up the exam answers. If you have understood the solution in simple words, you can write the formal lines yourself, and you need them only to check. Try each question on paper before you open the exam answer. Tick it off when you can write the answer without looking. Your ticks show up on the [[questions|list of all 111 questions]], which also lets you jump to a question by its number.
 
 ::: remember
 The short lines are what to write. The Why steps are for understanding and do not need to go on the paper.
@@ -50,17 +53,17 @@ So use it only when you have nothing for any part. If you can do part (a), write
 
 {{plan}}
 
-The time is for a first reading with every question tried on paper. Revision is much faster.
+The time is for a first reading in which you try every question on paper. When you come back to revise, you will need far less.
 
-If you have little time, work in this order.
+If the exam is close and you cannot do everything, go in this order.
 
-1. **[[B.5]] and [[B.6]].** The games and the six proof patterns. Nothing else pays back as much.
-2. **The page for your next exam.** Read the explanations, then do the "Break it" questions first. They are short, and they are the easiest full marks.
-3. **The reductions on that page.** Learn one completely, then notice how the others copy it.
-4. **The [[sheet]].** Definitions are marks for memory.
+1. **[[B.5]] and [[B.6]].** They teach the games and the six proof patterns, which come back in almost every question.
+2. **The page for your next exam.** Read the parts called "In simple words" and then begin with the "Break it" questions, because they are short and you can get full marks in them.
+3. **The reductions on that page.** Once you have understood one of them completely, you will see that the others follow the same steps.
+4. **The [[sheet]].** Questions often begin by asking for a definition, so keep these ready.
 
 ::: warn The end-sem covers new ground
-Problem Set 4 is almost all new material. About two thirds of it is quantum, which needs only small matrices. Those questions are more mechanical than the rest of the course, so do them even if the earlier pages went badly.
+Problem Set 4 is almost all new material, and about two thirds of it is quantum. That part needs only small matrices and is more mechanical than the rest of the course, so do it even if the earlier pages went badly for you.
 :::
 
 ## Two questions with errors in print {#errata}
@@ -74,13 +77,13 @@ While solving the banks, two statements in Problem Set 4 turned out to be mispri
 
 ## In the exam hall {#hall}
 
-1. Decide which of the six kinds the question is. [[B.6]] has the table.
-2. Write the definition first, as a game. It earns marks even when the proof does not work out.
-3. For an attack, state the queries, the computation and the winning probability.
-4. For a reduction, write the four parts, which are setup, simulation, view and probability.
-5. For "is it necessarily secure", decide yes or no before writing. If you can undo the wrapper, try a reduction. If the wrapper throws something away or repeats something, look for a counterexample.
+1. Find out which of the six kinds the question is. The table in [[B.6]] lists them.
+2. Write the definition first, as a game. It can earn marks even if your proof does not work out afterwards.
+3. If you are asked for an attack, say what the adversary asks for, what it computes from the answers, and how often it wins.
+4. If you need a reduction, write its four parts, which are setup, simulation, view and probability.
+5. If the question is "is it necessarily secure", settle on yes or no before you start writing. When you can undo the change that was made to the scheme, try a reduction. When the change throws something away or repeats something, look for a counterexample.
 
-Quick checks before you move on.
+Before you go to the next question, check these.
 
 - Does your attack work with the number of queries the game allows?
 - Is your forged message really new?

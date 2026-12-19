@@ -1,11 +1,56 @@
 desc: The background for Principles of Information Security, from zero. Bit strings and XOR, probability, negligible functions, modular arithmetic, security games, reductions, hybrid arguments and counterexamples.
-lead: Everything the problem sets assume you already know. If the questions look unreadable, this page is the reason they will stop looking that way.
+lead: Everything that the problem sets assume you already know. You need no background in security, and only school maths. Go slowly here, because every later page uses this one.
 
 The banks use about thirty symbols and six kinds of argument again and again. Learn them here once and most questions turn into a pattern you recognise.
 
 {{times}}
 
-## B.1 Reading the symbols {#symbols 20}
+## B.0 The school maths you need {#maths 30}
+
+The guide uses no maths beyond what is in this section. If you still remember it from class 11, you can skip ahead.
+
+**Powers of 2.** $2^n$ means 2 multiplied by itself $n$ times, so $2^3=2\cdot2\cdot2=8$. We need these all the time, because there are $2^n$ different strings of $n$ bits (each position can be filled in two ways). Powers of 2 grow very fast. $2^{10}$ is about a thousand and $2^{20}$ is about ten lakh, and a laptop that does a hundred crore steps per second would need more than 3 crore years for $2^{80}$ steps.
+
+**Rules for powers.**
+
+| Rule | Example |
+|---|---|
+| $a^x\cdot a^y=a^{x+y}$ | $2^3\cdot2^2=2^5=32$ |
+| $(a^x)^y=a^{xy}$ | $(2^3)^2=2^6=64$ |
+| $a^{-x}=1/a^x$ | $2^{-3}=\frac18$ |
+| $a^0=1$ | $2^0=1$ |
+
+**Logarithms.** $\log n$ asks "2 to the power of what gives $n$?", so $\log 8=3$ because $2^3=8$. In this guide the base is always 2. Logarithms grow as slowly as powers grow fast, and even for ten lakh the log is only about 20.
+
+**Functions.** A function is a machine that takes an input and gives exactly one output, and $f(3)$ is what comes out when you put in 3. If different inputs always give different outputs, the function is called **one-to-one**. If it also reaches every possible output, it is a **bijection**. Think of an exam hall where every student has a seat and no seat is empty. From the seat you can always find the student, and in the same way a bijection can always be run backwards.
+
+**Long sums and products.** $\sum_{i=1}^{3}x_i$ is short for $x_1+x_2+x_3$. $\prod_{i=1}^{3}x_i$ is short for $x_1x_2x_3$. The small $i$ is a counter that goes from the bottom number to the top number.
+
+**Sets.** $\{0,1\}$ is the collection of 0 and 1. $x\in S$ is read "$x$ is in $S$". $\vert S\vert$ is the number of things in $S$. $\{f(s):s\in S\}$ means "all the values $f(s)$ you get as $s$ goes over $S$".
+
+**Polynomials.** $7+2x+3x^2$ is a polynomial of **degree** 2, because the highest power is $x^2$. A line has degree 1. A **root** is an $x$ where the value is 0. A polynomial of degree $d$ has at most $d$ roots.
+
+**Greek letters.** Do not be afraid of them, since they are only names for numbers. $\varepsilon$ (epsilon) and $\delta$ (delta) usually stand for small chances, and $\alpha$ (alpha) and $\beta$ (beta) for ordinary unknowns. $\Delta$ (capital delta) is used for a difference, while $\varphi$ (phi) and $\pi$ (pi) are names of functions. So in this course $\pi$ is not 3.14.
+
+::: try
+Find $2^{-4}$, $\log 1024$ and $\sum_{i=1}^{4}i$.
+==
+$2^{-4}=\frac1{16}$. $\log1024=10$, because $2^{10}=1024$. The sum is $1+2+3+4=10$.
+:::
+
+## B.1 Reading the symbols {#symbols 25}
+
+### What this course is about
+
+Suppose you send "Reached hostel" on WhatsApp. The message passes through the Wi-Fi router, the phone company and a server before it reaches your friend. Any of them could read it or change it on the way. This course is about making sure that they cannot do so, and about **proving** it.
+
+Three names appear everywhere. **Alice** sends, **Bob** receives, and the **adversary** is the attacker, also called **Eve**. Alice and Bob usually share a secret called the **key**. Think of it as a password that only those two know.
+
+A phone stores everything as 0s and 1s, so a message here is always a string such as 0110. Scrambling it with the key is called **encryption**, and the scrambled string is the **ciphertext**. Getting the message back is **decryption**.
+
+### How to read a line of symbols
+
+A line of symbols is an ordinary sentence in short form. Read it slowly from left to right, one symbol at a time, with the help of the table below. For example, $c=\Enc_k(m)$ says "the ciphertext $c$ is what you get when you encrypt the message $m$ with the key $k$". The small letter at the bottom is the key, and the thing in brackets is the input.
 
 Every message, key and ciphertext in this course is a string of bits. A **bit** is a 0 or a 1.
 
@@ -45,7 +90,17 @@ $(m\oplus k)\oplus k=m\oplus(k\oplus k)=m\oplus 0^n=m$. This is how decryption o
 $(m_0\oplus k)\oplus(m_1\oplus k)=m_0\oplus m_1$. The key vanishes. This is why a pad must never be used twice.
 :::
 
-## B.2 Chance {#chance 30}
+## B.2 Chance {#chance 35}
+
+**Probability** is a number between 0 and 1 that says how often something happens. 0 is never, 1 is always, and $\frac12$ is a fair coin. $\Pr[\dots]$ is read as "the probability that".
+
+When all outcomes are equally likely, you only have to count.
+
+$$\Pr[\text{event}]=\frac{\text{number of outcomes you want}}{\text{number of all outcomes}}$$
+
+A PIN of 2 bits is one of 00, 01, 10, 11. A single guess is right with probability $\frac14$. A PIN of $n$ bits has $2^n$ possibilities, so a guess is right with probability $\frac1{2^n}$, which is also written $2^{-n}$.
+
+A **distribution** is a list that says how likely each outcome is. For a fair die it is $\frac16$ for each face. For an exam result it could be 0.9 for pass and 0.1 for fail.
 
 **Uniform** means every outcome is equally likely. A uniform string in $\bits^n$ takes each particular value with probability $1/2^n=2^{-n}$.
 
@@ -90,7 +145,19 @@ A scheme picks a fresh uniform $r\in\bits^{128}$ for each message and breaks if 
 $q=2^{40}$ and $N=2^{128}$, so the chance is at most $\frac{2^{80}}{2\cdot 2^{128}}=2^{-49}$.
 :::
 
-## B.3 Negligible and polynomial {#negligible 25}
+## B.3 Negligible and polynomial {#negligible 30}
+
+Anybody can guess your key. Even a 128-bit key can be guessed, with a chance of $1/2^{128}$. Winning a one-in-a-crore lottery five times in a row is more likely than that. Nobody should lose sleep over it, so we need a word for a chance that is this small. The word is **negligible**.
+
+The exact meaning uses a comparison. As the key length $n$ grows, $\frac1{2^n}$ shrinks much faster than $\frac1n$ or $\frac1{n^2}$ or any other $\frac1{n^c}$.
+
+| $n$ | $1/n^2$ | $1/2^n$ |
+|---|---|---|
+| 10 | 0.01 | 0.001 |
+| 20 | 0.0025 | 0.000001 |
+| 100 | 0.0001 | a decimal point, then 30 zeros |
+
+A function such as $n^2$ or $5n^3$ is a **polynomial**. A program that takes polynomial time is considered fast, and one that takes $2^n$ steps is considered hopeless. So "negligible" means smaller than one over *any* polynomial, once $n$ is large enough. A fast attacker cannot repeat the attack often enough to make such a chance matter.
 
 A key of $n$ bits can always be guessed with probability $2^{-n}$. So no definition can ask for zero risk. It asks for a risk that is too small to matter, and this is what "negligible" makes exact.
 
@@ -118,7 +185,11 @@ Two facts follow straight from the definition, and they are proved in [[PS1.6]].
 **Advantage** is how far an attacker gets beyond blind guessing. In a game where a coin flip already wins half the time, the advantage is $\vert\Pr[\text{win}]-\tfrac12\vert$. "Secure" means every efficient attacker has negligible advantage.
 :::
 
-## B.4 Arithmetic with remainders {#mod 35}
+## B.4 Arithmetic with remainders {#mod 40}
+
+You use remainders whenever you read a clock. Five hours after 9 o'clock it is 2 o'clock, because 14 leaves remainder 2 when you divide it by 12. We write this as $14\bmod12=2$ and read it as "14 mod 12 is 2". When we do arithmetic "mod $N$", the numbers go $0,1,\dots,N-1$ and then start from 0 again, as on a clock with $N$ hours.
+
+A negative number means going backwards. On a clock with 10 hours, three steps back from 0 bring you to 7, so $-3\bmod10=7$.
 
 $a \bmod N$ is the remainder when $a$ is divided by $N$. We write $a\equiv b\pmod N$ when $a$ and $b$ leave the same remainder, which is the same as saying that $N$ divides $a-b$.
 
@@ -159,7 +230,11 @@ $26=3\cdot 7+5$, $7=5+2$ and $5=2\cdot 2+1$. Going back, $1=5-2\cdot 2=5-2(7-5)=
 $3^6\equiv 1\pmod 7$ and $100=16\cdot 6+4$, so $3^{100}\equiv 3^4=81\equiv 4$.
 :::
 
-## B.5 Security as a game {#games 30}
+## B.5 Security as a game {#games 35}
+
+If a shopkeeper tells you that a lock is safe, you should ask him what the thief is allowed to do. Can he only look at it, or can he try to open it the whole night? Can he buy the same model and take it apart at home? The word "safe" means something different in each case.
+
+In cryptography these rules are written down as a **game** between two players. A scheme is called secure if no fast attacker can win the game much more often than he would by pure guessing. When a question says "prove that it is CPA-secure", CPA is just the name of one particular set of rules.
 
 You cannot list every possible attack. Instead, security is defined by a game between two sides. The **challenger** runs the scheme honestly. The **adversary** $\adv$ is any efficient program that tries to win.
 
@@ -192,7 +267,13 @@ Throughout this guide, the adversary and everything it does is in red.
 When a question gives a new definition, first write it as a game. Answer the three questions above and you have the opening lines of your answer.
 :::
 
-## B.6 The proof patterns {#patterns 50}
+## B.6 The proof patterns {#patterns 55}
+
+Although there are 111 questions, you will meet only six kinds of argument, and the rest of this section goes through them one by one. Most students find the **reduction** the hardest, so let us first look at the idea behind it.
+
+Suppose your friend claims that he can open any Godrej lock. Arguing with him about locks will not get you anywhere. But say you notice that if he really could do it, then with his help you could open the bank's locker, which everybody agrees is impossible. His claim must therefore be false.
+
+A reduction works the same way. We say, "If somebody could break my scheme, then with his help I could solve a problem that everybody believes cannot be solved. So nobody can break my scheme."
 
 Almost every question in the banks is one of six kinds. The label under each question's title tells you which one.
 
@@ -265,7 +346,9 @@ A scheme is not broken because *your* favourite adversary fails to keep it safe.
 A deterministic scheme can be secure against an eavesdropper and still fail under chosen messages. Always check which game is being asked about.
 :::
 
-## B.7 Which tool for which question {#tools 10}
+## B.7 Which tool for which question {#tools 15}
+
+When you see a question for the first time, look for the words in the left column. The right column says what to try first.
 
 | The question has | Reach for |
 |---|---|
