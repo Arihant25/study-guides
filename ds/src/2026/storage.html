@@ -309,14 +309,47 @@
 <p>L02 slide 6 writes the exponent field as 10000010, which is 130. The slide itself says the exponent is \(127 + 4 = 131\), which is 10000011. It also writes 0.00089 as .00000000000111011101111 with eleven zeros, but \(2^{-11} \approx 0.000488\) is the first power of 2 below 0.00089, so the first 1 is at position 11 (ten zeros). The correct fraction field is 01110000000000111010011, which is what a computer produces. The DOUBLE on the slide has the same kind of slip. Its exponent field 10000010111 is 1047, whereas \(1023 + 4 = 1027\) is 10000000011. The method on the slide is right.</p></div>
 <p>Because most decimal fractions have no finite binary form, FLOAT and DOUBLE arithmetic carries small errors. The slides add some cautions. Approximate types cause errors in arithmetic, so exact values are sometimes stored as character strings and converted when needed. Out-of-range input is either rejected or clipped to the nearest allowed value. <em class="t">Zero fill</em> pads small integers with leading zeros for display.</p>
 <h3>PostgreSQL NUMERIC</h3>
-<p>PostgreSQL stores exact decimals as an array of base-10000 "digits", each holding 4 decimal digits (NBASE = 10000, DEC_DIGITS = 4). A field <code>weight</code> says the power of 10000 of the first digit. The value is</p>
+<p>FLOAT rounds most decimal fractions because it stores them in binary. <code>NUMERIC</code> is PostgreSQL's exact type, its version of DECIMAL. It keeps the decimal digits themselves, so 0.1 is stored as exactly 0.1. The cost is that arithmetic on it is slower than on FLOAT.</p>
+<h4>Storing the digits in groups of four</h4>
+<p>Storing one decimal digit at a time would waste space, so PostgreSQL stores them four at a time. Each group is a number from 0 to 9999 and takes 2 bytes. Here is how 12345.678 is stored.</p>
+<ol class="steps">
+<li>Start at the decimal point and cut the digits into groups of four, going left and going right: \[1 \;|\; 2345 \;.\; 678\]</li>
+<li>Fill the last group on the right with zeros until it has four digits. So 678 becomes 6780. This does not change the value, since \(0.678 = 0.6780\).</li>
+<li>The first group on the left needs no filling, because 1 and 0001 are the same number.</li>
+<li>Store the groups in order: <strong>[1, 2345, 6780]</strong>.</li>
+</ol>
+<p>The slides call each group a "digit", because a group plays the part of one digit in base 10000. In ordinary decimal each place is worth 10 times the one to its right. Here each place is worth 10000 times the one to its right. In the PostgreSQL code the base is named NBASE = 10000, and the 4 decimal digits per group are DEC_DIGITS = 4.</p>
+<table class="tbl">
+<tr><th>Group</th><th>Its place is worth</th><th>It adds</th></tr>
+<tr><td>1</td><td>\(10000^1 = 10000\)</td><td>10000</td></tr>
+<tr><td>2345</td><td>\(10000^0 = 1\)</td><td>2345</td></tr>
+<tr><td>6780</td><td>\(10000^{-1} = \frac{1}{10000}\)</td><td>0.678</td></tr>
+</table>
+<p>The last column adds up to \(10000 + 2345 + 0.678 = 12345.678\).</p>
+<h4>The weight says where the point is</h4>
+<p>The list [1, 2345, 6780] does not show where the decimal point goes. PostgreSQL therefore also stores the <em class="t">weight</em>, which is the power of 10000 that the first group is multiplied by. In the example the first group is multiplied by \(10000^1\), so the weight is 1. Every later group has a power one lower than the group before it.</p>
+<p>Groups of zeros at either end are not stored, because the weight already gives the position. For example 0.00012 is cut into 0 . 0001 | 2000. The group before the point is zero and is left out. The stored groups are [1, 2000], and the first one is worth \(10000^{-1}\), so the weight is \(-1\).</p>
+<p>The general rule for turning the stored groups back into the value is</p>
 <div class="eq">\[\text{value} = \sum_{i=0}^{n-1} d_i \times 10000^{\,w - i}.\]</div>
 <div class="card goal"><span class="tag">Reading the formula</span>
-<p>\(n\) is the number of stored digits (ndigits), \(d_i\) is the \(i\)-th of them and \(w\) is the weight. \(\sum\) adds one term per stored digit, from \(i = 0\) (the first) to \(i = n - 1\) (the last). Each digit is a number from 0 to 9999, multiplied by the power of 10000 for its place.</p>
-<p><strong>Example.</strong> 12345.678 splits into groups of four from the decimal point: 1 | 2345 . 6780. The digits are [1, 2345, 6780] with weight 1. The value is \(1 \times 10000^1\) \(+\, 2345 \times 10000^0\) \(+\, 6780 \times 10000^{-1}\)<wbr>\({}= 10000 + 2345 + 0.678\)<wbr>\({}= 12345.678\).</p>
+<p>\(n\) is the number of stored groups (ndigits), \(d_i\) is group number \(i\), counting from 0, and \(w\) is the weight. \(\sum\) means "add up", with one term for each group, from the first (\(i = 0\)) to the last (\(i = n - 1\)). The power \(w - i\) starts at \(w\) and goes down by 1 for each group.</p>
+<p><strong>Example.</strong> For [1, 2345, 6780] with weight 1, the powers are 1, 0 and \(-1\). The value is \(1 \times 10000^1\) \(+\, 2345 \times 10000^0\) \(+\, 6780 \times 10000^{-1}\)<wbr>\({}= 12345.678\).</p>
 </div>
-<p>A column declared <code>numeric(p, s)</code> rounds to \(s\) places after the point and allows \(p\) digits in total. <code>numeric(3,1)</code> holds \(-99.9\) to \(99.9\). A negative scale rounds to the left of the point. For example, <code>numeric(2,-3)</code> rounds to the nearest thousand and holds \(-99\,000\) to \(99\,000\). <code>numeric(3,5)</code> holds \(-0.00999\) to \(0.00999\).</p>
-<p>The stored structure also has a scale and a sign field, where the sign can be positive, negative or NaN ("not a number"). A column declared as plain <code>numeric</code> has no limit of its own. It can hold up to 131072 digits before the decimal point and up to 16383 digits after it (L02 slide 7).</p>
+<p>Two more fields are stored with the groups.</p>
+<ul>
+<li>The <em class="t">sign</em> is positive, negative or NaN ("not a number").</li>
+<li>The <em class="t">scale</em> is the number of digits to show after the decimal point. In the example it is 3, so the value is printed as 12345.678 and the zero added in step 2 is not shown.</li>
+</ul>
+<h4>Declaring a column as numeric(p, s)</h4>
+<p>\(p\) is the <em class="t">precision</em>, the number of digits kept in total. \(s\) is the scale, the number of those digits that come after the point. PostgreSQL first rounds a value to \(s\) places. If it then needs more than \(p\) digits, the value is rejected with an error.</p>
+<table class="tbl">
+<tr><th>Type</th><th>What it means</th><th>Example</th><th>Range</th></tr>
+<tr><td><code>numeric(3,1)</code></td><td>3 digits, 1 of them after the point</td><td>23.456 becomes 23.5</td><td>\(-99.9\) to \(99.9\)</td></tr>
+<tr><td><code>numeric(2,-3)</code></td><td>Round to the nearest thousand, then keep 2 digits in front of the three zeros</td><td>12345 becomes 12000</td><td>\(-99\,000\) to \(99\,000\)</td></tr>
+<tr><td><code>numeric(3,5)</code></td><td>5 places after the point, but only the last 3 can be nonzero</td><td>0.0012345 becomes 0.00123</td><td>\(-0.00999\) to \(0.00999\)</td></tr>
+</table>
+<p>A negative scale rounds to the left of the point, as in the second row. A scale larger than the precision forces zeros right after the point, as in the third row.</p>
+<p>A column declared as plain <code>numeric</code> has no limit of its own. It can hold up to 131072 digits before the decimal point and up to 16383 digits after it (L02 slide 7).</p>
 <h3>Strings, dates and other types</h3>
 <ul>
 <li><code>CHAR(M)</code> always uses \(M\) characters. <code>VARCHAR(M)</code> uses the actual length plus 1 or 2 bytes to record that length. <code>BINARY</code> holds raw byte strings.</li>
@@ -372,6 +405,18 @@
 <li>\(l_r = 8 + 21 + 1 + 3 + 7 = 40\) bytes.</li>
 <li>\(\lfloor 8192 / 40 \rfloor = \lfloor 204.8 \rfloor = 204\) rows per block.</li>
 <li>Check: \(204 \times 40 = 8160 \le 8192\), and \(205 \times 40 = 8200 > 8192\).</li>
+</ol></div></div>
+</div></details>
+<details class="q"><summary><span class="qt">Practice</span><span>What groups and weight does PostgreSQL store for the NUMERIC value 1234567.5?</span><span class="chev">›</span></summary>
+<div class="ans">
+<div class="sol"><div class="sl">Formula</div><div class="sb">\(\text{value} = \sum d_i \times 10000^{\,w - i}\), with groups of four digits cut from the decimal point.</div></div>
+<div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#datatypes">1.4</a>, "Storing the digits in groups of four" and "The weight says where the point is".</div></div>
+<div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
+<li>Left of the point, 1234567 is cut from the right into 123 | 4567.</li>
+<li>Right of the point, 5 is filled with zeros to give 5000.</li>
+<li>The groups are [123, 4567, 5000].</li>
+<li>4567 is just before the point, so its power is 0. The group 123 is one place to the left, so its power is 1 and the weight is 1.</li>
+<li>Check: \(123 \times 10000 = 1\,230\,000\). Adding 4567 gives 1234567, and \(5000 / 10000 = 0.5\), so the total is 1234567.5.</li>
 </ol></div></div>
 </div></details>
 <details class="q"><summary><span class="qt">Practice</span><span>Encode \(-6.25\) as a 32-bit float.</span><span class="chev">›</span></summary>
