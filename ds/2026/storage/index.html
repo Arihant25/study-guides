@@ -594,16 +594,26 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </div>
 <h3>DECIMAL, FLOAT and DOUBLE</h3>
 <p><code>DECIMAL(M,N)</code> stores an exact value with <math><mi>M</mi></math> digits in total, <math><mi>N</mi></math> of them after the decimal point. <code>DECIMAL(5,2)</code> holds <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>999.99</mn></mrow></math> to <math><mn>999.99</mn></math>, and <code>DECIMAL(M)</code> means <code>DECIMAL(M,0)</code>. Use it for money, where rounding errors are not acceptable.</p>
-<p><code>FLOAT</code> and <code>DOUBLE</code> store approximate values in the IEEE 754 binary format.</p>
+<p><code>FLOAT</code> and <code>DOUBLE</code> store approximate values in a standard binary format called IEEE 754. It is based on scientific notation.</p>
+<h3>The three parts of a float</h3>
+<p>In scientific notation, <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>5300</mn></mrow></math> is written <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>5.3</mn><mo>×</mo><msup><mn>10</mn><mn>3</mn></msup></mrow></math>. Three things describe the number. They are the minus sign, the power 3 and the digits 5.3. A float stores the same three things, but in binary and with powers of 2 in place of powers of 10. For example <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>6</mn></mrow></math> is <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>1.5</mn><mo>×</mo><msup><mn>2</mn><mn>2</mn></msup></mrow></math>, and 1.5 in binary is 1.1, because the first binary place after the point is worth a half.</p>
 <table class="tbl">
-<tr><th>Type</th><th>Bytes</th><th>Sign bits</th><th>Exponent bits</th><th>Fraction bits</th><th>Exponent bias</th></tr>
+<tr><th>Part</th><th>What it stores</th><th>For <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>6</mn><mo>=</mo><mo form="prefix" stretchy="false">−</mo><msub><mn>1.1</mn><mn>2</mn></msub><mo>×</mo><msup><mn>2</mn><mn>2</mn></msup></mrow></math></th></tr>
+<tr><td><em class="t">Sign</em></td><td>Whether the number is negative. One bit, 0 for positive and 1 for negative</td><td>1</td></tr>
+<tr><td><em class="t">Exponent</em></td><td>The power of 2, which says how large or small the number is. A fixed number called the <em class="t">bias</em> is added to it before it is stored</td><td>The power is 2, stored as <math><mrow><mn>2</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>129</mn></mrow></math></td></tr>
+<tr><td><em class="t">Fraction</em></td><td>The binary digits after the point</td><td>1, followed by zeros</td></tr>
+</table>
+<p>The small 2 in <math><msub><mn>1.1</mn><mn>2</mn></msub></math> means "written in binary". The bias is there so that negative powers can be stored as positive numbers. For example, the power <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>3</mn></mrow></math> is stored as <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>3</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>124</mn></mrow></math>.</p>
+<p>Each part has a fixed number of bits, called its <em class="t">field</em>. FLOAT and DOUBLE have the same three fields and differ only in their sizes and in the bias.</p>
+<table class="tbl">
+<tr><th>Type</th><th>Bytes</th><th>Sign bits</th><th>Exponent bits</th><th>Fraction bits</th><th>Bias</th></tr>
 <tr><td>FLOAT (single precision)</td><td>4</td><td>1</td><td>8</td><td>23</td><td>127</td></tr>
 <tr><td>DOUBLE (double precision)</td><td>8</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
 </table>
 <h3>Converting a decimal number to a float</h3>
-<p>The conversion has two stages. First write the number in binary. Then pack it into three fields, the sign, the exponent and the fraction. This part goes through both stages with 10.625, which comes out exactly. The exam box after it does the slide's number, 23.00089, which has to be rounded.</p>
+<p>The conversion has two stages. First write the number in binary. Then fill in the three fields from the table above, the sign, the exponent and the fraction. This part goes through both stages with 10.625, which comes out exactly. The exam box after it does the slide's number, 23.00089, which has to be rounded.</p>
 <h4>Binary digits after the point</h4>
-<p>In decimal, the places after the point are worth <math><mfrac><mn>1</mn><mn>10</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>100</mn></mfrac></math> and so on. In binary they are worth <math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>4</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>8</mn></mfrac></math>, halving each time. So <math><msub><mn>0.101</mn><mn>2</mn></msub></math> is <math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>8</mn></mfrac><mo>=</mo><mn>0.625</mn></mrow></math>. The small 2 means "written in binary".</p>
+<p>In decimal, the places after the point are worth <math><mfrac><mn>1</mn><mn>10</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>100</mn></mfrac></math> and so on. In binary they are worth <math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>4</mn></mfrac></math>, <math><mfrac><mn>1</mn><mn>8</mn></mfrac></math>, halving each time. So <math><msub><mn>0.101</mn><mn>2</mn></msub></math> is <math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>8</mn></mfrac><mo>=</mo><mn>0.625</mn></mrow></math>.</p>
 <h4>Stage 1, write 10.625 in binary</h4>
 <p>The part before the point and the part after it are converted separately. For the part after the point, keep doubling. Each doubling gives one bit, which is the digit that appears before the point.</p>
 <ol class="steps">
@@ -623,7 +633,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <ol class="steps">
 <li>Move the binary point until exactly one 1 is in front of it. Here it moves 3 places left: <math display="block" class="tml-display" style="display:block math;"><mrow><msub><mn>1010.101</mn><mn>2</mn></msub><mo>=</mo><msub><mn>1.010101</mn><mn>2</mn></msub><mo>×</mo><msup><mn>2</mn><mn>3</mn></msup></mrow></math></li>
 <li><strong>Sign.</strong> 0 for a positive number and 1 for a negative one. Here it is 0.</li>
-<li><strong>Exponent.</strong> Add 127 to the power of 2. Here <math><mrow><mn>3</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>130</mn></mrow></math>.</li>
+<li><strong>Exponent.</strong> Add the bias, 127, to the power of 2. Here <math><mrow><mn>3</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>130</mn></mrow></math>.</li>
 <li>Write that in 8 bits: <math><mrow><mn>130</mn><mo>=</mo><mn>128</mn><mo>+</mo><mn>2</mn><mo>=</mo><msub><mn>10000010</mn><mn>2</mn></msub></mrow></math>.</li>
 <li><strong>Fraction.</strong> Take the bits after the point, 010101, and add zeros on the right until there are 23 bits. The 1 before the point is not stored.</li>
 </ol>
@@ -654,7 +664,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <ul>
 <li><strong>The form <math><mrow><mn>1.</mn><mi>f</mi><mo>×</mo><msup><mn>2</mn><mi>e</mi></msup></mrow></math>.</strong> It is called the <em class="t">normalised</em> form, and it is scientific notation in base 2. <math><mi>f</mi></math> stands for the bits after the point and <math><mi>e</mi></math> for the power of 2.</li>
 <li><strong>The missing 1.</strong> Every normalised number starts with 1, so storing it would waste a bit. (Zero has no 1 in it, so it is a special case, stored with all exponent and fraction bits 0.)</li>
-<li><strong>Adding 127.</strong> This number is called the <em class="t">bias</em>. Small numbers need negative powers, and the exponent field has no sign of its own. Adding 127 makes the stored value positive. For example <math><mrow><mn>0.15625</mn><mo>=</mo><msub><mn>0.00101</mn><mn>2</mn></msub></mrow></math>. The point moves 3 places right, which gives <math><mrow><msub><mn>1.01</mn><mn>2</mn></msub><mo>×</mo><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>3</mn></mrow></msup></mrow></math>, so the field holds <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>3</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>124</mn></mrow></math>.</li>
+<li><strong>Adding 127.</strong> This is the bias. Small numbers need negative powers, and the exponent field has no sign of its own. Adding 127 makes the stored value positive. For example <math><mrow><mn>0.15625</mn><mo>=</mo><msub><mn>0.00101</mn><mn>2</mn></msub></mrow></math>. The point moves 3 places right, which gives <math><mrow><msub><mn>1.01</mn><mn>2</mn></msub><mo>×</mo><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>3</mn></mrow></msup></mrow></math>, so the field holds <math><mrow><mo form="prefix" stretchy="false">−</mo><mn>3</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>124</mn></mrow></math>.</li>
 </ul></div>
 <h4>When the bits do not end</h4>
 <p>For most decimal fractions the doubling never reaches 0. Stop once you have 24 bits after the point of the normalised form, one more than fits. If the 24th bit is 0, drop it. If it is 1, drop it and add 1 to the last bit you keep. (If the number lies exactly halfway, with a 24th bit of 1 and nothing after it, choose the neighbour whose last bit is 0.)</p>
@@ -695,7 +705,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Exactly one 1 must be in front of the point. In <math><mn>10111</mn></math> there are 4 digits after the first 1, so the point moves 4 places.</li>
 <li>Moving the point 4 places left divides the number by <math><msup><mn>2</mn><mn>4</mn></msup></math>. Multiplying by <math><msup><mn>2</mn><mn>4</mn></msup></math> keeps the value the same.</li>
 </ol></details></li>
-<li>Sign bit 0 (positive). Exponent field <math><mrow><mn>4</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>131</mn><mo>=</mo><msub><mn>10000011</mn><mn>2</mn></msub></mrow></math>.
+<li>Sign bit: 0, because the number is positive. Exponent field: the power 4 plus the bias 127, so <math><mrow><mn>4</mn><mo>+</mo><mn>127</mn><mo>=</mo><mn>131</mn><mo>=</mo><msub><mn>10000011</mn><mn>2</mn></msub></mrow></math>.
 <details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
 <ol class="steps">
 <li>The power of 2 in line 3 is 4, and the bias for a 32-bit float is 127.</li>
