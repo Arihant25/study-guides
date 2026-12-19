@@ -122,6 +122,11 @@ summary{list-style:none} summary::-webkit-details-marker{display:none}
 .drop [aria-current]{background:var(--deep)}
 .drop .all{border-top:1px solid var(--line); border-radius:0; margin-top:6px; align-items:center}
 .drop :focus-visible{outline-color:var(--red)}
+/* once the masthead has scrolled away the bar turns neutral, so red does not follow the reader */
+.bar{transition:background-color .2s,color .2s; border-bottom:1px solid transparent}
+.bar.stuck{background:var(--paper); color:var(--ink); border-color:var(--line)}
+.bar.stuck .barin>a:hover,.bar.stuck summary:hover,.bar.stuck button:hover{color:var(--ink); background:var(--deep)}
+.bar.stuck :focus-visible{outline-color:var(--red)}
 .mast{background:var(--tomato); color:var(--on)}
 .mastin{max-width:1180px; margin:0 auto; padding:clamp(30px,6vw,72px) clamp(16px,4vw,40px) clamp(30px,4.5vw,54px); display:grid; gap:0 clamp(20px,4vw,52px)}
 .pn{font:800 clamp(4.4rem,15vw,11rem)/.74 var(--head); font-stretch:75%; margin:0 0 24px}
@@ -738,6 +743,11 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
       $('#side a.on').forEach(function(a){a.classList.remove('on')}); map[en.target.id].classList.add('on'); }); },{rootMargin:'-10% 0px -78% 0px'});
     $('main h2[id]').forEach(function(h){io.observe(h)});
   }
+  // red bar over the masthead, neutral bar over the notes
+  var bar=document.querySelector('.bar'), mast=document.querySelector('.mast'), tc=document.querySelector('meta[name="theme-color"]');
+  function tint(){ var on=mast.getBoundingClientRect().bottom<=bar.offsetHeight; bar.classList.toggle('stuck',on);
+    tc.content=getComputedStyle(root).getPropertyValue(on?'--paper':'--tomato').trim(); }
+  addEventListener('scroll',tint,{passive:true}); addEventListener('resize',tint); btn.addEventListener('click',tint); tint();
   var top=document.getElementById('totop');
   function sc(){ top.classList.toggle('show',scrollY>1200); } addEventListener('scroll',sc,{passive:true}); sc();
   top.addEventListener('click',function(){ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
