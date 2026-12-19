@@ -45,9 +45,16 @@
     b.addEventListener('click',function(){ whys.forEach(function(d){d.open=false;}); update(); card.scrollIntoView({block:'nearest'}); });
   });
 
-  // Back to top
+  // Back to top, and the reading progress bar
   var top=document.getElementById('totop');
-  function onScroll(){ top.classList.toggle('show', window.scrollY>900); }
-  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  var bar=document.getElementById('progress');
+  function onScroll(){
+    top.classList.toggle('show', window.scrollY>900);
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    bar.style.transform='scaleX('+(max>0?Math.min(1,Math.max(0,window.scrollY/max)):0)+')';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true}); window.addEventListener('resize',onScroll); onScroll();
+  // Opening an answer or loading a slide changes the page height
+  if('ResizeObserver' in window) new ResizeObserver(onScroll).observe(document.body);
   top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
 })();

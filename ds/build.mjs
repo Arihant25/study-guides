@@ -67,7 +67,7 @@ for (const page of built) {
   body = body.replace(/<span class="est">([\s\S]*?)<\/span>/g, '<span class="est"><span class="sr">, time to budget </span>$1</span>');
   if (!heads.some(h => h.num)) heads.forEach((h, k) => { h.num = String(k + 1); });
   const pagesNav = `<nav class="pages" aria-label="Pages of the guide">${built.map(p =>
-    `<a href="${href(p)}"${p === page ? ' aria-current="page"' : ''}><b>${p.n}</b><span>${p.title}<small>${p.sub}</small></span></a>`).join('')}</nav>`;
+    `<a href="${href(p)}"${p === page ? ' aria-current="page"' : ''}><b>${p.n}</b><span>${p.title}</span></a>`).join('')}</nav>`;
   const toc = heads.map(h => `<a class="tl" href="#${h.id}"><span class="tn">${esc(h.num)}</span><span>${esc(h.text)}</span></a>`).join('\n');
   const i = built.indexOf(page), prev = built[i - 1], next = built[i + 1];
   const pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="${href(prev)}"><small>Previous</small>${prev.title}</a>` : '<span></span>'}${next ? `<a class="nx" href="${href(next)}"><small>Next</small>${next.title}</a>` : '<span></span>'}</nav>`;
@@ -155,24 +155,27 @@ ${css}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the notes</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
 <button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
 <div class="wrap">
 <aside class="toc">
   <div class="brand"><a href="${root}../">DS</a> · 2026 prep<small>Data Systems</small></div>
-  ${pagesNav}
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
   ${toc}
   </nav>
+  <div class="grp all">All pages</div>
+  ${pagesNav}
   <a class="other" href="${root}../../">All study guides</a>
 </aside>
 <main id="main">
 <div class="tocwrap-mobile">
 <details class="mtoc"><summary><span class="here">${SITE} · ${page.title}</span><span class="mbtn">Menu</span></summary>
 <div class="mpanel">
-${pagesNav}
 <div class="mgrp">On this page</div>
 ${toc}
+<div class="mgrp all">All pages</div>
+${pagesNav}
 <a href="${root}../../">All study guides</a>
 </div>
 </details>
