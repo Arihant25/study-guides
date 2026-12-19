@@ -513,13 +513,88 @@
 <p>A segment works like a private address space inside the DBMS. It can allocate and release pages, iterate over all of its pages and be dropped as a whole. Its pages need not be in order on disk. If relation R2's pages sit between two runs of R1's pages and R2 is dropped, R1 can reuse that space. R1's rows are then no longer stored in insertion order, which is one reason SQL needs ORDER BY to guarantee an order.</p>
 <p>Every DBMS keeps at least two private segments. One is a <em class="t">segment inventory</em> (which blocks and extents belong to which segment, with the page tables). The other is a <em class="t">free space inventory</em> (which extents are free). Public segments, which users can see, hold the schema, the relations and temporary results. Segments also differ in three other ways (L03 slide 9). A segment can be permanent or temporary, it can be managed automatically or manually, and it can be covered by recovery after a crash or not.</p>
 <h3>Three ways to map a file onto disk blocks</h3>
+<p>A file is a numbered list of blocks, starting with block 0. The disk also has numbered blocks. When the DBMS wants block 4 of a file, it has to know which disk block that is. The record that answers this question is the file's <em class="t">mapping</em>, and the DBMS keeps it in its catalog (its own tables about the database, described below).</p>
+<p>There are three ways to do it. The picture shows the same file of 6 blocks stored in each way.</p>
+<figure class="fig">
+<svg class="plot" viewBox="0 0 400 284" role="img" aria-label="The same six-block file stored three ways. Static: blocks 2 to 7, recorded as start 2, length 6. Dynamic block: blocks 1, 3, 4, 7, 10 and 12, all listed. Dynamic extent: blocks 1 to 3 and 8 to 10, recorded as two extents.">
+<text class="lb" x="18" y="16" style="fill:var(--fg)">Static</text>
+<rect x="18" y="26" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="31" y="43.5" text-anchor="middle">0</text>
+<rect x="44" y="26" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="57" y="43.5" text-anchor="middle">1</text>
+<rect x="226" y="26" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="239" y="43.5" text-anchor="middle">8</text>
+<rect x="252" y="26" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="265" y="43.5" text-anchor="middle">9</text>
+<rect x="278" y="26" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="291" y="43.5" text-anchor="middle">10</text>
+<rect x="304" y="26" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="317" y="43.5" text-anchor="middle">11</text>
+<rect x="330" y="26" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="343" y="43.5" text-anchor="middle">12</text>
+<rect x="356" y="26" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="369" y="43.5" text-anchor="middle">13</text>
+<rect x="70" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="83" y="43.5" text-anchor="middle">2</text>
+<rect x="96" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="109" y="43.5" text-anchor="middle">3</text>
+<rect x="122" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="135" y="43.5" text-anchor="middle">4</text>
+<rect x="148" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="161" y="43.5" text-anchor="middle">5</text>
+<rect x="174" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="187" y="43.5" text-anchor="middle">6</text>
+<rect x="200" y="26" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="213" y="43.5" text-anchor="middle">7</text>
+<text class="al" style="fill:var(--fg)" x="18" y="70">Record: start 2, length 6</text>
+<text class="lb" x="18" y="112" style="fill:var(--fg)">Dynamic block</text>
+<rect x="18" y="122" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="31" y="139.5" text-anchor="middle">0</text>
+<rect x="70" y="122" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="83" y="139.5" text-anchor="middle">2</text>
+<rect x="148" y="122" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="161" y="139.5" text-anchor="middle">5</text>
+<rect x="174" y="122" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="187" y="139.5" text-anchor="middle">6</text>
+<rect x="226" y="122" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="239" y="139.5" text-anchor="middle">8</text>
+<rect x="252" y="122" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="265" y="139.5" text-anchor="middle">9</text>
+<rect x="304" y="122" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="317" y="139.5" text-anchor="middle">11</text>
+<rect x="356" y="122" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="369" y="139.5" text-anchor="middle">13</text>
+<rect x="44" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="57" y="139.5" text-anchor="middle">1</text>
+<rect x="96" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="109" y="139.5" text-anchor="middle">3</text>
+<rect x="122" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="135" y="139.5" text-anchor="middle">4</text>
+<rect x="200" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="213" y="139.5" text-anchor="middle">7</text>
+<rect x="278" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="291" y="139.5" text-anchor="middle">10</text>
+<rect x="330" y="122" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="343" y="139.5" text-anchor="middle">12</text>
+<text class="al" style="fill:var(--fg)" x="18" y="166">Record: 1, 3, 4, 7, 10, 12</text>
+<text class="lb" x="18" y="208" style="fill:var(--fg)">Dynamic extent</text>
+<rect x="18" y="218" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="31" y="235.5" text-anchor="middle">0</text>
+<rect x="122" y="218" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="135" y="235.5" text-anchor="middle">4</text>
+<rect x="148" y="218" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="161" y="235.5" text-anchor="middle">5</text>
+<rect x="174" y="218" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="187" y="235.5" text-anchor="middle">6</text>
+<rect x="200" y="218" width="26" height="26" fill="color-mix(in srgb,var(--axis) 45%,var(--card))" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="213" y="235.5" text-anchor="middle">7</text>
+<rect x="304" y="218" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="317" y="235.5" text-anchor="middle">11</text>
+<rect x="330" y="218" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="343" y="235.5" text-anchor="middle">12</text>
+<rect x="356" y="218" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="369" y="235.5" text-anchor="middle">13</text>
+<rect x="44" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="57" y="235.5" text-anchor="middle">1</text>
+<rect x="70" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="83" y="235.5" text-anchor="middle">2</text>
+<rect x="96" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="109" y="235.5" text-anchor="middle">3</text>
+<rect x="226" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="239" y="235.5" text-anchor="middle">8</text>
+<rect x="252" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="265" y="235.5" text-anchor="middle">9</text>
+<rect x="278" y="218" width="26" height="26" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" style="fill:var(--fg)" x="291" y="235.5" text-anchor="middle">10</text>
+<text class="al" style="fill:var(--fg)" x="18" y="262">Record: start 1, length 3 and start 8, length 3</text>
+</svg>
+<figcaption>Coloured squares are the blocks of our file, grey squares belong to other files and empty squares are free. The line under each strip is what the DBMS has to record for our file.</figcaption></figure>
+<h4>Static file mapping</h4>
+<p>When the file is created, it gets one contiguous region of fixed size. The record is only the start and the length.</p>
+<ul>
+<li><strong>Finding a block.</strong> Add its number to the start. Block 4 of the file is disk block \(2 + 4 = 6\).</li>
+<li><strong>Growing.</strong> This is the weak point. The next disk block, 8, belongs to another file, so our file cannot simply get longer. It has to be copied to a larger free region. Reserving extra space at the start avoids the copy, but that space is wasted if the file stays small.</li>
+</ul>
+<h4>Dynamic block mapping</h4>
+<p>The file is given one block at a time, and each block can be anywhere on the disk. The record lists every block.</p>
+<ul>
+<li><strong>Finding a block.</strong> Look it up in the list. Counting from 0, entry 4 of 1, 3, 4, 7, 10, 12 is disk block 10.</li>
+<li><strong>Growing.</strong> Take any free block, such as 6, and add it to the list. Nothing is moved.</li>
+<li><strong>The cost.</strong> The list has one entry per block, so it is long for a large file. The blocks are also scattered, so reading the whole file on a hard disk needs many seeks.</li>
+</ul>
+<h4>Dynamic extent mapping</h4>
+<p>The file is given a whole extent (a run of contiguous blocks) at a time. The record lists the start and length of each extent.</p>
+<ul>
+<li><strong>Finding a block.</strong> Work out which extent it is in. The first extent holds blocks 0, 1 and 2 of the file. Block 4 is past those three, so it is at position \(4 - 3 = 1\) of the second extent, which is disk block \(8 + 1 = 9\).</li>
+<li><strong>Growing.</strong> Add another extent wherever there is a free run, and write one more entry.</li>
+<li><strong>The cost.</strong> Finding a block takes slightly more work than in static mapping, and the last extent may be partly empty.</li>
+</ul>
+<h4>Comparing the three</h4>
 <table class="tbl">
-<tr><th>Scheme</th><th>Idea</th><th>For</th><th>Against</th></tr>
-<tr><td>Static file mapping</td><td>Each file gets one fixed contiguous region</td><td>Very simple, low overhead</td><td>Hard to resize</td></tr>
-<tr><td>Dynamic block mapping</td><td>A catalog lists every block of the file, anywhere on disk</td><td>Most flexible</td><td>Bookkeeping per block, one more lookup</td></tr>
-<tr><td>Dynamic extent mapping</td><td>The catalog lists extents (runs of blocks)</td><td>Handles growth with little overhead</td><td>Slight overhead</td></tr>
+<tr><th>Scheme</th><th>What is recorded</th><th>For</th><th>Against</th></tr>
+<tr><td>Static file</td><td>One start and length</td><td>Very simple, low overhead</td><td>Hard to resize</td></tr>
+<tr><td>Dynamic block</td><td>Every block</td><td>Most flexible</td><td>Bookkeeping per block, one more lookup</td></tr>
+<tr><td>Dynamic extent</td><td>Every extent</td><td>Handles growth with little overhead</td><td>Slight overhead</td></tr>
 </table>
-<p>The slides conclude that extent mapping is usually best, because it grows like block mapping but keeps the catalog small and keeps blocks contiguous.</p>
+<p>The slides conclude that extent mapping is usually best. It grows almost as easily as block mapping, its record is much shorter, and most blocks stay next to each other. <strong>Example.</strong> A 1 GB file with 8 KB blocks has \(2^{30} / 2^{13} = 131\,072\) blocks, so block mapping needs 131072 entries. With extents of 1 MB, it needs only \(2^{30} / 2^{20} = 1024\).</p>
 <h3>The system catalog</h3>
 <p>The DBMS records metadata in its <em class="t">catalog</em>. This covers the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Inside the DBMS, the rows of these tables are wrapped in objects so that the rest of the code can use them conveniently. Special start-up (<em class="t">bootstrapping</em>) code reads the catalog tables, since the normal code to read tables needs the catalog first. This code must also make sure that the catalog is not corrupted and that the DBMS starts up correctly.</p>
 <h3>Example, storage in Oracle</h3>
