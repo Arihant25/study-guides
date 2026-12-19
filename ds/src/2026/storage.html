@@ -161,39 +161,115 @@
 <tr><td>FLOAT (single precision)</td><td>4</td><td>1</td><td>8</td><td>23</td><td>127</td></tr>
 <tr><td>DOUBLE (double precision)</td><td>8</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
 </table>
-<p>A number is written in binary as \(1.f \times 2^{e}\), with exactly one 1 before the binary point. This is called the <em class="t">normalised</em> form, like scientific notation in base 2. The leading 1 is always there, so it is not stored. The stored fields are the sign (0 for positive), the exponent plus a fixed <em class="t">bias</em> (so that negative exponents become positive numbers), and the first 23 (or 52) bits of \(f\), rounded.</p>
+<h3>Converting a decimal number to a float</h3>
+<p>The conversion has two stages. First write the number in binary. Then pack it into three fields, the sign, the exponent and the fraction. This part goes through both stages with 10.625, which comes out exactly. The exam box after it does the slide's number, 23.00089, which has to be rounded.</p>
+<h4>Binary digits after the point</h4>
+<p>In decimal, the places after the point are worth \(\frac{1}{10}\), \(\frac{1}{100}\) and so on. In binary they are worth \(\frac{1}{2}\), \(\frac{1}{4}\), \(\frac{1}{8}\), halving each time. So \(0.101_2\) is \(\frac{1}{2} + \frac{1}{8} = 0.625\). The small 2 means "written in binary".</p>
+<h4>Stage 1, write 10.625 in binary</h4>
+<p>The part before the point and the part after it are converted separately. For the part after the point, keep doubling. Each doubling gives one bit, which is the digit that appears before the point.</p>
+<ol class="steps">
+<li>Before the point: \(10 = 8 + 2\), so the bits for 8, 4, 2, 1 are \(1010\). (<a href="../basics/#binary">B.3</a> shows this method.)</li>
+<li>After the point, start with 0.625 and double it. Write down the digit before the point, drop it, and double what is left.
+<table class="tbl">
+<tr><th>Double it</th><th>Bit</th><th>Left over</th></tr>
+<tr><td>\(0.625 \times 2 = 1.25\)</td><td class="c"><strong>1</strong></td><td>0.25</td></tr>
+<tr><td>\(0.25 \times 2 = 0.5\)</td><td class="c"><strong>0</strong></td><td>0.5</td></tr>
+<tr><td>\(0.5 \times 2 = 1.0\)</td><td class="c"><strong>1</strong></td><td>0, so stop</td></tr>
+</table></li>
+<li>Read the bits from top to bottom. They are 101, so \(0.625 = 0.101_2\).</li>
+<li>Put the two parts together: \(10.625 = 1010.101_2\).</li>
+</ol>
+<p>Doubling works because the first bit after the point says whether the number contains a \(\frac{1}{2}\). If it does, the number is at least \(\frac{1}{2}\), so its double is at least 1. The next doubling tests for \(\frac{1}{4}\) in the same way, and so on.</p>
+<h4>Stage 2, pack it into the three fields</h4>
+<ol class="steps">
+<li>Move the binary point until exactly one 1 is in front of it. Here it moves 3 places left: \[1010.101_2 = 1.010101_2 \times 2^3\]</li>
+<li><strong>Sign.</strong> 0 for a positive number and 1 for a negative one. Here it is 0.</li>
+<li><strong>Exponent.</strong> Add 127 to the power of 2. Here \(3 + 127 = 130\).</li>
+<li>Write that in 8 bits: \(130 = 128 + 2 = 10000010_2\).</li>
+<li><strong>Fraction.</strong> Take the bits after the point, 010101, and add zeros on the right until there are 23 bits. The 1 before the point is not stored.</li>
+</ol>
+<figure class="fig">
+<svg class="plot" viewBox="0 0 400 92" role="img" aria-label="The 32 bits of 10.625. Sign 0, exponent 10000010, fraction 01010100000000000000000.">
+<g fill="none" stroke-width="1.5">
+<rect x="4" y="26" width="42" height="34" rx="5" stroke="var(--c2)"/>
+<rect x="52" y="26" width="104" height="34" rx="5" stroke="var(--c1)"/>
+<rect x="162" y="26" width="234" height="34" rx="5" stroke="var(--c3)"/>
+</g>
+<g text-anchor="middle">
+<text class="lb" x="25" y="16" style="fill:var(--c2)">Sign</text>
+<text class="lb" x="104" y="16" style="fill:var(--c1)">Exponent</text>
+<text class="lb" x="279" y="16" style="fill:var(--c3)">Fraction</text>
+<g style="fill:var(--fg)" font-size="15">
+<text x="25" y="48.5">0</text>
+<text x="104" y="48.5">10000010</text>
+<text x="279" y="48.5">01010100000000000000000</text>
+</g>
+<text class="al" x="25" y="80">1 bit</text>
+<text class="al" x="104" y="80">8 bits</text>
+<text class="al" x="279" y="80">23 bits</text>
+</g>
+</svg>
+<figcaption>10.625 as a 32-bit float.</figcaption></figure>
+<p>To check, read it back. The exponent field is 130, so the power is \(130 - 127 = 3\). Put the 1 back in front of the fraction to get \(1.010101_2\). Moving the point 3 places right gives \(1010.101_2\), which is \(8 + 2 + \frac{1}{2} + \frac{1}{8} = 10.625\).</p>
+<div class="card goal"><span class="tag">Why the fields look like this</span>
+<ul>
+<li><strong>The form \(1.f \times 2^e\).</strong> It is called the <em class="t">normalised</em> form, and it is scientific notation in base 2. \(f\) stands for the bits after the point and \(e\) for the power of 2.</li>
+<li><strong>The missing 1.</strong> Every normalised number starts with 1, so storing it would waste a bit. (Zero has no 1 in it, so it is a special case, stored with all exponent and fraction bits 0.)</li>
+<li><strong>Adding 127.</strong> This number is called the <em class="t">bias</em>. Small numbers need negative powers, and the exponent field has no sign of its own. Adding 127 makes the stored value positive. For example \(0.15625 = 0.00101_2\). The point moves 3 places right, which gives \(1.01_2 \times 2^{-3}\), so the field holds \(-3 + 127 = 124\).</li>
+</ul></div>
+<h4>When the bits do not end</h4>
+<p>For most decimal fractions the doubling never reaches 0. Stop once you have 24 bits after the point of the normalised form, one more than fits. If the 24th bit is 0, drop it. If it is 1, drop it and add 1 to the last bit you keep. (If the number lies exactly halfway, with a 24th bit of 1 and nothing after it, choose the neighbour whose last bit is 0.)</p>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Encode a decimal number as a 32-bit float (the L02 example, 23.00089)</h4>
 <ol class="steps lines">
-<li>Integer part to binary: \(23 = 10111_2\).
-<details class="linewhy"><summary>Why <span>(3 steps)</span></summary>
-<ol class="steps">
-<li>Write 23 as a sum of powers of two: \(16 + 4 + 2 + 1\).</li>
-<li>Those are \(2^4, 2^2, 2^1, 2^0\), so the bits at positions 4, 2, 1, 0 are 1 and position 3 is 0.</li>
-<li>Reading from position 4 down gives \(10111\). See <a href="../basics/#binary">B.3</a>.</li>
-</ol></details></li>
-<li>Fraction part to binary by repeated doubling, ten zeros and then the first 1: \[0.00089 = 0.0000000000\,11101\dots_2\]
-<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
-<ol class="steps">
-<li>Doubling a fraction moves the binary point one place right. If the result is at least 1, the next bit is 1 and you subtract 1. Otherwise the next bit is 0.</li>
-<li>\(0.00089 \times 2^{10} = 0.911\), still below 1, so the first ten bits are all 0.</li>
-<li>\(0.00089 \times 2^{11} = 1.82\), so bit 11 is the first 1.</li>
-<li>Continuing the doubling gives the next bits \(1110100101\,0011101110\dots\). The pattern does not end, because 0.00089 is not a sum of finitely many powers of 2.</li>
-</ol></details></li>
-<li>Join and normalise: \[10111.0000000000\,11101\dots_2\] \[{}= 1.0111\,0000000000\,111\dots_2 \times 2^4\]
+<li>Part before the point: \(23 = 10111_2\).
 <details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
 <ol class="steps">
-<li>Moving the binary point 4 places left divides by \(2^4\), so multiply by \(2^4\) to keep the value.</li>
-<li>Now exactly one 1 stands before the point, which is the normalised form.</li>
+<li>Write 23 as a sum of powers of two: \(16 + 4 + 2 + 1\).</li>
+<li>The places are worth 16, 8, 4, 2, 1. Only 8 is not used, so the bits are \(10111\).</li>
 </ol></details></li>
-<li>Sign bit 0 (positive). Exponent field \(127 + 4 = 131 = 10000011_2\).</li>
-<li>Fraction field: the first 23 bits after the point, rounded, which gives \(0111\,0000000000\,111010011\).
-<details class="linewhy"><summary>Why <span>(4 steps)</span></summary>
+<li>Part after the point, by repeated doubling. It starts with ten zeros: \[0.00089 = 0.0000000000\,1110100101\dots_2\]
+<details class="linewhy"><summary>Why <span>(5 steps)</span></summary>
 <ol class="steps">
-<li>After "1." the bits are \(0111\) (from 10111), then the ten zeros, then \(1110100101\dots\).</li>
-<li>That is 4 + 10 = 14 bits, so 9 more are needed: \(111010010\).</li>
-<li>The next bit (the 24th) is 1, so round up: \(111010010 + 1 = 111010011\).</li>
-<li>The leading 1 before the point is not stored.</li>
+<li>Double 0.00089 again and again. The results are 0.00178, 0.00356, 0.00712, 0.01424, 0.02848, 0.05696, 0.11392, 0.22784, 0.45568 and 0.91136.</li>
+<li>All ten are below 1, so the first ten bits are 0.</li>
+<li>Carry on from 0.91136. The digit before the point is the bit, and it is dropped before the next doubling.
+<table class="tbl">
+<tr><th>Bit no.</th><th>Double it</th><th>Bit</th></tr>
+<tr><td>11</td><td>\(0.91136 \times 2 = 1.82272\)</td><td class="c"><strong>1</strong></td></tr>
+<tr><td>12</td><td>\(0.82272 \times 2 = 1.64544\)</td><td class="c"><strong>1</strong></td></tr>
+<tr><td>13</td><td>\(0.64544 \times 2 = 1.29088\)</td><td class="c"><strong>1</strong></td></tr>
+<tr><td>14</td><td>\(0.29088 \times 2 = 0.58176\)</td><td class="c"><strong>0</strong></td></tr>
+<tr><td>15</td><td>\(0.58176 \times 2 = 1.16352\)</td><td class="c"><strong>1</strong></td></tr>
+<tr><td>16</td><td>\(0.16352 \times 2 = 0.32704\)</td><td class="c"><strong>0</strong></td></tr>
+<tr><td>17</td><td>\(0.32704 \times 2 = 0.65408\)</td><td class="c"><strong>0</strong></td></tr>
+<tr><td>18</td><td>\(0.65408 \times 2 = 1.30816\)</td><td class="c"><strong>1</strong></td></tr>
+<tr><td>19</td><td>\(0.30816 \times 2 = 0.61632\)</td><td class="c"><strong>0</strong></td></tr>
+<tr><td>20</td><td>\(0.61632 \times 2 = 1.23264\)</td><td class="c"><strong>1</strong></td></tr>
+</table></li>
+<li>Read the bits from top to bottom: \(1110100101\).</li>
+<li>Stop at bit 20. Line 3 moves the point 4 places left, which puts 4 more bits after it, and \(4 + 20 = 24\) is all that is needed.</li>
+</ol></details></li>
+<li>Join the parts and move the point 4 places left: \[10111.0000000000\,11101\dots_2\] \[{}= 1.0111\,0000000000\,11101\dots_2 \times 2^4\]
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>Exactly one 1 must be in front of the point. In \(10111\) there are 4 digits after the first 1, so the point moves 4 places.</li>
+<li>Moving the point 4 places left divides the number by \(2^4\). Multiplying by \(2^4\) keeps the value the same.</li>
+</ol></details></li>
+<li>Sign bit 0 (positive). Exponent field \(4 + 127 = 131 = 10000011_2\).
+<details class="linewhy"><summary>Why <span>(2 steps)</span></summary>
+<ol class="steps">
+<li>The power of 2 in line 3 is 4, and the bias for a 32-bit float is 127.</li>
+<li>\(131 = 128 + 2 + 1\), so the bits for 128, 2 and 1 are set.</li>
+</ol></details></li>
+<li>Fraction field: the first 23 bits after the point, rounded, which gives \(0111\,0000000000\,111010011\).
+<details class="linewhy"><summary>Why <span>(5 steps)</span></summary>
+<ol class="steps">
+<li>After "1." come the 4 bits \(0111\), then the ten zeros, then \(1110100101\dots\) from line 2.</li>
+<li>The first two groups are \(4 + 10 = 14\) bits, so \(23 - 14 = 9\) more are needed. They are \(111010010\).</li>
+<li>The next bit, the 24th, is 1. More nonzero bits follow it, so round up.</li>
+<li>Add 1 to the last bit kept: \(111010010 + 1 = 111010011\).</li>
+<li>The 1 before the point is not stored.</li>
 </ol></details></li>
 <li>Answer: <strong>0 10000011 01110000000000111010011</strong>. For DOUBLE, the exponent is \(1023 + 4 = 1027 = 10000000011_2\) and 52 fraction bits are kept.</li>
 </ol>
@@ -273,7 +349,9 @@
 <div class="sol"><div class="sl">Where it comes from</div><div class="sb"><a href="#datatypes">1.4</a>, box "Encode a decimal number as a 32-bit float", lines 1 to 6.</div></div>
 <div class="sol"><div class="sl">Working</div><div class="sb"><ol class="steps">
 <li>The number is negative, so the sign bit is 1. Work with 6.25.</li>
-<li>\(6 = 110_2\). \(0.25 = 2^{-2} = 0.01_2\). So \(6.25 = 110.01_2\).</li>
+<li>Before the point, \(6 = 4 + 2 = 110_2\).</li>
+<li>After the point, \(0.25 \times 2 = 0.5\) gives bit 0, and \(0.5 \times 2 = 1.0\) gives bit 1 with nothing left. So \(0.25 = 0.01_2\).</li>
+<li>Together, \(6.25 = 110.01_2\).</li>
 <li>Normalise: \(110.01 = 1.1001 \times 2^2\).</li>
 <li>Exponent field \(127 + 2 = 129 = 10000001_2\).</li>
 <li>Fraction field: 1001 followed by 19 zeros. No rounding is needed because the binary form ends.</li>
@@ -315,6 +393,47 @@
 <li>An <em class="t">extent</em> is a run of contiguous disk blocks, allocated together. Contiguous blocks can be read one after another without seeking.</li>
 <li>A <em class="t">segment</em> is one or more extents holding one logical structure, such as one relation, one index or the free space list. When a segment fills up, the DBMS gives it a new extent.</li>
 </ul>
+<figure class="fig">
+<svg class="plot" viewBox="0 0 400 238" role="img" aria-label="The segment for relation R1 holds two extents, blocks 1 to 4 and blocks 9 to 12. On disk, blocks 5 to 8 between them are an extent of relation R2, and blocks 0 and 13 are free.">
+<text class="lb" x="18" y="16" style="fill:var(--c1)">Segment of relation R1 (two extents)</text>
+<rect x="18" y="26" width="364" height="78" rx="8" fill="none" stroke="var(--c1)" stroke-width="1.5"/>
+<text class="al" x="96" y="50" text-anchor="middle">Extent 1</text>
+<text class="al" x="304" y="50" text-anchor="middle">Extent 2</text>
+<line x1="44" y1="90" x2="44" y2="152" stroke="var(--c1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="148" y1="90" x2="148" y2="152" stroke="var(--c1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="252" y1="90" x2="252" y2="152" stroke="var(--c1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="356" y1="90" x2="356" y2="152" stroke="var(--c1)" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="44" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="57" y="81.5" text-anchor="middle">1</text>
+<rect x="70" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="83" y="81.5" text-anchor="middle">2</text>
+<rect x="96" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="109" y="81.5" text-anchor="middle">3</text>
+<rect x="122" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="135" y="81.5" text-anchor="middle">4</text>
+<rect x="252" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="265" y="81.5" text-anchor="middle">9</text>
+<rect x="278" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="291" y="81.5" text-anchor="middle">10</text>
+<rect x="304" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="317" y="81.5" text-anchor="middle">11</text>
+<rect x="330" y="64" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="343" y="81.5" text-anchor="middle">12</text>
+<text class="lb" x="200" y="140" text-anchor="middle" style="fill:var(--fg)">Disk</text>
+<rect x="18" y="152" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" x="31" y="169.5" text-anchor="middle">0</text>
+<rect x="44" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="57" y="169.5" text-anchor="middle">1</text>
+<rect x="70" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="83" y="169.5" text-anchor="middle">2</text>
+<rect x="96" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="109" y="169.5" text-anchor="middle">3</text>
+<rect x="122" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="135" y="169.5" text-anchor="middle">4</text>
+<rect x="148" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c2) 20%,var(--card))" stroke="var(--c2)" stroke-width="1.2"/><text class="al" x="161" y="169.5" text-anchor="middle">5</text>
+<rect x="174" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c2) 20%,var(--card))" stroke="var(--c2)" stroke-width="1.2"/><text class="al" x="187" y="169.5" text-anchor="middle">6</text>
+<rect x="200" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c2) 20%,var(--card))" stroke="var(--c2)" stroke-width="1.2"/><text class="al" x="213" y="169.5" text-anchor="middle">7</text>
+<rect x="226" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c2) 20%,var(--card))" stroke="var(--c2)" stroke-width="1.2"/><text class="al" x="239" y="169.5" text-anchor="middle">8</text>
+<rect x="252" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="265" y="169.5" text-anchor="middle">9</text>
+<rect x="278" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="291" y="169.5" text-anchor="middle">10</text>
+<rect x="304" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="317" y="169.5" text-anchor="middle">11</text>
+<rect x="330" y="152" width="26" height="26" fill="color-mix(in srgb,var(--c1) 20%,var(--card))" stroke="var(--c1)" stroke-width="1.2"/><text class="al" x="343" y="169.5" text-anchor="middle">12</text>
+<rect x="356" y="152" width="26" height="26" fill="var(--card)" stroke="var(--axis)" stroke-width="1.2"/><text class="al" x="369" y="169.5" text-anchor="middle">13</text>
+<line x1="57" y1="182" x2="57" y2="200" stroke="var(--axis)"/>
+<text class="al" x="44" y="215">One block</text>
+<path d="M150 184v7h100v-7" fill="none" stroke="var(--c2)" stroke-width="1.2"/>
+<text class="al" x="200" y="207" text-anchor="middle">Extent of R2</text>
+<text class="al" x="200" y="223" text-anchor="middle">(another segment)</text>
+<text class="al" x="369" y="197" text-anchor="middle">Free</text>
+</svg>
+<figcaption>Each square is one disk block, with its number. Inside an extent the blocks are next to each other on disk. The two extents of R1 are not, because R2's extent lies between them, but both belong to R1's segment.</figcaption></figure>
 <p>A segment works like a private address space inside the DBMS. It can allocate and release pages, iterate over all of its pages and be dropped as a whole. Its pages need not be in order on disk. If relation R2's pages sit between two runs of R1's pages and R2 is dropped, R1 can reuse that space. R1's rows are then no longer stored in insertion order, which is one reason SQL needs ORDER BY to guarantee an order.</p>
 <p>Every DBMS keeps at least two private segments. One is a <em class="t">segment inventory</em> (which blocks and extents belong to which segment, with the page tables). The other is a <em class="t">free space inventory</em> (which extents are free). Public segments, which users can see, hold the schema, the relations and temporary results. Segments also differ in three other ways (L03 slide 9). A segment can be permanent or temporary, it can be managed automatically or manually, and it can be covered by recovery after a crash or not.</p>
 <h3>Three ways to map a file onto disk blocks</h3>
