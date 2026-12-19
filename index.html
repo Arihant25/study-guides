@@ -61,7 +61,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Guides · IIIT Hyderabad course notes</title>
-<meta name="description" content="Free study guides for IIIT Hyderabad courses, written for students who are seeing the material for the first time. Advanced NLP, complex networks, detection theory, signal processing, sociology, AI accelerators, quantum materials and devices, and statistical methods in AI.">
+<meta name="description" content="Free study guides for IIIT Hyderabad courses, written for students who are seeing the material for the first time. Advanced NLP, complex networks, detection theory, signal processing, sociology, AI accelerators, quantum materials and devices, information security, and statistical methods in AI.">
 <meta property="og:site_name" content="Study Guides">
 <meta property="og:image" content="https://arihant25.github.io/study-guides/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -92,6 +92,7 @@
   --sp: #6b3fa0;
   --smai: #0b6285;
   --ds: #9056a2;
+  --pois: #c40000;
   --qmd: #4d6b00;
   --ui: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --read: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -112,6 +113,7 @@
     --sp: #c7a8ff;
     --smai: #6cc8ec;
     --ds: #d2a9df;
+    --pois: #ff8a7d;
     --qmd: #b6d96a;
   }
 }
@@ -186,6 +188,7 @@ h3 a:hover { color: var(--c); text-decoration: underline; text-decoration-thickn
 .sp { --c: var(--sp); }
 .smai { --c: var(--smai); }
 .ds { --c: var(--ds); }
+.pois { --c: var(--pois); }
 .qmd { --c: var(--qmd); }
 
 @media (min-width: 720px) {
@@ -223,7 +226,7 @@ footer a:hover { color: var(--ink); }
     <section class="term" aria-labelledby="spring-2027">
       <div class="term-head">
         <h2 id="spring-2027">Spring 2027</h2>
-        <span>2 courses, in progress</span>
+        <span>3 courses, in progress</span>
       </div>
 
       <article class="course ds">
@@ -240,6 +243,24 @@ footer a:hover { color: var(--ink); }
             <li><a href="ds/2026/transactions/">Transactions</a><span>L17–L22</span></li>
             <li><a href="ds/2026/queries/">Query processing</a><span>L23–L25</span></li>
             <li><a href="ds/2026/practice/">Practice papers</a></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="course pois">
+        <div class="code">CS8.401<small>pois</small></div>
+        <div>
+          <h3><a href="pois/">Principles of Information Security</a></h3>
+          <p>The 2027 guide will be written during the semester. Until then, there is a guide built from the four question banks of the 2026 course, which has no slides. It teaches the maths and the proof patterns from zero, says in plain words what each question wants, and solves all 111 of them, from classical ciphers and MACs to RSA, secret sharing, Byzantine agreement and quantum key distribution.</p>
+          <ul class="parts">
+            <li><a href="pois/2026/">2026 guide</a><span>start here</span></li>
+            <li><a href="pois/2026/basics/">Basics</a></li>
+            <li><a href="pois/2026/encryption/">Secrecy</a><span>Problem Set 1</span></li>
+            <li><a href="pois/2026/integrity/">Integrity</a><span>Problem Set 2</span></li>
+            <li><a href="pois/2026/public-key/">Public keys</a><span>Quiz 2 set</span></li>
+            <li><a href="pois/2026/protocols/">Protocols</a><span>Problem Set 4</span></li>
+            <li><a href="pois/2026/quantum/">Quantum</a><span>Problem Set 4</span></li>
+            <li><a href="pois/2026/questions/">All 111 questions</a></li>
           </ul>
         </div>
       </article>

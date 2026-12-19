@@ -9,7 +9,7 @@ Thanks for helping. Most contributions are small fixes, and those are the most u
 ## Fixing something yourself
 
 1. Fork the repo and create a branch.
-2. Edit the HTML in the course folder. Guides are plain HTML, so there is nothing to build, except for DPCN, QMD, SMAI and DS (see below).
+2. Edit the HTML in the course folder. Guides are plain HTML, so there is nothing to build, except for DPCN, QMD, SMAI, DS and POIS (see below).
 3. Serve the repo root with `python -m http.server` and check the page in a browser, including at phone width.
 4. Open a pull request that says what changed and why.
 
@@ -46,6 +46,19 @@ npm install
 node build.mjs
 node check.mjs   # layout check at phone and desktop widths
 ```
+
+### POIS
+
+The pages in `pois/2026/` are generated from Markdown. Edit `pois/src/2026/`, then run:
+
+```sh
+cd pois
+npm install
+node build.mjs
+node check.mjs   # layout check at phone and desktop widths
+```
+
+`pois/README.md` explains the block syntax.
 
 ### SMAI
 

@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (Google Analytics, property "Study Guides"), loaded only after the visitor accepts the cookie banner -->
+<script>
+(function () {
+  var KEY = 'sg-analytics-consent', ID = 'GTM-MCC2MGJR';
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  function load() {
+    if (window.sgTagLoaded) return;
+    window.sgTagLoaded = true;
+    gtag('js', new Date());
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + ID;
+    document.head.appendChild(s);
+  }
+  function save(choice) { try { localStorage.setItem(KEY, choice); } catch (e) {} }
+  function banner() {
+    if (document.getElementById('sg-consent')) return;
+    var css = document.createElement('style');
+    css.textContent =
+      '#sg-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:540px;margin:0 auto;padding:14px 16px;border-radius:12px;' +
+      'background:#fff;color:#1b1b1f;border:1px solid rgba(0,0,0,.16);box-shadow:0 8px 28px rgba(0,0,0,.18);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '#sg-consent p{margin:0 0 10px}#sg-consent .sg-b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}' +
+      '#sg-consent button{font:inherit;font-weight:600;min-width:96px;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit}' +
+      '#sg-consent button[data-c=granted]{background:#1b1b1f;border-color:#1b1b1f;color:#fff}' +
+      '#sg-consent button:focus-visible{outline:2px solid #3b6fd8;outline-offset:2px}' +
+      '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root:not([data-theme=light]) #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}}' +
+      ':root[data-theme=dark] #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root[data-theme=dark] #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}' +
+      '@media print{#sg-consent{display:none}}';
+    document.head.appendChild(css);
+    var box = document.createElement('div');
+    box.id = 'sg-consent';
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Cookie choice');
+    box.innerHTML = '<p>This site uses Google Analytics cookies to count visits and see which guides people read. Analytics stays off unless you accept.</p>' +
+      '<div class="sg-b"><button type="button" data-c="denied">Decline</button><button type="button" data-c="granted">Accept</button></div>';
+    box.addEventListener('click', function (e) {
+      var choice = e.target.getAttribute && e.target.getAttribute('data-c');
+      if (!choice) return;
+      save(choice);
+      if (choice === 'granted') load();
+      box.remove();
+    });
+    document.body.appendChild(box);
+  }
+  window.sgCookieSettings = function () { try { localStorage.removeItem(KEY); } catch (e) {} banner(); };
+  var choice = null;
+  try { choice = localStorage.getItem(KEY); } catch (e) {}
+  if (choice === 'granted') load();
+  else if (choice !== 'denied') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner);
+    else banner();
+  }
+})();
+</script>
+<meta charset="utf-8">
+<title>Basics · POIS 2026 · Principles of Information Security</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The background for Principles of Information Security, from zero. Bit strings and XOR, probability, negligible functions, modular arithmetic, security games, reductions, hybrid arguments and counterexamples.">
+<link rel="canonical" href="https://arihant25.github.io/study-guides/pois/2026/basics/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study Guides">
+<meta property="og:title" content="Basics · POIS 2026 · Principles of Information Security">
+<meta property="og:description" content="The background for Principles of Information Security, from zero. Bit strings and XOR, probability, negligible functions, modular arithmetic, security games, reductions, hybrid arguments and counterexamples.">
+<meta property="og:url" content="https://arihant25.github.io/study-guides/pois/2026/basics/">
+<meta property="og:image" content="https://arihant25.github.io/study-guides/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d50000">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+/* Tomato (#d50000) is the course colour. Inside the notes it marks one thing only: the adversary. */
+:root{
+  --tomato:#d50000; --paper:#fff; --ink:#191414; --soft:#5f5454; --line:#dfd8d7; --wash:#f7f4f3; --deep:#ece6e5;
+  --red:#c40000; --redwash:#fdecea; --on:#fff;
+  --head:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace;
+  interpolate-size:allow-keywords;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --tomato:#b80000; --paper:#161212; --ink:#f2ecea; --soft:#b3a6a3; --line:#3a3130; --wash:#1f1919; --deep:#2b2322; --red:#ff8a7d; --redwash:#351512;
+}}
+:root[data-theme="dark"]{--tomato:#b80000; --paper:#161212; --ink:#f2ecea; --soft:#b3a6a3; --line:#3a3130; --wash:#1f1919; --deep:#2b2322; --red:#ff8a7d; --redwash:#351512; color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%; scroll-padding-top:64px}
+body{margin:0; background:var(--paper); color:var(--ink); font:400 17px/1.62 var(--body)}
+a{color:inherit; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.18em}
+a:hover{color:var(--red)}
+:focus-visible{outline:3px solid var(--red); outline-offset:2px; border-radius:3px}
+button,summary{font:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+summary{list-style:none} summary::-webkit-details-marker{display:none}
+.skip{position:absolute; left:-999px} .skip:focus{left:8px; top:8px; z-index:99; background:var(--paper); padding:10px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.nb{white-space:nowrap}
+
+/* top bar and masthead: one continuous tomato field */
+.bar{position:sticky; top:0; z-index:40; background:var(--tomato); color:var(--on)}
+.barin{max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,40px); min-height:52px; display:flex; align-items:center; gap:2px 6px}
+.bar a,.bar summary,.bar button{min-height:44px; display:flex; align-items:center; padding:0 10px; text-decoration:none; font-weight:600; font-size:.95rem; border-radius:6px; background:none; border:0; white-space:nowrap}
+.bar .home{font:800 1.2rem var(--head); font-stretch:118%; padding-left:0; margin-right:6px}
+.bar a:hover,.bar summary:hover,.bar button:hover{color:var(--on); background:rgb(0 0 0/.18)}
+.bar :focus-visible{outline-color:#fff}
+.bar .theme{margin-left:auto; font-weight:500}
+.menu{position:relative}
+.menu>summary::after{content:""; width:7px; height:7px; border:solid; border-width:0 2px 2px 0; transform:rotate(45deg) translate(-2px,-2px); margin-left:9px}
+.drop{position:absolute; top:48px; left:0; width:min(380px,calc(100vw - 32px)); max-height:calc(100dvh - 72px); overflow:auto; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:0 14px 34px rgb(30 0 0/.24); padding:8px}
+.drop ol,.side ol{list-style:none; margin:0; padding:0; max-width:none}
+.drop li{margin:0}
+.drop a{white-space:normal; gap:12px; padding:7px 10px; align-items:baseline; min-height:44px; line-height:1.3}
+.drop a:hover{background:var(--wash); color:var(--ink)}
+.drop b{font:600 .84rem var(--mono); min-width:2.2em; color:var(--soft)}
+.drop small{display:block; font-weight:400; font-size:.82rem; color:var(--soft); margin-top:2px}
+.drop [aria-current]{background:var(--deep)}
+.drop .all{border-top:1px solid var(--line); border-radius:0; margin-top:6px; align-items:center}
+.drop :focus-visible{outline-color:var(--red)}
+.mast{background:var(--tomato); color:var(--on)}
+.mastin{max-width:1180px; margin:0 auto; padding:clamp(30px,6vw,72px) clamp(16px,4vw,40px) clamp(30px,4.5vw,54px); display:grid; gap:0 clamp(20px,4vw,52px)}
+.pn{font:800 clamp(4.4rem,15vw,11rem)/.74 var(--head); font-stretch:75%; margin:0 0 24px}
+h1{font:800 clamp(2.1rem,5.6vw,4rem)/1.02 var(--head); font-stretch:112%; letter-spacing:-.025em; margin:0 0 16px; text-wrap:balance}
+.lead{font-size:clamp(1.06rem,1.6vw,1.22rem); line-height:1.5; margin:0; max-width:56ch; text-wrap:pretty}
+.lead a:hover{color:inherit} .lead a{text-decoration-color:currentColor}
+@media(min-width:760px){.mastin{grid-template-columns:auto minmax(0,1fr); align-items:end} .pn{margin:0}}
+
+.wrap{max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,40px); display:grid; grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+@media(min-width:1080px){
+  .wrap{grid-template-columns:minmax(0,46rem) 250px; justify-content:space-between; column-gap:56px}
+  .side{display:block; grid-column:2; grid-row:1; position:sticky; top:52px; align-self:start; max-height:calc(100vh - 52px); overflow:auto; padding:44px 0 40px; scrollbar-width:thin}
+  main{grid-column:1; grid-row:1} .menu.sec{display:none}
+}
+.side p{font:700 .95rem var(--head); margin:0 0 8px}
+.side li{margin:0}
+.side a{display:flex; gap:10px; padding:6px 0; font-size:.9rem; line-height:1.35; color:var(--soft); text-decoration:none}
+.side b{font:400 .8rem/1.5 var(--mono); min-width:2.3em}
+.side a:hover{color:var(--ink)} .side a.on{color:var(--ink); font-weight:650}
+.side a.on b{font-weight:600; color:var(--red)}
+main{padding:18px 0 96px; min-width:0}
+
+h2{font:750 clamp(1.5rem,3.2vw,2.05rem)/1.14 var(--head); font-stretch:106%; letter-spacing:-.02em; margin:2.6em 0 .55em; text-wrap:balance}
+main>h2:first-child{margin-top:1em}
+h2 .num{font:600 .62em var(--mono); letter-spacing:0; color:var(--soft); margin-right:.7em; vertical-align:.12em}
+h2 .est{display:inline-block; vertical-align:.28em; margin-left:.7em; padding:.25em .8em; border-radius:99px; background:var(--deep); color:var(--soft); font:600 .86rem/1.3 var(--body); letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums}
+h3{font:700 1.22rem/1.25 var(--head); letter-spacing:-.01em; margin:1.9em 0 .4em; text-wrap:balance}
+h4{font:700 1rem/1.35 var(--head); margin:0 0 .4em}
+p,li{text-wrap:pretty} p{margin:0 0 .95em; max-width:68ch}
+ul,ol{padding-left:1.35em; margin:0 0 1em; max-width:68ch} li{margin:.3em 0; min-width:0} li::marker{color:var(--soft)}
+strong{font-weight:700} code{font:400 .93em var(--mono); background:var(--deep); padding:.08em .35em; border-radius:4px; overflow-wrap:anywhere}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-size:1.07em}
+.eq{margin:1.05em 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:4px 1px}
+.eq math{font-size:1.16em} @media(max-width:600px){.eq math{font-size:.96em}}
+.eq.flow{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 0} .eq.flow math{width:auto; margin:0} .eq.gap{gap:10px 2.2em}
+.tbl{overflow-x:auto; margin:1.1em 0 1.5em} table{border-collapse:collapse; width:100%; font-size:.95rem; font-variant-numeric:tabular-nums; line-height:1.45}
+th{font:700 .9rem var(--head); text-align:left; border-bottom:2px solid var(--ink)} th,td{padding:9px 14px 9px 0; vertical-align:top} td{border-bottom:1px solid var(--line)}
+tfoot td{font-weight:700; border-bottom:0} .n{white-space:nowrap; text-align:right; padding-right:0}
+.qq{white-space:nowrap; font:400 .84rem var(--mono); text-decoration-thickness:1px; margin-right:.4em; display:inline-block; padding:2px 0}
+
+/* boxes */
+.box{background:var(--wash); border-radius:8px; padding:18px clamp(16px,3vw,24px); margin:1.4em 0}
+.box>:last-child{margin-bottom:0}
+.box h4 span{font-weight:500; color:var(--soft); margin-left:.6em}
+.def{background:none; border:1.5px solid var(--ink)}
+.remember{background:var(--deep)}
+.warn{background:var(--redwash)} .warn h4{color:var(--red)}
+.exam{background:none; border:1.5px solid var(--ink)}
+
+/* security game: the honest side in ink, the adversary in tomato */
+.game{margin:1.5em 0; max-width:42rem}
+.game figcaption{font:700 1rem/1.35 var(--head); margin-bottom:10px}
+.lanes{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border-radius:8px; overflow:hidden; background:linear-gradient(90deg,var(--wash) 50%,var(--redwash) 50%); font-size:.96rem; line-height:1.45; padding-bottom:12px}
+.gh{font:700 .98rem var(--head); color:var(--paper); background:var(--ink); padding:8px 16px; margin-bottom:8px}
+.gh.adv{background:var(--tomato); color:#fff}
+.gc{grid-column:1; padding:5px 16px} .ga{grid-column:2; padding:5px 16px; color:var(--red)}
+.gm{grid-column:1/-1; margin:6px 16px 8px; text-align:center; position:relative; padding-bottom:10px; border-bottom:2px solid var(--ink)}
+.gm::after{content:""; position:absolute; bottom:-6px; width:8px; height:8px; border:solid var(--ink); border-width:2px 2px 0 0}
+.toa::after{right:1px; transform:rotate(45deg)} .toc{border-color:var(--red); color:var(--red)} .toc::after{left:1px; transform:rotate(225deg); border-color:var(--red)}
+.gm span{background:var(--paper); border-radius:5px; padding:2px 9px; display:inline-block}
+.gm span span{padding:0; display:inline}
+.gr{grid-column:1/-1; text-align:center; color:var(--soft); padding:4px 16px; font-size:.92rem}
+.gw{grid-column:1/-1; background:var(--paper); margin:8px 16px 4px; padding:9px 14px; border-radius:6px; font-weight:600; text-align:center}
+
+/* a protocol with no adversary in the picture has no red */
+.fair .lanes{background:var(--wash)} .fair .gh.adv{background:var(--ink); color:var(--paper)} .fair .ga,.fair .toc{color:inherit; border-color:var(--ink)} .fair .toc::after{border-color:var(--ink)}
+
+/* questions */
+.q{border-top:3px solid var(--ink); margin:3em 0 0; padding-top:16px}
+.q header{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 18px; align-items:start; margin-bottom:12px}
+.qid{font:600 .82rem/1 var(--mono); text-decoration:none; color:var(--soft); min-width:3.1rem; padding-top:3px}
+.qid b{display:block; font:800 2.3rem/.95 var(--head); font-stretch:80%; color:var(--ink); margin-top:5px; font-variant-numeric:tabular-nums} .qid:hover b{color:var(--red)}
+.q h3{margin:0 0 3px; font-size:1.3rem} .qt{margin:0; color:var(--soft); font-size:.93rem}
+.tick{min-height:44px; padding:0 14px; border:1.5px solid var(--line); border-radius:99px; background:none; font-weight:600; font-size:.9rem; transition:transform .12s}
+.tick:hover{border-color:var(--ink)} .tick[aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .tick[aria-pressed=true]::before{content:"✓ "}
+.tick:active,.filters button:active{transform:scale(.98)}
+.ask{background:var(--wash); border-radius:8px; padding:14px 18px; margin:14px 0} .ask>:last-child{margin-bottom:0}
+.hint>summary,.ans>summary{display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:underline; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.22em; padding:0 2px}
+.hint>summary::after,.ans>summary::after{content:"show"; font-weight:400; font-size:.88rem; color:var(--soft); margin-left:.5em; display:inline-block}
+.hint[open]>summary::after,.ans[open]>summary::after{content:"hide"}
+.hint>:last-child{margin-bottom:8px}
+.ansb{border:1.5px solid var(--ink); border-radius:8px; padding:18px clamp(14px,3vw,24px); margin:4px 0 10px}
+.lines{list-style:none; counter-reset:l; padding:0; max-width:none}
+.lines>li{counter-increment:l; display:grid; grid-template-columns:1.7rem minmax(0,1fr); margin:.55em 0}
+.lines>li::before{content:counter(l); font:600 .95rem/1.75 var(--mono); color:var(--soft)}
+.lines>li>*{grid-column:2; min-width:0} .lines>li>.ln{grid-row:1} .ln>p:last-child{margin-bottom:0} .ln .eq{margin:.5em 0}
+.why>summary{display:inline-flex; align-items:center; min-height:44px; margin:-7px 0; color:var(--soft); font-size:.92rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em}
+.why>summary:hover{color:var(--ink)}
+.why>ol,.why>p,.why::details-content>ol{background:var(--wash); border-radius:6px; padding:11px 16px; margin:4px 0 10px; font-size:.97rem} .why>ol{padding-left:2.2em}
+.why li{margin:.35em 0}
+details::details-content{height:0; overflow:clip; transition:height .22s ease,content-visibility .22s allow-discrete} details[open]::details-content{height:auto}
+.menu::details-content{height:auto; overflow:visible; transition:none}
+.note{border-top:1px solid var(--line); margin-top:16px; padding-top:12px; font-size:.97rem} .note>:last-child{margin:0}
+.closeall{min-height:44px; padding:0 14px; background:none; border:1.5px solid var(--line); border-radius:99px; font-size:.9rem} .closeall[hidden]{display:none}
+
+/* question index */
+.filters{display:flex; flex-wrap:wrap; gap:8px; margin:1em 0} .filters button{min-height:44px; padding:0 15px; border-radius:99px; border:1.5px solid var(--line); background:none; font-weight:600; font-size:.93rem}
+.filters span{color:var(--soft); font-weight:400} .filters [aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .filters [aria-pressed=true] span{color:inherit}
+.bank h2{margin:2em 0 .15em} .bankmeta{color:var(--soft)}
+.qlist{list-style:none; padding:0; margin:0; max-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); column-gap:28px} .qlist li{margin:0; border-top:1px solid var(--line)} .qlist li[hidden],.bank[hidden]{display:none}
+.qlist a{display:grid; grid-template-columns:2.6rem minmax(0,1fr); min-height:60px; padding:10px 0; text-decoration:none; line-height:1.3; align-items:start}
+.qlist b{font:800 1.4rem/1 var(--head); font-stretch:80%; font-variant-numeric:tabular-nums} .qlist small{display:block; color:var(--soft); font-size:.85rem; margin-top:2px}
+.qlist .on b::after{content:" ✓"; font:600 .8rem var(--body)} .qlist .on span{color:var(--soft)}
+
+/* one-time pad demo */
+#pad{background:#191414; color:#f7f1ef; border-radius:8px; padding:18px clamp(14px,3vw,22px); margin:1.5em 0}
+#pad .pr{display:grid; grid-template-columns:6.4rem minmax(0,1fr); gap:2px 12px; font-size:.95rem; margin-bottom:8px; align-items:baseline} #pad .pr span:last-child{font:400 clamp(.82rem,3.2vw,1.02rem)/1.5 var(--mono); min-height:1.5em}
+#pad .ctl{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px} #pad label{font-weight:600}
+#pad input{font:600 1.1rem var(--mono); width:8ch; min-height:44px; padding:0 10px; border-radius:6px; border:0; background:#f7f1ef; color:#191414} #pad button{min-height:44px; padding:0 14px; border-radius:99px; background:none; border:1.5px solid currentColor; font-weight:600}
+#pad .pc{color:#ff9a8f} #pad p{margin:6px 0 0; font-size:.93rem} #pad :focus-visible{outline-color:#ff9a8f}
+
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:72px} .pager a{border-top:3px solid var(--ink); padding:12px 0; font:700 1.12rem/1.3 var(--head); text-decoration:none; min-height:64px} .pager .nx{text-align:right} .pager small{display:block; font:400 .9rem var(--body); color:var(--soft)}
+footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
+.totop{position:fixed; right:16px; bottom:16px; min-height:44px; padding:0 16px; border-radius:99px; border:0; background:var(--ink); color:var(--paper); font-weight:600; font-size:.9rem; opacity:0; visibility:hidden; transition:opacity .15s,visibility .15s} .totop.show{opacity:1; visibility:visible}
+@media(max-width:560px){
+  table{font-size:.9rem} th,td{padding-right:9px}
+  body{font-size:16.5px} .bar a,.bar summary,.bar button{padding:0 6px; font-size:.88rem} .barin{gap:0} .bar .home{font-size:1.05rem; margin-right:2px; padding-left:0} .menu{position:static} .barin{position:relative} .drop{left:16px; right:16px; width:auto} .bar .theme{font-size:0; width:44px; justify-content:center} .bar .theme::before{content:"◐"; font-size:1.25rem}
+  .drop a{padding:7px 10px; font-size:.95rem}
+  .gc,.ga{padding-inline:11px} .gm{margin-inline:11px} .gh{padding-inline:11px} .lanes{font-size:.92rem}
+  .q header{column-gap:12px} .qid{min-width:2.6rem} .tick{padding:0 11px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,details::details-content{transition:none!important} html{scroll-behavior:auto}}
+@media print{.bar,.side,.totop,.tick,.pager,.closeall,#pad button{display:none!important} .mast{background:none; color:#000} .wrap{display:block} h2,h3,h4{break-after:avoid} details::details-content{height:auto; content-visibility:visible}}
+
+</style>
+<script>try{var t=localStorage.getItem('pois-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<header class="bar"><div class="barin">
+  <a class="home" href="../../">POIS</a>
+  <details class="menu"><summary>Pages</summary><div class="drop"><ol><li><a href=".././"><b>0</b><span>Start here<small>How the course runs and what to do first</small></span></a></li><li><a href="./" aria-current="page"><b>B</b><span>Basics<small>Bits, chance, remainders, and how security proofs work</small></span></a></li><li><a href="../encryption/"><b>1</b><span>Secrecy and randomness<small>Problem Set 1: ciphers, PRGs, PRFs, CPA security</small></span></a></li><li><a href="../integrity/"><b>2</b><span>Integrity and hashing<small>Problem Set 2: groups, MACs, hash functions, CCA security</small></span></a></li><li><a href="../public-key/"><b>3</b><span>Public keys and sharing<small>Quiz 2 set: RSA, El Gamal, signatures, Shamir</small></span></a></li><li><a href="../protocols/"><b>4</b><span>Protocols and agreement<small>Problem Set 4: OT, MPC, Byzantine agreement, blockchain</small></span></a></li><li><a href="../quantum/"><b>5</b><span>Quantum<small>Problem Set 4: BB84, teleportation, no-cloning, Bell, Shor</small></span></a></li><li><a href="../questions/"><b>Q</b><span>All 111 questions<small>Find any bank question by its number, and tick it off</small></span></a></li><li><a href="../sheet/"><b>F</b><span>Definition sheet<small>Every definition, construction and bound on one page</small></span></a></li></ol><a class="all" href="../../../">All study guides</a></div></details>
+  <details class="menu sec"><summary>Sections</summary><div class="drop"><ol><li><a href="#symbols"><b>B.1</b><span>Reading the symbols</span></a></li><li><a href="#chance"><b>B.2</b><span>Chance</span></a></li><li><a href="#negligible"><b>B.3</b><span>Negligible and polynomial</span></a></li><li><a href="#mod"><b>B.4</b><span>Arithmetic with remainders</span></a></li><li><a href="#games"><b>B.5</b><span>Security as a game</span></a></li><li><a href="#patterns"><b>B.6</b><span>The proof patterns</span></a></li><li><a href="#tools"><b>B.7</b><span>Which tool for which question</span></a></li></ol></div></details>
+  <a class="find" href="../questions/">Questions</a>
+  <button class="theme" id="theme" type="button">Theme: auto</button>
+</div></header>
+<div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">B</p><div><h1>Basics</h1><p class="lead">Everything the problem sets assume you already know. If the questions look unreadable, this page is the reason they will stop looking that way.</p></div></div></div>
+<div class="wrap">
+<nav class="side" id="side" aria-label="On this page"><p>On this page</p><ol><li><a href="#symbols"><b>B.1</b><span>Reading the symbols</span></a></li><li><a href="#chance"><b>B.2</b><span>Chance</span></a></li><li><a href="#negligible"><b>B.3</b><span>Negligible and polynomial</span></a></li><li><a href="#mod"><b>B.4</b><span>Arithmetic with remainders</span></a></li><li><a href="#games"><b>B.5</b><span>Security as a game</span></a></li><li><a href="#patterns"><b>B.6</b><span>The proof patterns</span></a></li><li><a href="#tools"><b>B.7</b><span>Which tool for which question</span></a></li></ol></nav>
+<main id="main">
+<p>The banks use about thirty symbols and six kinds of argument again and again. Learn them here once and most questions turn into a pattern you recognise.</p>
+<div class="tbl" tabindex="0"><table><thead><tr><th>Section</th><th>Bank questions</th><th class="n">Time</th></tr></thead><tbody><tr><td><a href="#symbols">B.1 Reading the symbols</a></td><td>background</td><td class="n">20 min</td></tr><tr><td><a href="#chance">B.2 Chance</a></td><td>background</td><td class="n">30 min</td></tr><tr><td><a href="#negligible">B.3 Negligible and polynomial</a></td><td>background</td><td class="n">25 min</td></tr><tr><td><a href="#mod">B.4 Arithmetic with remainders</a></td><td>background</td><td class="n">35 min</td></tr><tr><td><a href="#games">B.5 Security as a game</a></td><td>background</td><td class="n">30 min</td></tr><tr><td><a href="#patterns">B.6 The proof patterns</a></td><td>background</td><td class="n">50 min</td></tr><tr><td><a href="#tools">B.7 Which tool for which question</a></td><td>background</td><td class="n">10 min</td></tr></tbody><tfoot><tr><td>Whole page</td><td>No questions</td><td class="n">3 h 20 min</td></tr></tfoot></table></div>
+<h2 id="symbols"><span class="num">B.1</span>Reading the symbols<span class="est"><span class="sr">, time to budget </span>20 min</span></h2><p>Every message, key and ciphertext in this course is a string of bits. A <strong>bit</strong> is a 0 or a 1.</p>
+<div class="tbl" tabindex="0"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>Read it as</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mi>n</mi></msup></math></td>
+<td>all strings of exactly <math><mi>n</mi></math> bits</td>
+<td><math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mn>2</mn></msup></math> is 00, 01, 10, 11. In general there are <math><msup><mn>2</mn><mi>n</mi></msup></math> of them.</td>
+</tr>
+<tr>
+<td><math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mo>∗</mo></msup></math></td>
+<td>all strings of any length</td>
+<td></td>
+</tr>
+<tr>
+<td><math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mrow><mo lspace="0em" rspace="0em">≤</mo><mi>ℓ</mi></mrow></msup></math></td>
+<td>all strings of at most <math><mi>ℓ</mi></math> bits</td>
+<td></td>
+</tr>
+<tr>
+<td><math><mrow><mi>|</mi><mi>x</mi><mi>|</mi></mrow></math></td>
+<td>the length of <math><mi>x</mi></math> in bits</td>
+<td><math><mrow><mi>|</mi><mn>0110</mn><mi>|</mi><mo>=</mo><mn>4</mn></mrow></math></td>
+</tr>
+<tr>
+<td><math><mrow><mi>x</mi><mo lspace="0.2222em" rspace="0.2222em">‖</mo><mi>y</mi></mrow></math></td>
+<td><math><mi>x</mi></math> followed by <math><mi>y</mi></math></td>
+<td><math><mrow><mn>01</mn><mo lspace="0.2222em" rspace="0.2222em">‖</mo><mn>10</mn><mo>=</mo><mn>0110</mn></mrow></math></td>
+</tr>
+<tr>
+<td><math><msup><mn>0</mn><mi>n</mi></msup></math></td>
+<td><math><mi>n</mi></math> zeros in a row</td>
+<td><math><mrow><msup><mn>0</mn><mn>3</mn></msup><mo>=</mo><mn>000</mn></mrow></math></td>
+</tr>
+<tr>
+<td><math><msup><mn>1</mn><mi>n</mi></msup></math></td>
+<td><math><mi>n</mi></math> ones in a row, used to tell an algorithm how large to make its keys</td>
+<td><math><mrow><mrow><mi>𝖦</mi><mi>𝖾</mi><mi>𝗇</mi></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msup><mn>1</mn><mi>n</mi></msup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td>
+</tr>
+<tr>
+<td><math><mrow><mi>f</mi><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>X</mi><mo>→</mo><mi>Y</mi></mrow></math></td>
+<td><math><mi>f</mi></math> takes an input from <math><mi>X</mi></math> and gives an output in <math><mi>Y</mi></math></td>
+<td><math><mrow><mi>G</mi><mo lspace="0.2222em" rspace="0.2222em">:</mo><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mi>n</mi></msup></mrow></math><wbr><math><mrow><mrow></mrow><mo>→</mo><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow></math> stretches <math><mi>n</mi></math> bits to <math><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></math></td>
+</tr>
+<tr>
+<td><math><mrow><mi>k</mi><mo stretchy="false">←</mo><mi class="mathcal">𝒦</mi></mrow></math></td>
+<td>pick <math><mi>k</mi></math> at random from <span class="nb"><math><mi class="mathcal">𝒦</mi></math>,</span> with every element equally likely</td>
+<td></td>
+</tr>
+<tr>
+<td><math><mrow><msub><mi>F</mi><mi>k</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td>
+<td>the function <math><mi>F</mi></math> with key <span class="nb"><math><mi>k</mi></math>,</span> applied to <span class="nb"><math><mi>x</mi></math>.</span> Also written <span class="nb"><math><mrow><mi>F</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>k</mi><mo separator="true">,</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span></td>
+<td></td>
+</tr>
+<tr>
+<td><span class="nb"><math><mi>∀</mi></math>,</span> <math><mi>∃</mi></math></td>
+<td>&quot;for every&quot; and &quot;there is&quot;</td>
+<td></td>
+</tr>
+<tr>
+<td><math><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><mi>a</mi><mo separator="true">,</mo><mi>b</mi><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow></math></td>
+<td>the pair <math><mi>a</mi></math> and <math><mi>b</mi></math> sent together</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>The number <math><mi>n</mi></math> is the <strong>security parameter</strong>. It is roughly the key length. &quot;Efficient&quot; means the running time is at most some polynomial in <span class="nb"><math><mi>n</mi></math>,</span> such as <span class="nb"><math><msup><mi>n</mi><mn>3</mn></msup></math>.</span></p>
+<p><strong>XOR</strong>, written <span class="nb"><math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">⊕︎</mo></math>,</span> compares two bits. The result is 1 when they differ and 0 when they are equal. On strings it works position by position.</p>
+<div class="eq flow"><math display="block" class="tml-display" style="display:block math;"><mrow><mn>0110</mn><mo>⊕︎</mo><mn>1100</mn></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mrow></mrow><mo>=</mo><mn>1010</mn></mrow></math></div>
+<p>Four facts about XOR do most of the work in this course.</p>
+<ul>
+<li><span class="nb"><math><mrow><mi>x</mi><mo>⊕︎</mo><mi>x</mi><mo>=</mo><msup><mn>0</mn><mi>n</mi></msup></mrow></math>.</span> Anything XORed with itself cancels.</li>
+<li><span class="nb"><math><mrow><mi>x</mi><mo>⊕︎</mo><msup><mn>0</mn><mi>n</mi></msup><mo>=</mo><mi>x</mi></mrow></math>.</span></li>
+<li>The order does not matter.</li>
+<li>If <span class="nb"><math><mrow><mi>a</mi><mo>⊕︎</mo><mi>b</mi><mo>=</mo><mi>c</mi></mrow></math>,</span> then <span class="nb"><math><mrow><mi>a</mi><mo>=</mo><mi>b</mi><mo>⊕︎</mo><mi>c</mi></mrow></math>.</span> This follows by XORing <math><mi>b</mi></math> onto both sides.</li>
+</ul>
+<aside class="box try"><h4>Try it</h4><p>Simplify <span class="nb"><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>m</mi><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⊕︎</mo><mi>k</mi></mrow></math>.</span> Then simplify <math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mn>0</mn></msub><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>⊕︎</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mn>1</mn></msub><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span></p>
+<details class="hint"><summary>Answer</summary><p><math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>m</mi><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>⊕︎</mo><mi>k</mi></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mi>m</mi><mo>⊕︎</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>k</mi><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mi>m</mi><mo>⊕︎</mo><msup><mn>0</mn><mi>n</mi></msup></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mi>m</mi></mrow></math>.</span> This is how decryption of the one-time pad works.</p>
+<p><math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mn>0</mn></msub><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>⊕︎</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mn>1</mn></msub><mo>⊕︎</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msub><mi>m</mi><mn>0</mn></msub></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>⊕︎</mo><msub><mi>m</mi><mn>1</mn></msub></mrow></math>.</span> The key vanishes. This is why a pad must never be used twice.</p>
+</details></aside><h2 id="chance"><span class="num">B.2</span>Chance<span class="est"><span class="sr">, time to budget </span>30 min</span></h2><p><strong>Uniform</strong> means every outcome is equally likely. A uniform string in <math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mi>n</mi></msup></math> takes each particular value with probability <span class="nb"><math><mrow><mn>1</mn><mi>/</mi><msup><mn>2</mn><mi>n</mi></msup><mo>=</mo><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>n</mi></mrow></msup></mrow></math>.</span></p>
+<p><strong>Independent</strong> means that knowing one value tells you nothing about the other. For independent events, multiply the probabilities.</p>
+<p><strong>Conditional probability</strong> is the chance of <math><mi>A</mi></math> once you know <math><mi>B</mi></math> happened.</p>
+<div class="eq flow"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>A</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>A</mi><mtext> and </mtext><mi>B</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></mfrac></mrow></math></div>
+<aside class="box reading"><h4>Reading it</h4><p>The bottom, <span class="nb"><math><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></math>,</span> restricts attention to the cases where <math><mi>B</mi></math> happened. The top counts the part of those cases where <math><mi>A</mi></math> happened too. With a fair die, let <math><mi>A</mi></math> be &quot;the roll is 2&quot; and <math><mi>B</mi></math> be &quot;the roll is even&quot;. Then <math><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>A</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></mfrac></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mfrac><mn>1</mn><mn>3</mn></mfrac></mrow></math>.</span></p>
+</aside><p><strong>Union bound.</strong> The chance that at least one of several bad events happens is at most the sum of their chances. If each of <math><mi>q</mi></math> queries causes trouble with probability <span class="nb"><math><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>n</mi></mrow></msup></math>,</span> the chance of any trouble is at most <span class="nb"><math><mrow><mi>q</mi><mi>/</mi><msup><mn>2</mn><mi>n</mi></msup></mrow></math>.</span></p>
+<p><strong>The masking fact.</strong> This is the most used fact in the course.</p>
+<aside class="box remember"><h4>Remember<span>The masking fact</span></h4><p>If <math><mi>k</mi></math> is uniform in <math><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mi>n</mi></msup></math> and independent of <span class="nb"><math><mi>m</mi></math>,</span> then <math><mrow><mi>c</mi><mo>=</mo><mi>m</mi><mo>⊕︎</mo><mi>k</mi></mrow></math> is uniform and independent of <span class="nb"><math><mi>m</mi></math>.</span></p>
+</aside><section class="box exam"><h4>Write this in the exam<span>Proof of the masking fact</span></h4><ol class="lines"><li><div class="ln">Fix any message <math><mi>m</mi></math> and any value <span class="nb"><math><mi>c</mi></math>.</span></div></li><li><div class="ln"><math><mrow><mi>m</mi><mo>⊕︎</mo><mi>k</mi><mo>=</mo><mi>c</mi></mrow></math> happens exactly when <span class="nb"><math><mrow><mi>k</mi><mo>=</mo><mi>m</mi><mo>⊕︎</mo><mi>c</mi></mrow></math>.</span></div><details class="why"><summary>Why</summary><p>XOR <math><mi>m</mi></math> onto both sides. The two <math><mi>m</mi></math> terms on the left cancel and leave <math><mi>k</mi></math> alone.</p></details></li><li><div class="ln">That is one particular key, so <math><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mi>m</mi><mo>⊕︎</mo><mi>k</mi><mo>=</mo><mi>c</mi><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>n</mi></mrow></msup></mrow></math>.</span></div></li><li><div class="ln">This number is the same for every <span class="nb"><math><mi>m</mi></math>,</span> so <math><mi>c</mi></math> carries no information about <span class="nb"><math><mi>m</mi></math>.</span></div><details class="why"><summary>Why</summary><p>If the chance of seeing <math><mi>c</mi></math> changed with <span class="nb"><math><mi>m</mi></math>,</span> then seeing <math><mi>c</mi></math> would favour some messages. It does not change, so no message is favoured.</p></details></li></ol></section><p>The same fact holds for addition modulo <math><mi>p</mi></math> with a uniform <span class="nb"><math><mi>k</mi></math>,</span> and for multiplication in a group with a uniform group element.</p>
+<p><strong>The birthday fact.</strong> Draw <math><mi>q</mi></math> values at random from a set of size <span class="nb"><math><mi>N</mi></math>.</span> There are <math><mrow><mi>q</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>q</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>/</mi><mn>2</mn></mrow></math> pairs, and each pair matches with probability <span class="nb"><math><mrow><mn>1</mn><mi>/</mi><mi>N</mi></mrow></math>.</span> By the union bound,</p>
+<div class="eq flow"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mtext>some two are equal</mtext><mo fence="true" form="postfix" stretchy="false">]</mo></mrow></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mrow></mrow><mo>≤</mo><mfrac><mrow><mi>q</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>q</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><mn>2</mn><mi>N</mi></mrow></mfrac></mrow></math><math display="block" class="tml-display" style="display:block math;"><mrow><mrow></mrow><mo>≤</mo><mfrac><msup><mi>q</mi><mn class="tml-med-pad">2</mn></msup><mrow><mn>2</mn><mi>N</mi></mrow></mfrac><mi>.</mi></mrow></math></div>
+<p>So repeats become likely once <math><mi>q</mi></math> is around <span class="nb"><math><msqrt><mi>N</mi></msqrt></math>.</span> With <math><mi>n</mi></math>-bit values, that is around <math><msup><mn>2</mn><mrow><mi>n</mi><mi>/</mi><mn>2</mn></mrow></msup></math> draws.</p>
+<aside class="box try"><h4>Try it</h4><p>A scheme picks a fresh uniform <math><mrow><mi>r</mi><mo>∈</mo><msup><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow><mn>128</mn></msup></mrow></math> for each message and breaks if any <math><mi>r</mi></math> repeats. Bound the chance of a break after <math><msup><mn>2</mn><mn>40</mn></msup></math> messages.</p>
+<details class="hint"><summary>Answer</summary><p><math><mrow><mi>q</mi><mo>=</mo><msup><mn>2</mn><mn>40</mn></msup></mrow></math> and <span class="nb"><math><mrow><mi>N</mi><mo>=</mo><msup><mn>2</mn><mn>128</mn></msup></mrow></math>,</span> so the chance is at most <math><mfrac><msup><mn>2</mn><mn>80</mn></msup><mrow><mn>2</mn><mo>⋅</mo><msup><mn>2</mn><mn>128</mn></msup></mrow></mfrac></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>49</mn></mrow></msup></mrow></math>.</span></p>
+</details></aside><h2 id="negligible"><span class="num">B.3</span>Negligible and polynomial<span class="est"><span class="sr">, time to budget </span>25 min</span></h2><p>A key of <math><mi>n</mi></math> bits can always be guessed with probability <span class="nb"><math><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>n</mi></mrow></msup></math>.</span> So no definition can ask for zero risk. It asks for a risk that is too small to matter, and this is what &quot;negligible&quot; makes exact.</p>
+<aside class="box def"><h4>Definition<span>Negligible function</span></h4><p><math><mi>f</mi></math> is <strong>negligible</strong> if for every constant <math><mrow><mi>c</mi><mo>&gt;</mo><mn>0</mn></mrow></math> there is an <math><mi>N</mi></math> such that <math><mrow><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><msup><mi>n</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>c</mi></mrow></msup></mrow></math> for all <span class="nb"><math><mrow><mi>n</mi><mo>&gt;</mo><mi>N</mi></mrow></math>.</span></p>
+</aside><aside class="box reading"><h4>Reading it</h4><p><math><msup><mi>n</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>c</mi></mrow></msup></math> is one over a polynomial, such as <span class="nb"><math><mrow><mn>1</mn><mi>/</mi><msup><mi>n</mi><mn>10</mn></msup></mrow></math>.</span> A negligible function eventually falls below <em>every</em> one of these, however large <math><mi>c</mi></math> is. <math><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>n</mi></mrow></msup></math> is negligible. <math><mrow><mn>1</mn><mi>/</mi><msup><mi>n</mi><mn>100</mn></msup></mrow></math> is not, because it fails for <span class="nb"><math><mrow><mi>c</mi><mo>=</mo><mn>101</mn></mrow></math>.</span></p>
+</aside><p>There is a quick test. Write the function as <span class="nb"><math><mrow><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msup><mi>n</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>e</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></msup></mrow></math>,</span> or as <math><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>g</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></msup></math> with <span class="nb"><math><mrow><mi>g</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>e</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow></math>.</span></p>
+<ul>
+<li>If <math><mrow><mi>e</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> grows without limit, <math><mi>f</mi></math> is negligible.</li>
+<li>If <math><mrow><mi>e</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> stays below some constant, <math><mi>f</mi></math> is not negligible.</li>
+</ul>
+<p>All logs are base 2, so <span class="nb"><math><mrow><msup><mn>2</mn><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow></msup><mo>=</mo><mi>n</mi></mrow></math>.</span> Then for example <math><msup><mn>2</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>5</mn><mrow><mspace width="0.1667em"></mspace><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow></msup></math><wbr><math><mrow><mrow></mrow><mo>=</mo><msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msup><mn>2</mn><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>n</mi></mrow></msup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>5</mn></mrow></msup></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><msup><mi>n</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>5</mn></mrow></msup></mrow></math>.</span></p>
+<p>Two facts follow straight from the definition, and they are proved in <a class="ref" href="../encryption/#ps1-6">PS1&nbsp;6</a>.</p>
+<ul>
+<li>Negligible plus negligible is negligible.</li>
+<li>A polynomial times a negligible function is negligible. So repeating an attack polynomially many times does not help an attacker whose chance is negligible.</li>
+</ul>
+<aside class="box remember"><h4>Remember</h4><p><strong>Advantage</strong> is how far an attacker gets beyond blind guessing. In a game where a coin flip already wins half the time, the advantage is <span class="nb"><math><mrow><mi>|</mi><mrow><mspace width="0.1667em"></mspace><mi>Pr</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><mtext>win</mtext><mo fence="true" form="postfix" stretchy="false">]</mo></mrow><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>|</mi></mrow></math>.</span> &quot;Secure&quot; means every efficient attacker has negligible advantage.</p>
+</aside><h2 id="mod"><span class="num">B.4</span>Arithmetic with remainders<span class="est"><span class="sr">, time to budget </span>35 min</span></h2><p><math><mrow><mi>a</mi><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mi>N</mi></mrow></math> is the remainder when <math><mi>a</mi></math> is divided by <span class="nb"><math><mi>N</mi></math>.</span> We write <math><mrow><mi>a</mi><mo>≡</mo><mi>b</mi><mo></mo><mspace width="0.4444em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> when <math><mi>a</mi></math> and <math><mi>b</mi></math> leave the same remainder, which is the same as saying that <math><mi>N</mi></math> divides <span class="nb"><math><mrow><mi>a</mi><mo>−</mo><mi>b</mi></mrow></math>.</span></p>
+<p>You can reduce at any point of a calculation that uses <span class="nb"><math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></math>,</span> <math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo></math> and <span class="nb"><math><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">×</mo></math>.</span> So <math><mrow><mn>17</mn><mo>⋅</mo><mn>22</mn><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>5</mn></mrow></math> is <span class="nb"><math><mrow><mn>2</mn><mo>⋅</mo><mn>2</mn><mo>=</mo><mn>4</mn></mrow></math>.</span></p>
+<p><strong>Division is the part that needs care.</strong> To divide by <span class="nb"><math><mi>a</mi></math>,</span> multiply by its inverse <span class="nb"><math><msup><mi>a</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup></math>,</span> the number with <span class="nb"><math><mrow><mi>a</mi><mo>⋅</mo><msup><mi>a</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup><mo>≡</mo><mn>1</mn></mrow></math>.</span> It exists exactly when <span class="nb"><math><mrow><mrow><mi>gcd</mi><mo>⁡</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mo separator="true">,</mo><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>,</span> meaning <math><mi>a</mi></math> and <math><mi>N</mi></math> share no factor above 1.</p>
+<div class="tbl" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><math><msub><mi>ℤ</mi><mi>N</mi></msub></math></td>
+<td>the numbers <math><mrow><mn>0,1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi><mo>−</mo><mn>1</mn></mrow></math> with arithmetic mod <math><mi>N</mi></math></td>
+</tr>
+<tr>
+<td><math><msubsup><mi>ℤ</mi><mi>N</mi><mo form="prefix" stretchy="false">∗</mo></msubsup></math></td>
+<td>the numbers in <math><msub><mi>ℤ</mi><mi>N</mi></msub></math> that have an inverse, so those with no common factor with <math><mi>N</mi></math></td>
+</tr>
+<tr>
+<td><math><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></td>
+<td>how many numbers are in <math><msubsup><mi>ℤ</mi><mi>N</mi><mo form="prefix" stretchy="false">∗</mo></msubsup></math></td>
+</tr>
+<tr>
+<td><math><msub><mi>𝔽</mi><mi>p</mi></msub></math></td>
+<td><math><msub><mi>ℤ</mi><mi>p</mi></msub></math> for a prime <span class="nb"><math><mi>p</mi></math>.</span> Every number except 0 has an inverse, so this is a <strong>field</strong>.</td>
+</tr>
+</tbody></table></div>
+<p>For a prime <span class="nb"><math><mi>p</mi></math>,</span> <span class="nb"><math><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math>.</span> For two different primes, <math><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mi>q</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>q</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span></p>
+<p><strong>Finding an inverse.</strong> Run the Euclidean algorithm and work backwards. To invert 3 mod 19:</p>
+<ol>
+<li><span class="nb"><math><mrow><mn>19</mn><mo>=</mo><mn>6</mn><mo>⋅</mo><mn>3</mn><mo>+</mo><mn>1</mn></mrow></math>,</span> so <span class="nb"><math><mrow><mn>1</mn><mo>=</mo><mn>19</mn><mo>−</mo><mn>6</mn><mo>⋅</mo><mn>3</mn></mrow></math>.</span></li>
+<li>Reduce mod 19. This gives <span class="nb"><math><mrow><mn>1</mn><mo>≡</mo><mo form="prefix" stretchy="false">−</mo><mn>6</mn><mo>⋅</mo><mn>3</mn></mrow></math>.</span></li>
+<li>So <math><msup><mn>3</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup></math><wbr><math><mrow><mrow></mrow><mo>≡</mo><mo form="prefix" stretchy="false">−</mo><mn>6</mn></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>≡</mo><mn>13</mn></mrow></math>.</span> Check that <math><mrow><mn>3</mn><mo>⋅</mo><mn>13</mn></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mn>39</mn><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>19</mn><mo>+</mo><mn>1</mn></mrow></math>.</span></li>
+</ol>
+<p><strong>Euler&#39;s theorem.</strong> If <span class="nb"><math><mrow><mi>a</mi><mo>∈</mo><msubsup><mi>ℤ</mi><mi>N</mi><mo form="prefix" stretchy="false">∗</mo></msubsup></mrow></math>,</span> then <math><msup><mi>a</mi><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></msup></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>≡</mo><mn>1</mn><mo></mo><mspace width="0.4444em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span> For a prime <math><mi>p</mi></math> this is <strong>Fermat&#39;s little theorem</strong>, <math><msup><mi>a</mi><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></msup></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>≡</mo><mn>1</mn><mo></mo><mspace width="0.4444em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mi>p</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span></p>
+<p>It lets you shrink huge exponents. Exponents can be reduced mod <span class="nb"><math><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>,</span> because each full <math><mrow><mi>φ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>N</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> contributes a factor of 1.</p>
+<p><strong>Groups.</strong> A group is a set with one operation that is closed, associative, has an identity, and gives every element an inverse. <math><msub><mi>ℤ</mi><mi>N</mi></msub></math> with addition is one, and <math><msubsup><mi>ℤ</mi><mi>N</mi><mo form="prefix" stretchy="false">∗</mo></msubsup></math> with multiplication is another. The <strong>order</strong> of a group is its size.</p>
+<p>A group is <strong>cyclic</strong> if one element <span class="nb"><math><mi>g</mi></math>,</span> called a <strong>generator</strong>, produces everything as <span class="nb"><math><mrow><msup><mi>g</mi><mn class="tml-sml-pad">0</mn></msup><mo separator="true">,</mo><msup><mi>g</mi><mn class="tml-sml-pad">1</mn></msup><mo separator="true">,</mo><msup><mi>g</mi><mn class="tml-sml-pad">2</mn></msup><mo separator="true">,</mo><mo>…</mo></mrow></math>.</span> For a prime <span class="nb"><math><mi>p</mi></math>,</span> <math><msubsup><mi>ℤ</mi><mi>p</mi><mo form="prefix" stretchy="false">∗</mo></msubsup></math> is cyclic with order <span class="nb"><math><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow></math>.</span></p>
+<p><strong>Discrete logarithm.</strong> Given <span class="nb"><math><mrow><mi>y</mi><mo>=</mo><msup><mi>g</mi><mi class="tml-sml-pad">x</mi></msup></mrow></math>,</span> find <span class="nb"><math><mi>x</mi></math>.</span> Computing <math><msup><mi>g</mi><mi class="tml-sml-pad">x</mi></msup></math> is fast even for a 1000-bit <span class="nb"><math><mi>x</mi></math>,</span> using repeated squaring. Going backwards is believed to be hard in well-chosen groups. Public-key cryptography rests on gaps like this one.</p>
+<aside class="box try"><h4>Try it</h4><p>Compute <math><mrow><msup><mn>7</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>26</mn></mrow></math> and <span class="nb"><math><mrow><msup><mn>3</mn><mn>100</mn></msup><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>7</mn></mrow></math>.</span></p>
+<details class="hint"><summary>Answer</summary><p><span class="nb"><math><mrow><mn>26</mn><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>7</mn><mo>+</mo><mn>5</mn></mrow></math>,</span> <math><mrow><mn>7</mn><mo>=</mo><mn>5</mn><mo>+</mo><mn>2</mn></mrow></math> and <span class="nb"><math><mrow><mn>5</mn><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>2</mn><mo>+</mo><mn>1</mn></mrow></math>.</span> Going back, <math><mrow><mn>1</mn><mo>=</mo><mn>5</mn><mo>−</mo><mn>2</mn><mo>⋅</mo><mn>2</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn><mo>−</mo><mn>2</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>7</mn><mo>−</mo><mn>5</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>5</mn><mo>−</mo><mn>2</mn><mo>⋅</mo><mn>7</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>26</mn><mo>−</mo><mn>3</mn><mo>⋅</mo><mn>7</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><mn>2</mn><mo>⋅</mo><mn>7</mn></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mn>3</mn><mo>⋅</mo><mn>26</mn><mo>−</mo><mn>11</mn><mo>⋅</mo><mn>7</mn></mrow></math>.</span> So <math><msup><mn>7</mn><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup></math><wbr><math><mrow><mrow></mrow><mo>≡</mo><mo form="prefix" stretchy="false">−</mo><mn>11</mn></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>≡</mo><mn>15</mn></mrow></math>.</span> Check that <math><mrow><mn>7</mn><mo>⋅</mo><mn>15</mn></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>105</mn></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mn>4</mn><mo>⋅</mo><mn>26</mn><mo>+</mo><mn>1</mn></mrow></math>.</span></p>
+<p><math><mrow><msup><mn>3</mn><mn>6</mn></msup><mo>≡</mo><mn>1</mn><mo></mo><mspace width="0.4444em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mn>7</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> and <span class="nb"><math><mrow><mn>100</mn><mo>=</mo><mn>16</mn><mo>⋅</mo><mn>6</mn><mo>+</mo><mn>4</mn></mrow></math>,</span> so <math><msup><mn>3</mn><mn>100</mn></msup></math><wbr><math><mrow><mrow></mrow><mo>≡</mo><msup><mn>3</mn><mn>4</mn></msup></mrow></math><wbr><span class="nb"><math><mrow><mrow></mrow><mo>=</mo><mn>81</mn><mo>≡</mo><mn>4</mn></mrow></math>.</span></p>
+</details></aside><h2 id="games"><span class="num">B.5</span>Security as a game<span class="est"><span class="sr">, time to budget </span>30 min</span></h2><p>You cannot list every possible attack. Instead, security is defined by a game between two sides. The <strong>challenger</strong> runs the scheme honestly. The <strong>adversary</strong> <math><mi class="mathcal">𝒜</mi></math> is any efficient program that tries to win.</p>
+<p>Every game has the same three questions to answer.</p>
+<ol>
+<li>What is the adversary given?</li>
+<li>What may it ask for?</li>
+<li>What counts as winning?</li>
+</ol>
+<p>Here is the weakest useful game for encryption, with one ciphertext and no extra help. It is called <strong>EAV</strong>, for eavesdropper.</p>
+<figure class="game"><figcaption>The EAV game for encryption</figcaption><div class="lanes"><div class="gh">Challenger</div><div class="gh adv">Adversary</div><div class="gc">Picks a key <span class="nb"><math><mrow><mi>k</mi><mo stretchy="false">←</mo><mrow><mi>𝖦</mi><mi>𝖾</mi><mi>𝗇</mi></mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msup><mn>1</mn><mi>n</mi></msup><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span></div><div class="ga">Picks two messages of equal length.</div><div class="gm toc"><span><math><mrow><msub><mi>m</mi><mn>0</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>m</mi><mn>1</mn></msub></mrow></math></span></div><div class="gc">Flips a coin <math><mrow><mi>b</mi><mo>∈</mo><mrow><mo fence="true" form="prefix" stretchy="false">{</mo><mn>0,1</mn><mo fence="true" form="postfix" stretchy="false">}</mo></mrow></mrow></math> in secret.</div><div class="gm toa"><span><math><mrow><msup><mi>c</mi><mo form="prefix" stretchy="false" class="tml-sml-pad">∗</mo></msup><mo>=</mo><msub><mrow><mi>𝖤</mi><mi>𝗇</mi><mi>𝖼</mi></mrow><mi>k</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>m</mi><mi>b</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></span></div><div class="ga">Guesses which message it was.</div><div class="gm toc"><span><math><msup><mi>b</mi><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></msup></math></span></div><div class="gw">The adversary wins if <span class="nb"><math><mrow><msup><mi>b</mi><mo lspace="0em" rspace="0em" class="tml-prime">′</mo></msup><mo>=</mo><mi>b</mi></mrow></math>.</span></div></div></figure><p>Guessing wins half the time. The scheme is secure if no efficient adversary does noticeably better.</p>
+<p>Throughout this guide, the adversary and everything it does is in red.</p>
+<p><strong>PPT</strong> stands for &quot;probabilistic polynomial time&quot;. It means an efficient program that may flip coins. <strong>Oracle access</strong> to <math><msub><mi>F</mi><mi>k</mi></msub></math> means the adversary can submit inputs and see outputs, but cannot look inside to see <span class="nb"><math><mi>k</mi></math>.</span></p>
+<aside class="box remember"><h4>Remember</h4><p>When a question gives a new definition, first write it as a game. Answer the three questions above and you have the opening lines of your answer.</p>
+</aside><h2 id="patterns"><span class="num">B.6</span>The proof patterns<span class="est"><span class="sr">, time to budget </span>50 min</span></h2><p>Almost every question in the banks is one of six kinds. The label under each question&#39;s title tells you which one.</p>
+<div class="tbl" tabindex="0"><table>
+<thead>
+<tr>
+<th>Label</th>
+<th>What the question sounds like</th>
+<th>What you must produce</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Break it</td>
+<td>&quot;Show that this is insecure&quot;</td>
+<td>An explicit adversary and its winning probability</td>
+</tr>
+<tr>
+<td>Prove by reduction</td>
+<td>&quot;Prove this is secure assuming...&quot;</td>
+<td>A program that turns any attacker into a solver for the assumed-hard problem</td>
+</tr>
+<tr>
+<td>Prove or disprove</td>
+<td>&quot;Is it necessarily a PRG?&quot;</td>
+<td>Either a reduction, or one specially built counterexample</td>
+</tr>
+<tr>
+<td>Count or use algebra</td>
+<td>&quot;Prove perfect secrecy&quot;, &quot;Show this is a group&quot;</td>
+<td>An exact argument with no assumptions</td>
+</tr>
+<tr>
+<td>Compute</td>
+<td>&quot;Compute <math><mrow><msup><mn>2</mn><mn>2403</mn></msup><mo lspace="0.2222em" rspace="0.2222em">mod</mo><mn>21</mn></mrow></math>&quot;</td>
+<td>Arithmetic with the steps shown</td>
+</tr>
+<tr>
+<td>Explain or design</td>
+<td>&quot;State a guideline&quot;, &quot;Design a protocol&quot;</td>
+<td>The construction, why it works, and why it is safe</td>
+</tr>
+</tbody></table></div>
+<h3>Pattern 1, an attack</h3>
+<p>Write three things. State what the adversary asks for, what it computes, and the probability that it wins. Compare that with the probability of winning by luck. No assumption is needed.</p>
+<h3>Pattern 2, a reduction</h3>
+<p>You want to show &quot;if <math><mi>X</mi></math> is secure then <math><mi>Y</mi></math> is secure&quot;. Show the reverse direction instead, that <strong>an attacker on <math><mi>Y</mi></math> gives an attacker on <math><mi>X</mi></math></strong>. Since <math><mi>X</mi></math> has no successful attacker, neither does <span class="nb"><math><mi>Y</mi></math>.</span></p>
+<figure class="game"><figcaption>The shape of every reduction</figcaption><div class="lanes"><div class="gh">Challenger for $X$</div><div class="gh adv">Your program $\red$, running $\adv$ inside</div><div class="gm toa"><span>a challenge for the <math><mi>X</mi></math> game</span></div><div class="ga"><math><mi class="mathcal">ℬ</mi></math> turns it into something that looks like a <math><mi>Y</mi></math> game.</div><div class="ga"><math><mi class="mathcal">ℬ</mi></math> runs <math><mi class="mathcal">𝒜</mi></math> on it, and answers <math><mi class="mathcal">𝒜</mi></math>&#39;s queries using its own.</div><div class="ga"><math><mi class="mathcal">𝒜</mi></math> gives its answer.</div><div class="gm toc"><span>an answer to the <math><mi>X</mi></math> challenge</span></div><div class="gw"><math><mi class="mathcal">ℬ</mi></math> wins roughly whenever <math><mi class="mathcal">𝒜</mi></math> wins.</div></div></figure><p>A full-mark reduction has four parts.</p>
+<ol>
+<li><strong>Setup.</strong> &quot;Suppose <math><mi class="mathcal">𝒜</mi></math> breaks <math><mi>Y</mi></math> with advantage <span class="nb"><math><mi>ε</mi></math>.</span> We build <math><mi class="mathcal">ℬ</mi></math> that breaks <span class="nb"><math><mi>X</mi></math>.</span>&quot;</li>
+<li><strong>Simulation.</strong> How <math><mi class="mathcal">ℬ</mi></math> answers each thing <math><mi class="mathcal">𝒜</mi></math> asks for.</li>
+<li><strong>Correctness of the view.</strong> Why <math><mi class="mathcal">𝒜</mi></math> sees exactly what it would see in the real game.</li>
+<li><strong>Probability.</strong> How <math><mi class="mathcal">ℬ</mi></math>&#39;s advantage relates to <span class="nb"><math><mi>ε</mi></math>,</span> and the conclusion that <math><mi>ε</mi></math> must be negligible.</li>
+</ol>
+<h3>Pattern 3, replace and bound</h3>
+<p>This is the usual way to prove a scheme built from a pseudorandom function is secure.</p>
+<ol>
+<li>Replace the pseudorandom function by a truly random one. No efficient adversary notices, or it would break the function.</li>
+<li>Analyse the scheme with the truly random function using plain probability. Find the one bad event, usually a repeated input, and bound it.</li>
+<li>Add the two losses.</li>
+</ol>
+<h3>Pattern 4, the hybrid argument</h3>
+<p>Sometimes many things have to change from real to random. Change them one at a time.</p>
+<p>Define <math><msub><mi>H</mi><mn>0</mn></msub></math> as the real world, and <math><msub><mi>H</mi><mi>q</mi></msub></math> as the ideal world, where each <math><msub><mi>H</mi><mi>i</mi></msub></math> has changed one more item than <span class="nb"><math><msub><mi>H</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></math>.</span> If each neighbouring pair differs by at most <span class="nb"><math><mi>ε</mi></math>,</span> then the ends differ by at most <span class="nb"><math><mrow><mi>q</mi><mi>ε</mi></mrow></math>.</span> This is the triangle inequality applied <math><mi>q</mi></math> times. Since <math><mi>q</mi></math> is polynomial and <math><mi>ε</mi></math> is negligible, the total is negligible.</p>
+<h3>Pattern 5, a counterexample</h3>
+<p>To show &quot;<math><mi>Y</mi></math> is not necessarily secure&quot;, you must give one secure <math><mi>X</mi></math> for which <math><mi>Y</mi></math> fails. The way to find it is always the same.</p>
+<ol>
+<li>Start with any secure <span class="nb"><math><msub><mi>X</mi><mn>0</mn></msub></math>.</span></li>
+<li>Change it on a tiny set of inputs, or add a part that is harmless, so that it is <strong>still secure</strong>.</li>
+<li>Choose the change so that the construction <math><mi>Y</mi></math> runs into it every time.</li>
+</ol>
+<p>You must prove both halves. The modified <math><mi>X</mi></math> is still secure, and <math><mi>Y</mi></math> built from it is broken. Students often forget the first half.</p>
+<h3>Pattern 6, counting</h3>
+<p>For perfect secrecy, secret sharing and one-time tricks, count keys. If for every candidate secret the same number of keys explains what the attacker saw, then the attacker learned nothing.</p>
+<aside class="box warn"><h4>Careful<span>Three habits that cost marks</span></h4><p>&quot;It looks random&quot; is not a proof. Name the assumption and reduce to it.</p>
+<p>A scheme is not broken because <em>your</em> favourite adversary fails to keep it safe. You need an adversary that wins.</p>
+<p>A deterministic scheme can be secure against an eavesdropper and still fail under chosen messages. Always check which game is being asked about.</p>
+</aside><h2 id="tools"><span class="num">B.7</span>Which tool for which question<span class="est"><span class="sr">, time to budget </span>10 min</span></h2><div class="tbl" tabindex="0"><table>
+<thead>
+<tr>
+<th>The question has</th>
+<th>Reach for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>encryption with no randomness in it</td>
+<td>Encrypt the same message twice and compare. It fails CPA.</td>
+</tr>
+<tr>
+<td>a tag made by XORing separate pieces</td>
+<td>Mix pieces from different messages</td>
+</tr>
+<tr>
+<td><math><mrow><msub><mi>F</mi><mi>k</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> and <math><mrow><msub><mi>F</mi><mi>k</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>y</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> combined symmetrically</td>
+<td>Query <span class="nb"><math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math>,</span> or swap <math><mi>x</mi></math> and <math><mi>y</mi></math></td>
+</tr>
+<tr>
+<td>a fresh random <math><mi>r</mi></math> used as the input of <math><msub><mi>F</mi><mi>k</mi></msub></math></td>
+<td>Pattern 3, with &quot;some <math><mi>r</mi></math> repeats&quot; as the bad event</td>
+</tr>
+<tr>
+<td>&quot;is it necessarily...&quot; about a wrapped function</td>
+<td>Pattern 5. Try a function that ignores half its input, or leaks half of it.</td>
+</tr>
+<tr>
+<td>lengths that vary</td>
+<td>Two messages of different lengths</td>
+</tr>
+<tr>
+<td>&quot;perfectly secret&quot; or &quot;information-theoretic&quot;</td>
+<td>Pattern 6</td>
+</tr>
+<tr>
+<td>RSA with no padding</td>
+<td>Multiply ciphertexts or signatures, <math><mrow><msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>a</mi><mi>b</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>e</mi></msup><mo>=</mo><msup><mi>a</mi><mi>e</mi></msup><msup><mi>b</mi><mi>e</mi></msup></mrow></math></td>
+</tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Previous and next page"><a href=".././"><small>Previous</small>Start here</a><a class="nx" href="../encryption/"><small>Next</small>Secrecy and randomness</a></nav>
+<footer>The questions come from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan at IIIT Hyderabad, and are restated here for study. The explanations and answers were written for this guide. They are not an official key. Notes under <a href="../../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</footer>
+</main>
+</div>
+<button class="totop" id="totop" type="button">Back to top</button>
+<script>
+(function(){
+  var root=document.documentElement, $=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+  // theme
+  var btn=document.getElementById('theme'), order=['auto','light','dark'], mode=get('pois-theme')||'auto';
+  function paint(){ mode==='auto'?root.removeAttribute('data-theme'):root.setAttribute('data-theme',mode); btn.textContent='Theme: '+mode; }
+  paint();
+  btn.addEventListener('click',function(){ mode=order[(order.indexOf(mode)+1)%3]; set('pois-theme',mode==='auto'?null:mode); paint(); });
+  // ticked questions, kept in this browser
+  var done={}; try{ done=JSON.parse(get('pois-done')||'{}')||{}; }catch(e){}
+  function show(){
+    $('[data-tick]').forEach(function(b){ b.setAttribute('aria-pressed',!!done[b.dataset.tick]); });
+    $('.qlist li').forEach(function(l){ l.classList.toggle('on',!!done[l.dataset.q]); });
+    $('[data-count]').forEach(function(s){ s.textContent=Object.keys(done).filter(function(k){return k.indexOf(s.dataset.count+'.')===0}).length; });
+  }
+  $('[data-tick]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.tick; if(done[k]) delete done[k]; else done[k]=1; set('pois-done',JSON.stringify(done)); show(); }); });
+  show();
+  // question filter
+  var fs=$('[data-filter]');
+  fs.forEach(function(b){ b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-pressed')!=='true'; fs.forEach(function(x){x.setAttribute('aria-pressed',x===b&&on)});
+    $('.qlist li').forEach(function(l){ l.hidden=on&&l.dataset.type!==b.dataset.filter; });
+    $('.bank').forEach(function(s){ s.hidden=!s.querySelector('li:not([hidden])'); });
+  }); });
+  // menus close after a jump, a click outside or Escape
+  var menus=$('details.menu');
+  document.addEventListener('click',function(e){ menus.forEach(function(m){ if(!m.contains(e.target)||e.target.closest('.drop a')) m.open=false; }); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') menus.forEach(function(m){ if(m.open){ m.open=false; m.querySelector('summary').focus(); } }); });
+  // "Close all explanations", shown only while one is open
+  $('.ansb,.box.exam').forEach(function(box){
+    var w=$('details.why',box); if(w.length<2) return;
+    var b=document.createElement('button'); b.type='button'; b.className='closeall'; b.textContent='Close all explanations'; b.hidden=true; box.appendChild(b);
+    function up(){ b.hidden=!w.some(function(d){return d.open}); }
+    w.forEach(function(d){d.addEventListener('toggle',up)});
+    b.addEventListener('click',function(){ w.forEach(function(d){d.open=false}); up(); box.scrollIntoView({block:'nearest'}); });
+  });
+  // section being read
+  var map={}; $('#side a').forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){ es.forEach(function(en){ if(!en.isIntersecting||!map[en.target.id]) return;
+      $('#side a.on').forEach(function(a){a.classList.remove('on')}); map[en.target.id].classList.add('on'); }); },{rootMargin:'-10% 0px -78% 0px'});
+    $('main h2[id]').forEach(function(h){io.observe(h)});
+  }
+  var top=document.getElementById('totop');
+  function sc(){ top.classList.toggle('show',scrollY>1200); } addEventListener('scroll',sc,{passive:true}); sc();
+  top.addEventListener('click',function(){ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+  // print with every answer open
+  var opened=[]; addEventListener('beforeprint',function(){ opened=$('main details:not([open])'); opened.forEach(function(d){d.open=true}); });
+  addEventListener('afterprint',function(){ opened.forEach(function(d){d.open=false}); });
+  // one-time pad demo
+  var pad=document.getElementById('pad'); if(pad){
+    var inp=pad.querySelector('input'), key=[];
+    function bits(n){ return ('0000000'+n.toString(2)).slice(-8); }
+    function fresh(){ key=[].slice.call(crypto.getRandomValues(new Uint8Array(4))); }
+    function row(c,v){ pad.querySelector(c).textContent=v.map(bits).join(' '); }
+    function draw(){ var m=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,4).split('').map(function(c){return c.charCodeAt(0)}), k=key.slice(0,m.length);
+      row('.pm',m); row('.pk',k); row('.pc',m.map(function(x,i){return x^k[i]})); }
+    inp.addEventListener('input',draw); pad.querySelector('button').addEventListener('click',function(){fresh();draw()}); fresh(); draw();
+  }
+})();
+
+</script>
+</body>
+</html>

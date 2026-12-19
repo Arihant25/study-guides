@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (Google Analytics, property "Study Guides"), loaded only after the visitor accepts the cookie banner -->
+<script>
+(function () {
+  var KEY = 'sg-analytics-consent', ID = 'GTM-MCC2MGJR';
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  function load() {
+    if (window.sgTagLoaded) return;
+    window.sgTagLoaded = true;
+    gtag('js', new Date());
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + ID;
+    document.head.appendChild(s);
+  }
+  function save(choice) { try { localStorage.setItem(KEY, choice); } catch (e) {} }
+  function banner() {
+    if (document.getElementById('sg-consent')) return;
+    var css = document.createElement('style');
+    css.textContent =
+      '#sg-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:540px;margin:0 auto;padding:14px 16px;border-radius:12px;' +
+      'background:#fff;color:#1b1b1f;border:1px solid rgba(0,0,0,.16);box-shadow:0 8px 28px rgba(0,0,0,.18);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '#sg-consent p{margin:0 0 10px}#sg-consent .sg-b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}' +
+      '#sg-consent button{font:inherit;font-weight:600;min-width:96px;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit}' +
+      '#sg-consent button[data-c=granted]{background:#1b1b1f;border-color:#1b1b1f;color:#fff}' +
+      '#sg-consent button:focus-visible{outline:2px solid #3b6fd8;outline-offset:2px}' +
+      '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root:not([data-theme=light]) #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}}' +
+      ':root[data-theme=dark] #sg-consent{background:#1f2024;color:#ececf1;border-color:rgba(255,255,255,.18)}' +
+      ':root[data-theme=dark] #sg-consent button[data-c=granted]{background:#ececf1;border-color:#ececf1;color:#151518}' +
+      '@media print{#sg-consent{display:none}}';
+    document.head.appendChild(css);
+    var box = document.createElement('div');
+    box.id = 'sg-consent';
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Cookie choice');
+    box.innerHTML = '<p>This site uses Google Analytics cookies to count visits and see which guides people read. Analytics stays off unless you accept.</p>' +
+      '<div class="sg-b"><button type="button" data-c="denied">Decline</button><button type="button" data-c="granted">Accept</button></div>';
+    box.addEventListener('click', function (e) {
+      var choice = e.target.getAttribute && e.target.getAttribute('data-c');
+      if (!choice) return;
+      save(choice);
+      if (choice === 'granted') load();
+      box.remove();
+    });
+    document.body.appendChild(box);
+  }
+  window.sgCookieSettings = function () { try { localStorage.removeItem(KEY); } catch (e) {} banner(); };
+  var choice = null;
+  try { choice = localStorage.getItem(KEY); } catch (e) {}
+  if (choice === 'granted') load();
+  else if (choice !== 'denied') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner);
+    else banner();
+  }
+})();
+</script>
+<meta charset="utf-8">
+<title>POIS 2026 · Principles of Information Security</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Start page of the POIS 2026 study guide for IIIT Hyderabad (CS8.401, Kannan Srinathan). How the course is examined, what the four question banks cover, and a plan for working through all 111 questions.">
+<link rel="canonical" href="https://arihant25.github.io/study-guides/pois/2026/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study Guides">
+<meta property="og:title" content="POIS 2026 · Principles of Information Security">
+<meta property="og:description" content="Start page of the POIS 2026 study guide for IIIT Hyderabad (CS8.401, Kannan Srinathan). How the course is examined, what the four question banks cover, and a plan for working through all 111 questions.">
+<meta property="og:url" content="https://arihant25.github.io/study-guides/pois/2026/">
+<meta property="og:image" content="https://arihant25.github.io/study-guides/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d50000">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+/* Tomato (#d50000) is the course colour. Inside the notes it marks one thing only: the adversary. */
+:root{
+  --tomato:#d50000; --paper:#fff; --ink:#191414; --soft:#5f5454; --line:#dfd8d7; --wash:#f7f4f3; --deep:#ece6e5;
+  --red:#c40000; --redwash:#fdecea; --on:#fff;
+  --head:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace;
+  interpolate-size:allow-keywords;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --tomato:#b80000; --paper:#161212; --ink:#f2ecea; --soft:#b3a6a3; --line:#3a3130; --wash:#1f1919; --deep:#2b2322; --red:#ff8a7d; --redwash:#351512;
+}}
+:root[data-theme="dark"]{--tomato:#b80000; --paper:#161212; --ink:#f2ecea; --soft:#b3a6a3; --line:#3a3130; --wash:#1f1919; --deep:#2b2322; --red:#ff8a7d; --redwash:#351512; color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%; scroll-padding-top:64px}
+body{margin:0; background:var(--paper); color:var(--ink); font:400 17px/1.62 var(--body)}
+a{color:inherit; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.18em}
+a:hover{color:var(--red)}
+:focus-visible{outline:3px solid var(--red); outline-offset:2px; border-radius:3px}
+button,summary{font:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+summary{list-style:none} summary::-webkit-details-marker{display:none}
+.skip{position:absolute; left:-999px} .skip:focus{left:8px; top:8px; z-index:99; background:var(--paper); padding:10px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.nb{white-space:nowrap}
+
+/* top bar and masthead: one continuous tomato field */
+.bar{position:sticky; top:0; z-index:40; background:var(--tomato); color:var(--on)}
+.barin{max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,40px); min-height:52px; display:flex; align-items:center; gap:2px 6px}
+.bar a,.bar summary,.bar button{min-height:44px; display:flex; align-items:center; padding:0 10px; text-decoration:none; font-weight:600; font-size:.95rem; border-radius:6px; background:none; border:0; white-space:nowrap}
+.bar .home{font:800 1.2rem var(--head); font-stretch:118%; padding-left:0; margin-right:6px}
+.bar a:hover,.bar summary:hover,.bar button:hover{color:var(--on); background:rgb(0 0 0/.18)}
+.bar :focus-visible{outline-color:#fff}
+.bar .theme{margin-left:auto; font-weight:500}
+.menu{position:relative}
+.menu>summary::after{content:""; width:7px; height:7px; border:solid; border-width:0 2px 2px 0; transform:rotate(45deg) translate(-2px,-2px); margin-left:9px}
+.drop{position:absolute; top:48px; left:0; width:min(380px,calc(100vw - 32px)); max-height:calc(100dvh - 72px); overflow:auto; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:0 14px 34px rgb(30 0 0/.24); padding:8px}
+.drop ol,.side ol{list-style:none; margin:0; padding:0; max-width:none}
+.drop li{margin:0}
+.drop a{white-space:normal; gap:12px; padding:7px 10px; align-items:baseline; min-height:44px; line-height:1.3}
+.drop a:hover{background:var(--wash); color:var(--ink)}
+.drop b{font:600 .84rem var(--mono); min-width:2.2em; color:var(--soft)}
+.drop small{display:block; font-weight:400; font-size:.82rem; color:var(--soft); margin-top:2px}
+.drop [aria-current]{background:var(--deep)}
+.drop .all{border-top:1px solid var(--line); border-radius:0; margin-top:6px; align-items:center}
+.drop :focus-visible{outline-color:var(--red)}
+.mast{background:var(--tomato); color:var(--on)}
+.mastin{max-width:1180px; margin:0 auto; padding:clamp(30px,6vw,72px) clamp(16px,4vw,40px) clamp(30px,4.5vw,54px); display:grid; gap:0 clamp(20px,4vw,52px)}
+.pn{font:800 clamp(4.4rem,15vw,11rem)/.74 var(--head); font-stretch:75%; margin:0 0 24px}
+h1{font:800 clamp(2.1rem,5.6vw,4rem)/1.02 var(--head); font-stretch:112%; letter-spacing:-.025em; margin:0 0 16px; text-wrap:balance}
+.lead{font-size:clamp(1.06rem,1.6vw,1.22rem); line-height:1.5; margin:0; max-width:56ch; text-wrap:pretty}
+.lead a:hover{color:inherit} .lead a{text-decoration-color:currentColor}
+@media(min-width:760px){.mastin{grid-template-columns:auto minmax(0,1fr); align-items:end} .pn{margin:0}}
+
+.wrap{max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,40px); display:grid; grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+@media(min-width:1080px){
+  .wrap{grid-template-columns:minmax(0,46rem) 250px; justify-content:space-between; column-gap:56px}
+  .side{display:block; grid-column:2; grid-row:1; position:sticky; top:52px; align-self:start; max-height:calc(100vh - 52px); overflow:auto; padding:44px 0 40px; scrollbar-width:thin}
+  main{grid-column:1; grid-row:1} .menu.sec{display:none}
+}
+.side p{font:700 .95rem var(--head); margin:0 0 8px}
+.side li{margin:0}
+.side a{display:flex; gap:10px; padding:6px 0; font-size:.9rem; line-height:1.35; color:var(--soft); text-decoration:none}
+.side b{font:400 .8rem/1.5 var(--mono); min-width:2.3em}
+.side a:hover{color:var(--ink)} .side a.on{color:var(--ink); font-weight:650}
+.side a.on b{font-weight:600; color:var(--red)}
+main{padding:18px 0 96px; min-width:0}
+
+h2{font:750 clamp(1.5rem,3.2vw,2.05rem)/1.14 var(--head); font-stretch:106%; letter-spacing:-.02em; margin:2.6em 0 .55em; text-wrap:balance}
+main>h2:first-child{margin-top:1em}
+h2 .num{font:600 .62em var(--mono); letter-spacing:0; color:var(--soft); margin-right:.7em; vertical-align:.12em}
+h2 .est{display:inline-block; vertical-align:.28em; margin-left:.7em; padding:.25em .8em; border-radius:99px; background:var(--deep); color:var(--soft); font:600 .86rem/1.3 var(--body); letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums}
+h3{font:700 1.22rem/1.25 var(--head); letter-spacing:-.01em; margin:1.9em 0 .4em; text-wrap:balance}
+h4{font:700 1rem/1.35 var(--head); margin:0 0 .4em}
+p,li{text-wrap:pretty} p{margin:0 0 .95em; max-width:68ch}
+ul,ol{padding-left:1.35em; margin:0 0 1em; max-width:68ch} li{margin:.3em 0; min-width:0} li::marker{color:var(--soft)}
+strong{font-weight:700} code{font:400 .93em var(--mono); background:var(--deep); padding:.08em .35em; border-radius:4px; overflow-wrap:anywhere}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math,serif; font-size:1.07em}
+.eq{margin:1.05em 0; text-align:center; overflow-x:auto; overflow-y:hidden; padding:4px 1px}
+.eq math{font-size:1.16em} @media(max-width:600px){.eq math{font-size:.96em}}
+.eq.flow{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 0} .eq.flow math{width:auto; margin:0} .eq.gap{gap:10px 2.2em}
+.tbl{overflow-x:auto; margin:1.1em 0 1.5em} table{border-collapse:collapse; width:100%; font-size:.95rem; font-variant-numeric:tabular-nums; line-height:1.45}
+th{font:700 .9rem var(--head); text-align:left; border-bottom:2px solid var(--ink)} th,td{padding:9px 14px 9px 0; vertical-align:top} td{border-bottom:1px solid var(--line)}
+tfoot td{font-weight:700; border-bottom:0} .n{white-space:nowrap; text-align:right; padding-right:0}
+.qq{white-space:nowrap; font:400 .84rem var(--mono); text-decoration-thickness:1px; margin-right:.4em; display:inline-block; padding:2px 0}
+
+/* boxes */
+.box{background:var(--wash); border-radius:8px; padding:18px clamp(16px,3vw,24px); margin:1.4em 0}
+.box>:last-child{margin-bottom:0}
+.box h4 span{font-weight:500; color:var(--soft); margin-left:.6em}
+.def{background:none; border:1.5px solid var(--ink)}
+.remember{background:var(--deep)}
+.warn{background:var(--redwash)} .warn h4{color:var(--red)}
+.exam{background:none; border:1.5px solid var(--ink)}
+
+/* security game: the honest side in ink, the adversary in tomato */
+.game{margin:1.5em 0; max-width:42rem}
+.game figcaption{font:700 1rem/1.35 var(--head); margin-bottom:10px}
+.lanes{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border-radius:8px; overflow:hidden; background:linear-gradient(90deg,var(--wash) 50%,var(--redwash) 50%); font-size:.96rem; line-height:1.45; padding-bottom:12px}
+.gh{font:700 .98rem var(--head); color:var(--paper); background:var(--ink); padding:8px 16px; margin-bottom:8px}
+.gh.adv{background:var(--tomato); color:#fff}
+.gc{grid-column:1; padding:5px 16px} .ga{grid-column:2; padding:5px 16px; color:var(--red)}
+.gm{grid-column:1/-1; margin:6px 16px 8px; text-align:center; position:relative; padding-bottom:10px; border-bottom:2px solid var(--ink)}
+.gm::after{content:""; position:absolute; bottom:-6px; width:8px; height:8px; border:solid var(--ink); border-width:2px 2px 0 0}
+.toa::after{right:1px; transform:rotate(45deg)} .toc{border-color:var(--red); color:var(--red)} .toc::after{left:1px; transform:rotate(225deg); border-color:var(--red)}
+.gm span{background:var(--paper); border-radius:5px; padding:2px 9px; display:inline-block}
+.gm span span{padding:0; display:inline}
+.gr{grid-column:1/-1; text-align:center; color:var(--soft); padding:4px 16px; font-size:.92rem}
+.gw{grid-column:1/-1; background:var(--paper); margin:8px 16px 4px; padding:9px 14px; border-radius:6px; font-weight:600; text-align:center}
+
+/* a protocol with no adversary in the picture has no red */
+.fair .lanes{background:var(--wash)} .fair .gh.adv{background:var(--ink); color:var(--paper)} .fair .ga,.fair .toc{color:inherit; border-color:var(--ink)} .fair .toc::after{border-color:var(--ink)}
+
+/* questions */
+.q{border-top:3px solid var(--ink); margin:3em 0 0; padding-top:16px}
+.q header{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 18px; align-items:start; margin-bottom:12px}
+.qid{font:600 .82rem/1 var(--mono); text-decoration:none; color:var(--soft); min-width:3.1rem; padding-top:3px}
+.qid b{display:block; font:800 2.3rem/.95 var(--head); font-stretch:80%; color:var(--ink); margin-top:5px; font-variant-numeric:tabular-nums} .qid:hover b{color:var(--red)}
+.q h3{margin:0 0 3px; font-size:1.3rem} .qt{margin:0; color:var(--soft); font-size:.93rem}
+.tick{min-height:44px; padding:0 14px; border:1.5px solid var(--line); border-radius:99px; background:none; font-weight:600; font-size:.9rem; transition:transform .12s}
+.tick:hover{border-color:var(--ink)} .tick[aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .tick[aria-pressed=true]::before{content:"✓ "}
+.tick:active,.filters button:active{transform:scale(.98)}
+.ask{background:var(--wash); border-radius:8px; padding:14px 18px; margin:14px 0} .ask>:last-child{margin-bottom:0}
+.hint>summary,.ans>summary{display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:underline; text-decoration-color:var(--tomato); text-decoration-thickness:2px; text-underline-offset:.22em; padding:0 2px}
+.hint>summary::after,.ans>summary::after{content:"show"; font-weight:400; font-size:.88rem; color:var(--soft); margin-left:.5em; display:inline-block}
+.hint[open]>summary::after,.ans[open]>summary::after{content:"hide"}
+.hint>:last-child{margin-bottom:8px}
+.ansb{border:1.5px solid var(--ink); border-radius:8px; padding:18px clamp(14px,3vw,24px); margin:4px 0 10px}
+.lines{list-style:none; counter-reset:l; padding:0; max-width:none}
+.lines>li{counter-increment:l; display:grid; grid-template-columns:1.7rem minmax(0,1fr); margin:.55em 0}
+.lines>li::before{content:counter(l); font:600 .95rem/1.75 var(--mono); color:var(--soft)}
+.lines>li>*{grid-column:2; min-width:0} .lines>li>.ln{grid-row:1} .ln>p:last-child{margin-bottom:0} .ln .eq{margin:.5em 0}
+.why>summary{display:inline-flex; align-items:center; min-height:44px; margin:-7px 0; color:var(--soft); font-size:.92rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em}
+.why>summary:hover{color:var(--ink)}
+.why>ol,.why>p,.why::details-content>ol{background:var(--wash); border-radius:6px; padding:11px 16px; margin:4px 0 10px; font-size:.97rem} .why>ol{padding-left:2.2em}
+.why li{margin:.35em 0}
+details::details-content{height:0; overflow:clip; transition:height .22s ease,content-visibility .22s allow-discrete} details[open]::details-content{height:auto}
+.menu::details-content{height:auto; overflow:visible; transition:none}
+.note{border-top:1px solid var(--line); margin-top:16px; padding-top:12px; font-size:.97rem} .note>:last-child{margin:0}
+.closeall{min-height:44px; padding:0 14px; background:none; border:1.5px solid var(--line); border-radius:99px; font-size:.9rem} .closeall[hidden]{display:none}
+
+/* question index */
+.filters{display:flex; flex-wrap:wrap; gap:8px; margin:1em 0} .filters button{min-height:44px; padding:0 15px; border-radius:99px; border:1.5px solid var(--line); background:none; font-weight:600; font-size:.93rem}
+.filters span{color:var(--soft); font-weight:400} .filters [aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)} .filters [aria-pressed=true] span{color:inherit}
+.bank h2{margin:2em 0 .15em} .bankmeta{color:var(--soft)}
+.qlist{list-style:none; padding:0; margin:0; max-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); column-gap:28px} .qlist li{margin:0; border-top:1px solid var(--line)} .qlist li[hidden],.bank[hidden]{display:none}
+.qlist a{display:grid; grid-template-columns:2.6rem minmax(0,1fr); min-height:60px; padding:10px 0; text-decoration:none; line-height:1.3; align-items:start}
+.qlist b{font:800 1.4rem/1 var(--head); font-stretch:80%; font-variant-numeric:tabular-nums} .qlist small{display:block; color:var(--soft); font-size:.85rem; margin-top:2px}
+.qlist .on b::after{content:" ✓"; font:600 .8rem var(--body)} .qlist .on span{color:var(--soft)}
+
+/* one-time pad demo */
+#pad{background:#191414; color:#f7f1ef; border-radius:8px; padding:18px clamp(14px,3vw,22px); margin:1.5em 0}
+#pad .pr{display:grid; grid-template-columns:6.4rem minmax(0,1fr); gap:2px 12px; font-size:.95rem; margin-bottom:8px; align-items:baseline} #pad .pr span:last-child{font:400 clamp(.82rem,3.2vw,1.02rem)/1.5 var(--mono); min-height:1.5em}
+#pad .ctl{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px} #pad label{font-weight:600}
+#pad input{font:600 1.1rem var(--mono); width:8ch; min-height:44px; padding:0 10px; border-radius:6px; border:0; background:#f7f1ef; color:#191414} #pad button{min-height:44px; padding:0 14px; border-radius:99px; background:none; border:1.5px solid currentColor; font-weight:600}
+#pad .pc{color:#ff9a8f} #pad p{margin:6px 0 0; font-size:.93rem} #pad :focus-visible{outline-color:#ff9a8f}
+
+.pager{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:72px} .pager a{border-top:3px solid var(--ink); padding:12px 0; font:700 1.12rem/1.3 var(--head); text-decoration:none; min-height:64px} .pager .nx{text-align:right} .pager small{display:block; font:400 .9rem var(--body); color:var(--soft)}
+footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
+.totop{position:fixed; right:16px; bottom:16px; min-height:44px; padding:0 16px; border-radius:99px; border:0; background:var(--ink); color:var(--paper); font-weight:600; font-size:.9rem; opacity:0; visibility:hidden; transition:opacity .15s,visibility .15s} .totop.show{opacity:1; visibility:visible}
+@media(max-width:560px){
+  table{font-size:.9rem} th,td{padding-right:9px}
+  body{font-size:16.5px} .bar a,.bar summary,.bar button{padding:0 6px; font-size:.88rem} .barin{gap:0} .bar .home{font-size:1.05rem; margin-right:2px; padding-left:0} .menu{position:static} .barin{position:relative} .drop{left:16px; right:16px; width:auto} .bar .theme{font-size:0; width:44px; justify-content:center} .bar .theme::before{content:"◐"; font-size:1.25rem}
+  .drop a{padding:7px 10px; font-size:.95rem}
+  .gc,.ga{padding-inline:11px} .gm{margin-inline:11px} .gh{padding-inline:11px} .lanes{font-size:.92rem}
+  .q header{column-gap:12px} .qid{min-width:2.6rem} .tick{padding:0 11px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,details::details-content{transition:none!important} html{scroll-behavior:auto}}
+@media print{.bar,.side,.totop,.tick,.pager,.closeall,#pad button{display:none!important} .mast{background:none; color:#000} .wrap{display:block} h2,h3,h4{break-after:avoid} details::details-content{height:auto; content-visibility:visible}}
+
+</style>
+<script>try{var t=localStorage.getItem('pois-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the notes</a>
+<header class="bar"><div class="barin">
+  <a class="home" href="../">POIS</a>
+  <details class="menu"><summary>Pages</summary><div class="drop"><ol><li><a href="./" aria-current="page"><b>0</b><span>Start here<small>How the course runs and what to do first</small></span></a></li><li><a href="basics/"><b>B</b><span>Basics<small>Bits, chance, remainders, and how security proofs work</small></span></a></li><li><a href="encryption/"><b>1</b><span>Secrecy and randomness<small>Problem Set 1: ciphers, PRGs, PRFs, CPA security</small></span></a></li><li><a href="integrity/"><b>2</b><span>Integrity and hashing<small>Problem Set 2: groups, MACs, hash functions, CCA security</small></span></a></li><li><a href="public-key/"><b>3</b><span>Public keys and sharing<small>Quiz 2 set: RSA, El Gamal, signatures, Shamir</small></span></a></li><li><a href="protocols/"><b>4</b><span>Protocols and agreement<small>Problem Set 4: OT, MPC, Byzantine agreement, blockchain</small></span></a></li><li><a href="quantum/"><b>5</b><span>Quantum<small>Problem Set 4: BB84, teleportation, no-cloning, Bell, Shor</small></span></a></li><li><a href="questions/"><b>Q</b><span>All 111 questions<small>Find any bank question by its number, and tick it off</small></span></a></li><li><a href="sheet/"><b>F</b><span>Definition sheet<small>Every definition, construction and bound on one page</small></span></a></li></ol><a class="all" href="../../">All study guides</a></div></details>
+  <details class="menu sec"><summary>Sections</summary><div class="drop"><ol><li><a href="#use"><span>How to use it</span></a></li><li><a href="#exams"><span>What the exams look like</span></a></li><li><a href="#idk"><span>The "I don't know" rule</span></a></li><li><a href="#plan"><span>The plan</span></a></li><li><a href="#errata"><span>Two questions with errors in print</span></a></li><li><a href="#hall"><span>In the exam hall</span></a></li></ol></div></details>
+  <a class="find" href="questions/">Questions</a>
+  <button class="theme" id="theme" type="button">Theme: auto</button>
+</div></header>
+<div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">0</p><div><h1>Principles of Information Security</h1><p class="lead">This course has no slides. It has four question banks, and they are hard to read. This guide teaches what each question assumes, says in plain words what it wants, and writes out the answer.</p></div></div></div>
+<div class="wrap">
+<nav class="side" id="side" aria-label="On this page"><p>On this page</p><ol><li><a href="#use"><span>How to use it</span></a></li><li><a href="#exams"><span>What the exams look like</span></a></li><li><a href="#idk"><span>The "I don't know" rule</span></a></li><li><a href="#plan"><span>The plan</span></a></li><li><a href="#errata"><span>Two questions with errors in print</span></a></li><li><a href="#hall"><span>In the exam hall</span></a></li></ol></nav>
+<main id="main">
+<p>It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You do not need to have attended a class or to have done any cryptography. Start with the <a href="basics/">Basics</a> page.</p>
+<h2 id="use">How to use it</h2><p>Every question has the same parts.</p>
+<ol>
+<li>The question, with its number in the bank.</li>
+<li><strong>In plain words</strong>, which says what is being asked.</li>
+<li><strong>Hint</strong>, which names the idea to use. Open it if you are stuck for five minutes.</li>
+<li><strong>Answer</strong>, as numbered lines that you could write in the exam. Under many lines there is a <strong>Why</strong> that explains it in more detail.</li>
+</ol>
+<p>Try each question on paper before you open the answer. Tick it off when you can write the answer without looking. Your ticks show up on the <a href="questions/">list of all 111 questions</a>, which also lets you jump to a question by its number.</p>
+<aside class="box remember"><h4>Remember</h4><p>The short lines are what to write. The Why steps are for understanding and do not need to go on the paper.</p>
+</aside><h2 id="exams">What the exams look like</h2><p>The banks came out shortly before each exam in 2026. Students who took the course say the exam questions come from them. Nothing official says so, so treat it as strong advice from seniors.</p>
+<div class="tbl" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>Dated</th>
+<th>Before</th>
+<th>Questions</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Problem Set 1</td>
+<td>Jan 2026</td>
+<td>Quiz 1</td>
+<td>28</td>
+<td><a href="encryption/">Secrecy and randomness</a></td>
+</tr>
+<tr>
+<td>Problem Set 2</td>
+<td>24 Feb 2026</td>
+<td>Mid-sem</td>
+<td>29</td>
+<td><a href="integrity/">Integrity and hashing</a></td>
+</tr>
+<tr>
+<td>Quiz 2 problem set</td>
+<td>late Mar 2026</td>
+<td>Quiz 2</td>
+<td>22</td>
+<td><a href="public-key/">Public keys and sharing</a></td>
+</tr>
+<tr>
+<td>Problem Set 4</td>
+<td>late Apr 2026</td>
+<td>End-sem</td>
+<td>32</td>
+<td><a href="protocols/">Protocols and agreement</a> and <a href="quantum/">Quantum</a></td>
+</tr>
+</tbody></table></div>
+<p>Only the Quiz 2 set names its exam. The other three are matched by date.</p>
+<p>The Spring 2027 course document gives 30 marks to assignments, 30 to the mid-sem and 40 to the end-sem. It does not mention quizzes, so check the split in the first class.</p>
+<p>That document also lists a syllabus based on Stallings, with DES, AES, Kerberos, S/MIME, IPSec and firewalls. <strong>None of those appear in the 2026 banks.</strong> The banks follow a proof-based course instead, close to Katz and Lindell for the first three sets, with Boneh and Shoup and Nielsen and Chuang added for the fourth. This guide covers what the banks ask.</p>
+<h2 id="idk">The &quot;I don&#39;t know&quot; rule</h2><p>The first three banks print a marking rule for the exams.</p>
+<ul>
+<li>Each problem is worth 10 points.</li>
+<li>If you cannot solve one, write &quot;I DON&#39;T KNOW HOW TO ANSWER THIS QUESTION&quot; with one line saying exactly which part you are stuck on. You get 10% of that problem.</li>
+<li>A blank answer gets 0. So does the sentence without the one line of explanation.</li>
+<li>Writing it anywhere in a problem caps the <strong>whole problem</strong> at 10%, even if other parts are right.</li>
+</ul>
+<p>So use it only when you have nothing for any part. If you can do part (a), write part (a) and leave the sentence out.</p>
+<h2 id="plan">The plan</h2><div class="tbl" tabindex="0"><table><thead><tr><th>Page</th><th>Questions solved</th><th class="n">Time</th></tr></thead><tbody><tr><td><a href="basics/">B. Basics</a></td><td>background</td><td class="n">3 h 20 min</td></tr><tr><td><a href="encryption/">1. Secrecy and randomness</a></td><td>28</td><td class="n">9 h 45 min</td></tr><tr><td><a href="integrity/">2. Integrity and hashing</a></td><td>29</td><td class="n">7 h 55 min</td></tr><tr><td><a href="public-key/">3. Public keys and sharing</a></td><td>22</td><td class="n">6 h 35 min</td></tr><tr><td><a href="protocols/">4. Protocols and agreement</a></td><td>11</td><td class="n">4 h 15 min</td></tr><tr><td><a href="quantum/">5. Quantum</a></td><td>21</td><td class="n">7 h 35 min</td></tr><tr><td><a href="sheet/">F. Definition sheet</a></td><td>background</td><td class="n">1 h 35 min</td></tr></tbody><tfoot><tr><td>Everything</td><td>111</td><td class="n">41 h</td></tr></tfoot></table></div>
+<p>The time is for a first reading with every question tried on paper. Revision is much faster.</p>
+<p>If you have little time, work in this order.</p>
+<ol>
+<li><strong><a class="ref" href="basics/#games">section B.5</a> and <a class="ref" href="basics/#patterns">section B.6</a>.</strong> The games and the six proof patterns. Nothing else pays back as much.</li>
+<li><strong>The page for your next exam.</strong> Read the explanations, then do the &quot;Break it&quot; questions first. They are short, and they are the easiest full marks.</li>
+<li><strong>The reductions on that page.</strong> Learn one completely, then notice how the others copy it.</li>
+<li><strong>The <a href="sheet/">Definition sheet</a>.</strong> Definitions are marks for memory.</li>
+</ol>
+<aside class="box warn"><h4>Careful<span>The end-sem covers new ground</span></h4><p>Problem Set 4 is almost all new material. About two thirds of it is quantum, which needs only small matrices. Those questions are more mechanical than the rest of the course, so do them even if the earlier pages went badly.</p>
+</aside><h2 id="errata">Two questions with errors in print</h2><p>While solving the banks, two statements in Problem Set 4 turned out to be misprinted. Say so in your answer if they appear in the same form.</p>
+<ul>
+<li><a class="ref" href="quantum/#ps4-13">PS4&nbsp;13</a> prints a bound that is false. One number in it should be <span class="nb"><math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>δ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>n</mi></mrow></math>.</span></li>
+<li><a class="ref" href="quantum/#ps4-15">PS4&nbsp;15</a> writes the two gates in an order that, read as maths, gives the reverse circuit.</li>
+</ul>
+<p><a class="ref" href="quantum/#ps4-24">PS4&nbsp;24</a> also refers to &quot;Problem 30&quot; where it means Problem 23.</p>
+<h2 id="hall">In the exam hall</h2><ol>
+<li>Decide which of the six kinds the question is. <a class="ref" href="basics/#patterns">section B.6</a> has the table.</li>
+<li>Write the definition first, as a game. It earns marks even when the proof does not work out.</li>
+<li>For an attack, state the queries, the computation and the winning probability.</li>
+<li>For a reduction, write the four parts, which are setup, simulation, view and probability.</li>
+<li>For &quot;is it necessarily secure&quot;, decide yes or no before writing. If you can undo the wrapper, try a reduction. If the wrapper throws something away or repeats something, look for a counterexample.</li>
+</ol>
+<p>Quick checks before you move on.</p>
+<ul>
+<li>Does your attack work with the number of queries the game allows?</li>
+<li>Is your forged message really new?</li>
+<li>Did you prove that the modified object in your counterexample is still secure?</li>
+<li>Do the two challenge messages have the same length?</li>
+<li>Does a quantum state have length 1? Do the probabilities add up to 1?</li>
+</ul>
+
+<nav class="pager" aria-label="Previous and next page"><span></span><a class="nx" href="basics/"><small>Next</small>Basics</a></nav>
+<footer>The questions come from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan at IIIT Hyderabad, and are restated here for study. The explanations and answers were written for this guide. They are not an official key. Notes under <a href="../../LICENSE-CONTENT">CC BY-SA 4.0</a>. Found a mistake? <a href="https://github.com/Arihant25/study-guides/issues/new/choose">Open an issue</a>.</footer>
+</main>
+</div>
+<button class="totop" id="totop" type="button">Back to top</button>
+<script>
+(function(){
+  var root=document.documentElement, $=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+  // theme
+  var btn=document.getElementById('theme'), order=['auto','light','dark'], mode=get('pois-theme')||'auto';
+  function paint(){ mode==='auto'?root.removeAttribute('data-theme'):root.setAttribute('data-theme',mode); btn.textContent='Theme: '+mode; }
+  paint();
+  btn.addEventListener('click',function(){ mode=order[(order.indexOf(mode)+1)%3]; set('pois-theme',mode==='auto'?null:mode); paint(); });
+  // ticked questions, kept in this browser
+  var done={}; try{ done=JSON.parse(get('pois-done')||'{}')||{}; }catch(e){}
+  function show(){
+    $('[data-tick]').forEach(function(b){ b.setAttribute('aria-pressed',!!done[b.dataset.tick]); });
+    $('.qlist li').forEach(function(l){ l.classList.toggle('on',!!done[l.dataset.q]); });
+    $('[data-count]').forEach(function(s){ s.textContent=Object.keys(done).filter(function(k){return k.indexOf(s.dataset.count+'.')===0}).length; });
+  }
+  $('[data-tick]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.tick; if(done[k]) delete done[k]; else done[k]=1; set('pois-done',JSON.stringify(done)); show(); }); });
+  show();
+  // question filter
+  var fs=$('[data-filter]');
+  fs.forEach(function(b){ b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-pressed')!=='true'; fs.forEach(function(x){x.setAttribute('aria-pressed',x===b&&on)});
+    $('.qlist li').forEach(function(l){ l.hidden=on&&l.dataset.type!==b.dataset.filter; });
+    $('.bank').forEach(function(s){ s.hidden=!s.querySelector('li:not([hidden])'); });
+  }); });
+  // menus close after a jump, a click outside or Escape
+  var menus=$('details.menu');
+  document.addEventListener('click',function(e){ menus.forEach(function(m){ if(!m.contains(e.target)||e.target.closest('.drop a')) m.open=false; }); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') menus.forEach(function(m){ if(m.open){ m.open=false; m.querySelector('summary').focus(); } }); });
+  // "Close all explanations", shown only while one is open
+  $('.ansb,.box.exam').forEach(function(box){
+    var w=$('details.why',box); if(w.length<2) return;
+    var b=document.createElement('button'); b.type='button'; b.className='closeall'; b.textContent='Close all explanations'; b.hidden=true; box.appendChild(b);
+    function up(){ b.hidden=!w.some(function(d){return d.open}); }
+    w.forEach(function(d){d.addEventListener('toggle',up)});
+    b.addEventListener('click',function(){ w.forEach(function(d){d.open=false}); up(); box.scrollIntoView({block:'nearest'}); });
+  });
+  // section being read
+  var map={}; $('#side a').forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){ es.forEach(function(en){ if(!en.isIntersecting||!map[en.target.id]) return;
+      $('#side a.on').forEach(function(a){a.classList.remove('on')}); map[en.target.id].classList.add('on'); }); },{rootMargin:'-10% 0px -78% 0px'});
+    $('main h2[id]').forEach(function(h){io.observe(h)});
+  }
+  var top=document.getElementById('totop');
+  function sc(){ top.classList.toggle('show',scrollY>1200); } addEventListener('scroll',sc,{passive:true}); sc();
+  top.addEventListener('click',function(){ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+  // print with every answer open
+  var opened=[]; addEventListener('beforeprint',function(){ opened=$('main details:not([open])'); opened.forEach(function(d){d.open=true}); });
+  addEventListener('afterprint',function(){ opened.forEach(function(d){d.open=false}); });
+  // one-time pad demo
+  var pad=document.getElementById('pad'); if(pad){
+    var inp=pad.querySelector('input'), key=[];
+    function bits(n){ return ('0000000'+n.toString(2)).slice(-8); }
+    function fresh(){ key=[].slice.call(crypto.getRandomValues(new Uint8Array(4))); }
+    function row(c,v){ pad.querySelector(c).textContent=v.map(bits).join(' '); }
+    function draw(){ var m=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,4).split('').map(function(c){return c.charCodeAt(0)}), k=key.slice(0,m.length);
+      row('.pm',m); row('.pk',k); row('.pc',m.map(function(x,i){return x^k[i]})); }
+    inp.addEventListener('input',draw); pad.querySelector('button').addEventListener('click',function(){fresh();draw()}); fresh(); draw();
+  }
+})();
+
+</script>
+</body>
+</html>

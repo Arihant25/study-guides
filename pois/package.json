@@ -1,0 +1,13 @@
+{
+  "name": "pois",
+  "private": true,
+  "description": "Build script for the POIS (Principles of Information Security) study guide",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "license": "MIT",
+  "devDependencies": {
+    "marked": "^16.0.0",
+    "puppeteer-core": "^25.11.0",
+    "temml": "^0.13.5"
+  }
+}
