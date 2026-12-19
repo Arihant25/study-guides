@@ -599,6 +599,8 @@
 <p>The DBMS records metadata in its <em class="t">catalog</em>. This covers the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Inside the DBMS, the rows of these tables are wrapped in objects so that the rest of the code can use them conveniently. Special start-up (<em class="t">bootstrapping</em>) code reads the catalog tables, since the normal code to read tables needs the catalog first. This code must also make sure that the catalog is not corrupted and that the DBMS starts up correctly.</p>
 <h3>Example, storage in Oracle</h3>
 <p>L03 slide 11 shows how one real system arranges these pieces.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L03/p11.webp" alt="Slide: four Oracle figures, a database instance with its files on disk, the parts of ASM, a tablespace made of two data files that hold tables and indexes, and two database instances sharing one ASM instance" loading="lazy">
+<figcaption>L03, slide 11. Figure 11-4 in the middle is the one to look at first. One table runs across both data files, so a segment is not tied to a single file.</figcaption></figure>
 <ul>
 <li>A running <em class="t">database instance</em> works in memory. On disk it has data files, control files and an online redo log, which records changes for recovery.</li>
 <li>A <em class="t">tablespace</em> is a logical storage area made up of one or more data files. A data file belongs to only one tablespace.</li>
