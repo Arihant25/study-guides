@@ -1,7 +1,11 @@
 desc: The protocol half of the POIS 2026 end-sem problem set, taught and solved. Oblivious transfer, arithmetic circuits, multi-party computation, Byzantine agreement, proof of work and selfish mining.
-lead: Questions 1 to 7 and 29 to 32 of Problem Set 4. People who do not trust each other compute together and agree on a common result.
+lead: How can people work together when they do not trust each other? This page solves questions 1 to 7 and 29 to 32 of Problem Set 4.
 
-The bank marks each question easy, medium or hard. The label is repeated under each question here. The quantum questions 8 to 28 are on [[quantum|the next page]].
+On the earlier pages the danger was a stranger who listens in. Here it can be the other person himself. Suppose some friends want to know their average salary, but nobody wants to tell his own. Or suppose many people keep one common account book, and some of them may be cheats.
+
+The four sections have one such problem each, and you can read them in any order. Only [[4.1]] and [[4.2]] are connected, because the last question of 4.2 uses the tool from 4.1.
+
+Read about splitting a secret in [[3.4]] and [[3.5]] before you start [[4.2]]. The quantum questions 8 to 28 of this set are on [[quantum|the next page]].
 
 {{times}}
 
@@ -33,8 +37,8 @@ Either side may be the cheater, so a security proof needs one part for each side
 
 **Precomputing.** OT is slow because it needs public-key operations. [[PS4.1]] does the slow part in advance on random values and corrects the result later with XORs.
 
-::: q PS4.1 | Online-offline OT, correctness | count
-*Easy.* The sender has $m_0,\dots,m_{n-1}\in\bits^\ell$ and the receiver wants $m_i$. Beforehand the sender got uniform $(x_0,\dots,x_{n-1})$ and the receiver got $(j,x_j)$ for a random $j\in\Z_n$. The receiver sends $\Delta=j-i\in\Z_n$. The sender replies with $c_u=m_u\oplus x_{(u+\Delta)\,\mathrm{mod}\,n}$ for all $u$. The receiver outputs $c_i\oplus x_j$. Show that an honest run gives $m_i$.
+::: q PS4.1 | Online-offline OT, correctness | count | easy
+The sender has $m_0,\dots,m_{n-1}\in\bits^\ell$ and the receiver wants $m_i$. Beforehand the sender got uniform $(x_0,\dots,x_{n-1})$ and the receiver got $(j,x_j)$ for a random $j\in\Z_n$. The receiver sends $\Delta=j-i\in\Z_n$. The sender replies with $c_u=m_u\oplus x_{(u+\Delta)\,\mathrm{mod}\,n}$ for all $u$. The receiver outputs $c_i\oplus x_j$. Show that an honest run gives $m_i$.
 == ask
 The work is split into two phases. At night, when there is time, the sender receives a list of random pads and the receiver receives **one** of those pads. In the morning the receiver decides which message he wants, and one short exchange is enough. Show that he gets the right message.
 == use
@@ -56,8 +60,8 @@ In the proof this becomes a single line. Message $i$ is locked with pad $i+\Delt
 Example with $n=4$, $i=3$ and $j=1$. Then $\Delta=1-3=-2\equiv 2$. Message 3 is masked with pad number $(3+2)\bmod 4=1$, which is the pad that the receiver has.
 :::
 
-::: q PS4.2 | Online-offline OT, security | count
-*Medium.* For the protocol of Problem 1 prove that (a) a possibly malicious sender learns nothing about $i$, and (b) a possibly malicious receiver learns nothing about any $m_u$ with $u\ne i$, where $i=j-\Delta\in\Z_n$ is the index determined by the receiver's choice of $\Delta$.
+::: q PS4.2 | Online-offline OT, security | count | medium
+For the protocol of Problem 1 prove that (a) a possibly malicious sender learns nothing about $i$, and (b) a possibly malicious receiver learns nothing about any $m_u$ with $u\ne i$, where $i=j-\Delta\in\Z_n$ is the index determined by the receiver's choice of $\Delta$.
 == ask
 Show that the protocol above is safe even against cheaters. (a) The sender cannot find out which message was wanted. (b) The receiver learns nothing about the other messages.
 == use
@@ -87,8 +91,8 @@ Both parts use the masking fact from [[B.2]]. Something secret plus something ra
 - So the $c_u$ with $u\ne i$ are uniform and independent of the messages. They are one-time pads, so the receiver learns nothing about $m_u$ for $u\ne i$.
 :::
 
-::: q PS4.3 | All-but-one OT | explain
-*Medium.* The receiver should get all of $m_1,\dots,m_n$ **except** $m_i$, and the sender should not learn $i$. The sender picks a random key $k$ of a CPA-secure cipher and computes $c_j=E(k,m_j)$. They run $n$ independent 1-out-of-2 OTs. In instance $j$ the sender's pair is $(c_j,k)$ and the receiver has a choice bit $b_j$. (a) Explain why the receiver can learn at most $n-1$ messages and why the sender learns nothing about $i$. (b) Generalise it so that the receiver learns at most $n-2$ messages. (Hint: $n$ independent 1-out-of-3 OTs.)
+::: q PS4.3 | All-but-one OT | explain | medium
+The receiver should get all of $m_1,\dots,m_n$ **except** $m_i$, and the sender should not learn $i$. The sender picks a random key $k$ of a CPA-secure cipher and computes $c_j=E(k,m_j)$. They run $n$ independent 1-out-of-2 OTs. In instance $j$ the sender's pair is $(c_j,k)$ and the receiver has a choice bit $b_j$. (a) Explain why the receiver can learn at most $n-1$ messages and why the sender learns nothing about $i$. (b) Generalise it so that the receiver learns at most $n-2$ messages. (Hint: $n$ independent 1-out-of-3 OTs.)
 == ask
 Now the receiver is supposed to get **all the messages except one**. The sender must not know which one is missing. Understand the method given in the question. Then change it so that two messages are missing.
 == use
@@ -124,8 +128,8 @@ You need the key, otherwise everything stays locked. So you have to give up a lo
 - **The sender learns nothing**, since 1-out-of-3 OT hides each choice.
 :::
 
-::: q PS4.4 | 1-out-of-n from 1-out-of-2 | reduce
-*Hard.* Let $n=2^t$ and let $b_0,\dots,b_{t-1}$ be the bits of the receiver's index $i$. The sender picks uniform keys $k_j[0],k_j[1]$ for $j=0,\dots,t-1$. In OT number $j$ the receiver inputs $b_j$ and gets $k_j[b_j]$. For every index $\ell$ with bits $d_0,\dots,d_{t-1}$, the sender computes $k_\ell=H(k_0[d_0],\dots,k_{t-1}[d_{t-1}])$ and sends $c_\ell=E(k_\ell,m_\ell)$. The receiver computes $\hat k_i=H(k_0[b_0],\dots,k_{t-1}[b_{t-1}])$ and outputs $D(\hat k_i,c_i)$. (a) Show correctness. (b) Show the receiver learns nothing about $m_\ell$ for $\ell\ne i$. Precisely, for $\mathbf m,\mathbf m'$ with $m_i=m_i'$, an adversary that plays the receiver with input $i$ cannot tell which the sender used. $H$ is a random oracle, $(E,D)$ is semantically secure, and the 1-out-of-2 OT is secure.
+::: q PS4.4 | 1-out-of-n from 1-out-of-2 | reduce | hard
+Let $n=2^t$ and let $b_0,\dots,b_{t-1}$ be the bits of the receiver's index $i$. The sender picks uniform keys $k_j[0],k_j[1]$ for $j=0,\dots,t-1$. In OT number $j$ the receiver inputs $b_j$ and gets $k_j[b_j]$. For every index $\ell$ with bits $d_0,\dots,d_{t-1}$, the sender computes $k_\ell=H(k_0[d_0],\dots,k_{t-1}[d_{t-1}])$ and sends $c_\ell=E(k_\ell,m_\ell)$. The receiver computes $\hat k_i=H(k_0[b_0],\dots,k_{t-1}[b_{t-1}])$ and outputs $D(\hat k_i,c_i)$. (a) Show correctness. (b) Show the receiver learns nothing about $m_\ell$ for $\ell\ne i$. Precisely, for $\mathbf m,\mathbf m'$ with $m_i=m_i'$, an adversary that plays the receiver with input $i$ cannot tell which the sender used. $H$ is a random oracle, $(E,D)$ is semantically secure, and the 1-out-of-2 OT is secure.
 == ask
 You have only the small box, which gives 1 message out of 2. Build a big one that gives 1 message out of $n$, and use the small box only $\log_2n$ times. Show that it works, and that the receiver cannot read any other message.
 == use
@@ -180,8 +184,8 @@ In **multi-party computation** (MPC), several people compute a function of their
 
 On shares, additions are free, because everyone adds locally. Multiplying by a public constant is free as well. Each multiplication of two shared values needs communication. So a good circuit has **few multiplication gates**. See [[Q2.16]] for how both gates work.
 
-::: q PS4.5 | Majority as an arithmetic circuit | explain
-*Easy.* For odd $n$, the majority function takes $x_1,\dots,x_n\in\bits$ and outputs 1 if most of them are 1, and 0 otherwise. Implement it as an arithmetic circuit over $\Z_q$ for a prime $q>n$, with just $n-1$ multiplication gates and $O(n)$ addition gates. (Hint: polynomial interpolation.)
+::: q PS4.5 | Majority as an arithmetic circuit | explain | medium bank:easy
+For odd $n$, the majority function takes $x_1,\dots,x_n\in\bits$ and outputs 1 if most of them are 1, and 0 otherwise. Implement it as an arithmetic circuit over $\Z_q$ for a prime $q>n$, with just $n-1$ multiplication gates and $O(n)$ addition gates. (Hint: polynomial interpolation.)
 == ask
 $n$ people vote 0 or 1. Compute whether the 1s are in the majority, using only plus and times, with at most $n-1$ multiplications.
 == use
@@ -214,8 +218,8 @@ Why must $q$ be greater than $n$? So that the sum does not jump back to 0, and s
 Example with $n=3$. We need $P(0)=P(1)=0$ and $P(2)=P(3)=1$. Interpolation gives $P(s)=\frac{s(s-1)(7-2s)}6$. Check that $P(2)=\frac{2\cdot 1\cdot 3}6=1$ and $P(3)=\frac{3\cdot 2\cdot 1}6=1$. The division by 6 means multiplying by the inverse of 6 mod $q$.
 :::
 
-::: q PS4.6 | Table lookup as an arithmetic circuit | explain
-*Medium.* $f(x_1,\dots,x_n,x)=1$ if $x\in\{x_1,\dots,x_n\}$ and 0 otherwise, for inputs in $\Z_q$. Give an arithmetic circuit for $f$ that uses $O(n+\log q)$ multiplication gates and $O(n)$ addition or subtraction gates. (Hint: Fermat's little theorem.)
+::: q PS4.6 | Table lookup as an arithmetic circuit | explain | medium
+$f(x_1,\dots,x_n,x)=1$ if $x\in\{x_1,\dots,x_n\}$ and 0 otherwise, for inputs in $\Z_q$. Give an arithmetic circuit for $f$ that uses $O(n+\log q)$ multiplication gates and $O(n)$ addition or subtraction gates. (Hint: Fermat's little theorem.)
 == ask
 Is a number $x$ in the list $x_1,\dots,x_n$? Answer with 1 or 0, using only plus, minus and times.
 == use
@@ -242,8 +246,8 @@ A product is zero exactly when some factor is zero. Then turn "zero or not" into
 - **Total.** At most $n-1+2\log_2q=O(n+\log q)$ multiplications, and $n+1=O(n)$ subtractions.
 :::
 
-::: q PS4.7 | Multiplying with OT | reduce
-*Medium.* $P_1$ holds $a\in\Z_q$ and $P_2$ holds $b\in\Z_q$. They want $c_1+c_2=ab$ without revealing $a$ or $b$. Write $a=\sum_{i=0}^n\alpha_i2^i$ with bits $\alpha_i$. $P_2$ picks uniform $r_0,\dots,r_n\in\Z_q$. In OT number $i$, $P_2$ is the sender with $(r_i,\ r_i+b)$ and $P_1$ is the receiver with choice $\alpha_i$, getting $t_i$. $P_1$ sets $c_1=\sum_i2^it_i$ and $P_2$ sets $c_2=-\sum_i2^ir_i$. (a) Show $c_1+c_2=ab$. (b) Design a simulator to show that if the OT is secure, $P_1$ learns nothing about $b$ and $P_2$ learns nothing about $a$.
+::: q PS4.7 | Multiplying with OT | reduce | hard bank:medium
+$P_1$ holds $a\in\Z_q$ and $P_2$ holds $b\in\Z_q$. They want $c_1+c_2=ab$ without revealing $a$ or $b$. Write $a=\sum_{i=0}^n\alpha_i2^i$ with bits $\alpha_i$. $P_2$ picks uniform $r_0,\dots,r_n\in\Z_q$. In OT number $i$, $P_2$ is the sender with $(r_i,\ r_i+b)$ and $P_1$ is the receiver with choice $\alpha_i$, getting $t_i$. $P_1$ sets $c_1=\sum_i2^it_i$ and $P_2$ sets $c_2=-\sum_i2^ir_i$. (a) Show $c_1+c_2=ab$. (b) Design a simulator to show that if the OT is secure, $P_1$ learns nothing about $b$ and $P_2$ learns nothing about $a$.
 == ask
 Person 1 has a number $a$ and person 2 has a number $b$. They want two random-looking pieces whose sum is $a\times b$, without showing each other their numbers. Use 1-out-of-2 OT.
 == use
@@ -311,8 +315,8 @@ In **broadcast**, one party, the sender, has a value $v$. All honest parties mus
 
 With $n$ parties and $f$ Byzantine ones, agreement without signatures is possible only when $n>3f$. With signatures, broadcast is possible for any $f<n$, and agreement for $n>2f$.
 
-::: q PS4.29 | Three parties, one traitor | count
-*Easy.* Prove that no Byzantine agreement protocol exists for 3 parties with 1 of them being Byzantine.
+::: q PS4.29 | Three parties, one traitor | count | hard bank:easy
+Prove that no Byzantine agreement protocol exists for 3 parties with 1 of them being Byzantine.
 == ask
 Three parties, and one of them is a traitor. There are no signatures. Show that **no** protocol can work, however clever it may be.
 == use
@@ -344,8 +348,8 @@ But $C_0$ says 0 and $A_1$ says 1. That is a contradiction, so there is no such 
 The same idea gives $n>3f$ in general. Split the $n\le 3f$ parties into three groups of at most $f$ and treat each group as one party. With signatures the proof fails, because the Byzantine party cannot simulate the honest copies' signatures.
 :::
 
-::: q PS4.30 | Authenticated agreement, and broadcast | explain
-*Easy.* State the authenticated Byzantine agreement protocol and show how the Byzantine agreement problem can be reduced to the broadcast problem.
+::: q PS4.30 | Authenticated agreement, and broadcast | explain | hard bank:easy
+State the authenticated Byzantine agreement protocol and show how the Byzantine agreement problem can be reduced to the broadcast problem.
 == ask
 Now everyone can **sign** messages, and signatures cannot be forged. Describe the protocol by Dolev and Strong, in which one sender tells everyone a value. Then show how to get agreement out of such a broadcast.
 == use
@@ -402,8 +406,8 @@ A **blockchain** is a list of blocks, in which each block contains the hash of t
 
 **The longest chain rule.** If two blocks appear at the same time, the chain splits into a **fork**. Miners extend the longest chain, and the shorter branch is dropped. Blocks in a dropped branch earn nothing.
 
-::: q PS4.31 | Proof of work and hash properties | compute
-*Medium.* Miners look for a nonce such that the block header hashes to a value below $T$. $H$ is a random oracle with 256-bit outputs. (a) For $T=2^{200}$, what is the probability that a single hash evaluation gives a valid block? What is the expected number of evaluations? (b) Explain why the puzzle strictly requires preimage resistance. (c) Does it strictly require collision resistance? Say whether an attacker who can find arbitrary collisions gains a meaningful advantage in mining.
+::: q PS4.31 | Proof of work and hash properties | compute | medium
+Miners look for a nonce such that the block header hashes to a value below $T$. $H$ is a random oracle with 256-bit outputs. (a) For $T=2^{200}$, what is the probability that a single hash evaluation gives a valid block? What is the expected number of evaluations? (b) Explain why the puzzle strictly requires preimage resistance. (c) Does it strictly require collision resistance? Say whether an attacker who can find arbitrary collisions gains a meaningful advantage in mining.
 == ask
 A block is valid if its 256-bit hash is below a limit $T=2^{200}$. (a) How likely is a single try to succeed, and how many tries do you need on average? (b) and (c) ask which safety level of the hash function from [[2.2]] is needed for this.
 == use
@@ -446,8 +450,8 @@ It is needed in other places. With two versions of a page that have the same has
 
 The question is how large a pool must be before this pays. Follow the pool's **lead**, which is the number of blocks by which its private chain is ahead.
 
-::: q PS4.32 | The selfish mining threshold | compute
-*Medium.* A pool with a fraction $\alpha$ of the hash power mines selfishly, and the honest miners have $1-\alpha$. The connectivity advantage is $\gamma=0$. This means that when the pool and the honest network have competing blocks of the same height, honest miners build on the honest block. Derive the threshold fraction $\alpha$ above which selfish mining gives a higher relative revenue than honest mining.
+::: q PS4.32 | The selfish mining threshold | compute | hard bank:medium
+A pool with a fraction $\alpha$ of the hash power mines selfishly, and the honest miners have $1-\alpha$. The connectivity advantage is $\gamma=0$. This means that when the pool and the honest network have competing blocks of the same height, honest miners build on the honest block. Derive the threshold fraction $\alpha$ above which selfish mining gives a higher relative revenue than honest mining.
 == ask
 A group of miners (a "pool") with a share $\alpha$ of the hash power plays a trick. The miners keep every block they find a secret and go on working on the next one. From which $\alpha$ onwards does this earn more than playing fair? $\gamma=0$ means that in a tie, all the others side with the honest block.
 == use

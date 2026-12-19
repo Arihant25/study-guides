@@ -25,6 +25,8 @@ const BANKS = [
   { id: 'PS4', name: 'Problem Set 4, the end-sem set', date: 'April 2026', count: 32 },
 ];
 const TYPES = { attack: 'Break it', reduce: 'Prove by reduction', counter: 'Prove or disprove', count: 'Count or use algebra', compute: 'Compute', explain: 'Explain or design' };
+const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const level = l => `<span class="lv ${l}"><i aria-hidden="true"></i>${LEVELS[l]}</span>`;
 const URL = 'https://arihant25.github.io/study-guides/pois/2026/';
 
 const css = fs.readFileSync('src/style.css', 'utf8'), js = fs.readFileSync('src/site.js', 'utf8'), gtag = fs.readFileSync('src/gtag.html', 'utf8').trim();
@@ -90,10 +92,10 @@ for (const p of PAGES) {
       sec = { num: m[1] || '', title: m[2], id: m[3], min: +m[4] || 0, page: p, qs: [] }; p.secs.push(sec);
       if (sec.num) { if (!sec.min) fail(`no time estimate: ${sec.num}`); if (SEC[sec.num]) fail('two sections ' + sec.num); SEC[sec.num] = sec; }
     } else if (/^## /.test(line)) fail('bad heading: ' + line);
-    m = /^::: q (\w+)\.(\d+) \| (.+?) \| (\w+)$/.exec(line);
+    m = /^::: q (\w+)\.(\d+) \| (.+?) \| (\w+) \| (\w+)(?: bank:(\w+))?$/.exec(line);
     if (m) {
-      const id = `${m[1]}.${m[2]}`; if (Q[id]) fail('question twice: ' + id); if (!TYPES[m[4]]) fail('bad type in ' + id);
-      Q[id] = { id, bank: m[1], k: +m[2], title: m[3], type: m[4], page: p, anchor: id.toLowerCase().replace('.', '-') }; sec.qs.push(Q[id]);
+      const id = `${m[1]}.${m[2]}`; if (Q[id]) fail('question twice: ' + id); if (!TYPES[m[4]]) fail('bad type in ' + id); if (!LEVELS[m[5]]) fail('bad difficulty in ' + id);
+      Q[id] = { id, bank: m[1], k: +m[2], title: m[3], type: m[4], level: m[5], bankLevel: m[6], page: p, anchor: id.toLowerCase().replace('.', '-') }; sec.qs.push(Q[id]);
     } else if (/^::: q /.test(line)) fail('bad question line: ' + line);
   }
 }
@@ -166,7 +168,7 @@ function makeRenderer(page) {
     for (let i = 1; i < bits.length; i += 2) { if (!(bits[i] in parts)) fail('bad part ' + bits[i] + ' in ' + id); parts[bits[i]] = bits[i + 1]; }
     for (const k of ['ask', 'use', 'idea', 'write']) if (!parts[k].trim()) fail(`${id} has no "${k}" part`);
     return `<article class="q" id="${q.anchor}" data-q="${id}">
-<header><a class="qid" href="#${q.anchor}">${q.bank}<b>${q.k}</b></a><div><h3>${md(q.title, true)}</h3><p class="qt">${TYPES[q.type]}</p></div><button class="tick" type="button" aria-pressed="false" data-tick="${id}"><i></i>Done</button></header>
+<header><a class="qid" href="#${q.anchor}">${q.bank}<b>${q.k}</b></a><div><h3>${md(q.title, true)}</h3><p class="qt">${level(q.level)}<span>${TYPES[q.type]}</span>${q.bankLevel ? `<span>The bank calls it ${q.bankLevel}</span>` : ''}</p></div><button class="tick" type="button" aria-pressed="false" data-tick="${id}"><i></i>Done</button></header>
 <div class="stmt">${md(stmt)}</div>
 <div class="ask"><h4>In plain words</h4>${md(parts.ask)}</div>
 <details class="hint"><summary>Hint</summary>${md(parts.use)}</details>
@@ -197,8 +199,8 @@ function makeRenderer(page) {
   // generated pieces
   const times = () => `<div class="tbl" tabindex="0"><table><thead><tr><th>Section</th><th>Bank questions</th><th class="n">Time</th></tr></thead><tbody>${page.secs.filter(s => s.num).map(s => `<tr><td><a href="#${s.id}">${s.num} ${md(s.title, true)}</a></td><td>${s.qs.map(q => `<a class="qq" href="#${q.anchor}">${q.bank}&nbsp;${q.k}</a>`).join(' ') || 'background'}</td><td class="n">${dur(s.min)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Whole page</td><td>${page.secs.reduce((a, s) => a + s.qs.length, 0) || 'No'} questions</td><td class="n">${dur(sum(page))}</td></tr></tfoot></table></div>`;
   const plan = () => `<div class="tbl" tabindex="0"><table><thead><tr><th>Page</th><th>Questions solved</th><th class="n">Time</th></tr></thead><tbody>${PAGES.filter(p => sum(p) && p.slug).map(p => `<tr><td><a href="${href(p)}">${p.n}. ${p.title}</a></td><td>${p.secs.reduce((a, s) => a + s.qs.length, 0) || 'background'}</td><td class="n">${dur(sum(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td>Everything</td><td>${total}</td><td class="n">${dur(PAGES.filter(p => p.slug).reduce((a, p) => a + sum(p), 0))}</td></tr></tfoot></table></div>`;
-  const grid = () => BANKS.map(b => `<section class="bank" data-bank="${b.id}"><h2 id="${b.id.toLowerCase()}">${b.name}</h2><p class="bankmeta">${b.date}. ${b.count} questions, <span data-count="${b.id}">0</span> ticked.</p><ol class="qlist">${Array.from({ length: b.count }, (_, i) => Q[`${b.id}.${i + 1}`]).filter(Boolean).map(q => `<li data-type="${q.type}" data-q="${q.id}"><a href="${href(q.page, q.anchor)}"><b>${q.k}</b><span>${md(q.title, true)}<small>${TYPES[q.type]}</small></span></a><button class="tick" type="button" aria-pressed="false" data-tick="${q.id}" aria-label="${q.bank} ${q.k} done"><i></i></button></li>`).join('')}</ol></section>`).join('');
-  const filters = () => `<div class="filters" role="group" aria-label="Show one kind of question">${Object.entries(TYPES).map(([t, n]) => `<button type="button" data-filter="${t}" aria-pressed="false">${n} <span>${Object.values(Q).filter(q => q.type === t).length}</span></button>`).join('')}</div>`;
+  const grid = () => BANKS.map(b => `<section class="bank" data-bank="${b.id}"><h2 id="${b.id.toLowerCase()}">${b.name}</h2><p class="bankmeta">${b.date}. ${b.count} questions, <span data-count="${b.id}">0</span> ticked.</p><ol class="qlist">${Array.from({ length: b.count }, (_, i) => Q[`${b.id}.${i + 1}`]).filter(Boolean).map(q => `<li data-type="${q.type}" data-level="${q.level}" data-q="${q.id}"><a href="${href(q.page, q.anchor)}"><b>${q.k}</b><span>${md(q.title, true)}<small>${level(q.level)}${TYPES[q.type]}</small></span></a><button class="tick" type="button" aria-pressed="false" data-tick="${q.id}" aria-label="${q.bank} ${q.k} done"><i></i></button></li>`).join('')}</ol></section>`).join('');
+  const filters = () => `<div class="filters" role="group" aria-label="Show one difficulty">${Object.keys(LEVELS).map(l => `<button type="button" data-filter="${l}" data-by="level" aria-pressed="false">${level(l)} <span>${Object.values(Q).filter(q => q.level === l).length}</span></button>`).join('')}</div><div class="filters" role="group" aria-label="Show one kind of question">${Object.entries(TYPES).map(([t, n]) => `<button type="button" data-filter="${t}" data-by="type" aria-pressed="false">${n} <span>${Object.values(Q).filter(q => q.type === t).length}</span></button>`).join('')}</div>`;
   return { root, href, md, blocks, gen: { times, plan, grid, filters } };
 }
 

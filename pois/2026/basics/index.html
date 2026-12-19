@@ -205,7 +205,11 @@ tfoot td{font-weight:700; border-bottom:0} .n{white-space:nowrap; text-align:rig
 .q header{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 18px; align-items:start; margin-bottom:12px}
 .qid{font:600 .82rem/1 var(--mono); text-decoration:none; color:var(--soft); min-width:3.1rem; padding-top:3px}
 .qid b{display:block; font:800 2.3rem/.95 var(--head); font-stretch:80%; color:var(--ink); margin-top:5px; font-variant-numeric:tabular-nums} .qid:hover b{color:var(--red)}
-.q h3{margin:0 0 3px; font-size:1.3rem} .qt{margin:0; color:var(--soft); font-size:.93rem}
+.q h3{margin:0 0 3px; font-size:1.3rem} .qt{margin:4px 0 0; color:var(--soft); font-size:.93rem; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center}
+/* difficulty: a pill with one, two or three filled steps */
+.lv{display:inline-flex; align-items:center; gap:7px; padding:1px 10px 1px 8px; border:1.5px solid var(--line); border-radius:99px; color:var(--ink); font-size:.85rem; font-weight:600; line-height:1.5; white-space:nowrap}
+.lv i{width:15px; height:12px; --on:33.4%; background:linear-gradient(90deg,currentColor var(--on),color-mix(in srgb,currentColor 24%,transparent) 0); clip-path:polygon(0 62%,27% 62%,27% 100%,36% 100%,36% 31%,63% 31%,63% 100%,73% 100%,73% 0,100% 0,100% 100%,0 100%)}
+.lv.medium i{--on:68%} .lv.hard i{--on:100%}
 .tick{min-height:44px; min-width:44px; padding:0; border:0; background:none; display:inline-flex; align-items:center; justify-content:flex-end; gap:9px; font-weight:500; font-size:.93rem; color:var(--soft)}
 .tick i{flex:none; width:22px; height:22px; border:1.5px solid var(--soft); border-radius:5px; position:relative; transition:background-color .15s,border-color .15s}
 .tick i::after{content:""; position:absolute; inset:0; background:var(--paper); clip-path:polygon(22% 51%,30% 43%,43% 56%,70% 28%,78% 36%,43% 72%); opacity:0; transition:opacity .15s}
@@ -238,7 +242,7 @@ details::details-content{height:0; overflow:clip; transition:height .22s ease,co
 .bank h2{margin:2em 0 .15em} .bankmeta{color:var(--soft)}
 .qlist{list-style:none; padding:0; margin:0; max-width:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); column-gap:28px} .qlist li{margin:0; border-top:1px solid var(--line); display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start} .qlist .tick{min-height:48px} .qlist li[hidden],.bank[hidden]{display:none}
 .qlist a{display:grid; grid-template-columns:2.6rem minmax(0,1fr); min-height:60px; padding:10px 0; text-decoration:none; line-height:1.3; align-items:start}
-.qlist b{font:800 1.4rem/1 var(--head); font-stretch:80%; font-variant-numeric:tabular-nums} .qlist small{display:block; color:var(--soft); font-size:.85rem; margin-top:2px}
+.qlist b{font:800 1.4rem/1 var(--head); font-stretch:80%; font-variant-numeric:tabular-nums} .qlist small .lv{margin:3px 8px 0 0; font-size:.8rem} .qlist .on .lv{color:inherit} .filters .lv{border:0; padding:0; color:inherit; font-size:inherit; margin-right:4px} .qlist small{display:block; color:var(--soft); font-size:.85rem; margin-top:2px}
 .qlist .on a{color:var(--soft)}
 
 /* one-time pad demo */
@@ -273,11 +277,12 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
   <a class="find" href="../questions/">Questions</a>
   <button class="theme" id="theme" type="button">Theme: auto</button>
 </div><div class="prog" aria-hidden="true"><i id="prog"></i></div></header>
-<div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">B</p><div><h1>Basics</h1><p class="lead">Everything that the problem sets assume you already know. You need no background in security, and only school maths. Go slowly here, because every later page uses this one.</p></div></div></div>
+<div class="mast"><div class="mastin"><p class="pn" aria-hidden="true">B</p><div><h1>Basics</h1><p class="lead">Start here if you have never studied security. This page begins with school maths and explains every symbol that you will need later.</p></div></div></div>
 <div class="wrap">
 <nav class="side" id="side" aria-label="On this page"><p>On this page</p><ol><li><a href="#maths"><b>B.0</b><span>The school maths you need</span></a></li><li><a href="#symbols"><b>B.1</b><span>Reading the symbols</span></a></li><li><a href="#chance"><b>B.2</b><span>Chance</span></a></li><li><a href="#negligible"><b>B.3</b><span>Negligible and polynomial</span></a></li><li><a href="#mod"><b>B.4</b><span>Arithmetic with remainders</span></a></li><li><a href="#games"><b>B.5</b><span>Security as a game</span></a></li><li><a href="#patterns"><b>B.6</b><span>The proof patterns</span></a></li><li><a href="#tools"><b>B.7</b><span>Which tool for which question</span></a></li></ol></nav>
 <main id="main">
-<p>The banks use about thirty symbols and six kinds of argument again and again. Learn them here once and most questions turn into a pattern you recognise.</p>
+<p>The questions in this course look frightening mainly because of their symbols. Behind the symbols there are only a few ideas, and you will meet them here one at a time with small numbers.</p>
+<p>The first five sections are about the maths and the symbols. In <a class="ref" href="#games">section B.5</a> you see what it means to call something &quot;secure&quot;, and in <a class="ref" href="#patterns">section B.6</a> how to prove it. Those two are the hardest on this page, so do not worry if they are not fully clear the first time. Come back to them after you have solved a few questions.</p>
 <div class="tbl" tabindex="0"><table><thead><tr><th>Section</th><th>Bank questions</th><th class="n">Time</th></tr></thead><tbody><tr><td><a href="#maths">B.0 The school maths you need</a></td><td>background</td><td class="n">30 min</td></tr><tr><td><a href="#symbols">B.1 Reading the symbols</a></td><td>background</td><td class="n">25 min</td></tr><tr><td><a href="#chance">B.2 Chance</a></td><td>background</td><td class="n">35 min</td></tr><tr><td><a href="#negligible">B.3 Negligible and polynomial</a></td><td>background</td><td class="n">30 min</td></tr><tr><td><a href="#mod">B.4 Arithmetic with remainders</a></td><td>background</td><td class="n">40 min</td></tr><tr><td><a href="#games">B.5 Security as a game</a></td><td>background</td><td class="n">35 min</td></tr><tr><td><a href="#patterns">B.6 The proof patterns</a></td><td>background</td><td class="n">55 min</td></tr><tr><td><a href="#tools">B.7 Which tool for which question</a></td><td>background</td><td class="n">15 min</td></tr></tbody><tfoot><tr><td>Whole page</td><td>No questions</td><td class="n">4 h 25 min</td></tr></tfoot></table></div>
 <h2 id="maths"><span class="num">B.0</span>The school maths you need<span class="est"><span class="sr">, time to budget </span>30 min</span></h2><p>The guide uses no maths beyond what is in this section. If you still remember it from class 11, you can skip ahead.</p>
 <p><strong>Powers of 2.</strong> <math><msup><mn>2</mn><mi>n</mi></msup></math> means 2 multiplied by itself <math><mi>n</mi></math> times, so <span class="nb"><math><mrow><msup><mn>2</mn><mn>3</mn></msup><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>2</mn><mo>⋅</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math>.</span> We need these all the time. There are <math><msup><mn>2</mn><mi>n</mi></msup></math> different strings of <math><mi>n</mi></math> bits (each position can be filled in two ways). Powers of 2 grow very fast. <math><msup><mn>2</mn><mn>10</mn></msup></math> is about a thousand and <math><msup><mn>2</mn><mn>20</mn></msup></math> is about ten lakh. A laptop that does a hundred crore steps per second would need more than 3 crore years for <math><msup><mn>2</mn><mn>80</mn></msup></math> steps.</p>
@@ -665,11 +670,13 @@ footer{margin-top:44px; font-size:.9rem; color:var(--soft); max-width:68ch}
   }
   $('[data-tick]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.tick; if(done[k]) delete done[k]; else done[k]=1; set('pois-done',JSON.stringify(done)); show(); }); });
   show();
-  // question filter
+  // question filters: one difficulty and one kind can be on together
   var fs=$('[data-filter]');
   fs.forEach(function(b){ b.addEventListener('click',function(){
-    var on=b.getAttribute('aria-pressed')!=='true'; fs.forEach(function(x){x.setAttribute('aria-pressed',x===b&&on)});
-    $('.qlist li').forEach(function(l){ l.hidden=on&&l.dataset.type!==b.dataset.filter; });
+    var on=b.getAttribute('aria-pressed')!=='true', want={};
+    fs.forEach(function(x){ if(x.dataset.by===b.dataset.by) x.setAttribute('aria-pressed',x===b&&on); if(x.getAttribute('aria-pressed')==='true') want[x.dataset.by]=x.dataset.filter; });
+    $('.qlist li').forEach(function(l){ l.hidden=Object.keys(want).some(function(k){return l.dataset[k]!==want[k]}); });
+    document.getElementById('none').hidden=!!$('.qlist li:not([hidden])').length;
     $('.bank').forEach(function(s){ s.hidden=!s.querySelector('li:not([hidden])'); });
   }); });
   // menus close after a jump, a click outside or Escape

@@ -1,7 +1,13 @@
 desc: The Quiz 2 problem set of POIS 2026, taught and solved. Chinese remainder theorem, RSA, Miller-Rabin, El Gamal, DDH, signatures, Shamir secret sharing and two-party computation.
-lead: All 22 questions of the Quiz 2 set. The first half is about keys that can be published. The second half splits one secret among many people.
+lead: How can two people who have never met send each other secrets? This page starts from there and solves all 22 questions of the Quiz 2 set.
 
-You need remainders ([[B.4]]) and the CPA and CCA games ([[1.8]], [[2.6]]).
+Until now both people had to share a secret key beforehand. That does not work on the internet. You have never met your shopping website, and still you can send it your password safely.
+
+The solution is like an open padlock. The website gives a copy of its padlock to everybody. Anyone can lock a box with it, but only the website has the key that opens the box. The first half of this page is about making such padlocks out of numbers.
+
+The second half starts from a different problem. One secret has to be split among several people, so that a few of them together can recover it but one alone cannot.
+
+The main tool in both halves is arithmetic with remainders, so revise [[B.4]] first. Some questions also use the security games from [[1.8]] and [[2.6]].
 
 {{times}}
 
@@ -21,7 +27,7 @@ RSA works modulo $N=pq$, a product of two large primes. Anyone can know $N$. Fin
 
 For example, 8 mod 15 corresponds to the pair (8 mod 3, 8 mod 5) = (2, 3). No other number from 0 to 14 gives (2, 3).
 
-::: q Q2.4 | The Chinese remainder theorem | count
+::: q Q2.4 | The Chinese remainder theorem | count | medium
 State and prove the Chinese Remainder Theorem.
 == ask
 Show two things about a number below $p\times q$, where $p$ and $q$ share no factor. If you know its remainder on division by $p$ and by $q$, you know the number. And every pair of remainders belongs to some number.
@@ -64,7 +70,7 @@ Example. Find $x$ with $x\equiv 2\pmod 3$ and $x\equiv 3\pmod 5$. Here $2\cdot 3
 
 The **RSA assumption** says that given $N,e$ and a uniform $y\in\Z_N^*$, no PPT adversary can find $x$ with $x^e\equiv y$, except with negligible probability.
 
-::: q Q2.5 | RSA works for every x | count
+::: q Q2.5 | RSA works for every x | count | medium
 Euler's theorem shows that if $N=pq$ for distinct primes and $ed\equiv 1\pmod{\varphi(N)}$, then $(x^e)^d\equiv x\pmod N$ for all $x\in\Z_N^*$. Show that this holds for all $x\in\{0,\dots,N-1\}$.
 == ask
 RSA encrypts with $x\mapsto x^e$ and decrypts by raising to the power $d$. The usual proof that decryption gives back $x$ works only if $x$ shares no factor with $N$. Show that it is true for **every** $x$ below $N$.
@@ -98,7 +104,7 @@ The old proof failed for multiples of $p$ because such an $x$ has no inverse. Go
 If $N$ is prime, $a^{N-1}\equiv 1$. Going backwards from 1 by square roots, you can only meet 1 or $-1$. The reason is that modulo a prime $x^2\equiv 1$ has only the solutions $\pm1$. If the chain does anything else, $N$ cannot be prime. For a composite odd $N$, at least $\frac34$ of all $a$ are witnesses.
 :::
 
-::: q Q2.10 | Miller–Rabin on 2491 | compute
+::: q Q2.10 | Miller–Rabin on 2491 | compute | medium
 Use the Miller–Rabin test to check whether 2491 is composite. Give a witness, or conclude that it is probably prime by giving several numbers that are not witnesses. Show your work.
 == ask
 Is 2491 a prime? Do not search for factors. Use the Miller–Rabin test with $a=2$, and show the calculation.
@@ -171,7 +177,7 @@ Both are insecure. Encryption is deterministic. Signatures can be forged backwar
 
 A **random oracle** is an idealised hash function. It is a truly random function that everyone, including the adversary, can only evaluate by asking for one input at a time. A value $H(r)$ is completely unknown to someone who has not asked for $r$.
 
-::: q Q2.7 | RSA with a hash of the message | attack
+::: q Q2.7 | RSA with a hash of the message | attack | easy
 To encrypt $m\in\bits^\ell$ under $\langle N,e\rangle$, compute $\hat m=H(m)\cat m$ and output $[\hat m^e\bmod N]$. Here $H:\bits^\ell\to\bits^n$ and $\ell+n<\Vert N\Vert$. Is this scheme CPA-secure if $H$ is modelled as a random oracle?
 == ask
 Before applying RSA, the message gets its own hash attached in front. The result looks complicated. Is it CPA-secure?
@@ -194,7 +200,7 @@ The hash does make the input look messy, and this is what misleads people. But E
 - The random oracle does not help. It makes $H(m)$ unpredictable only to someone who cannot guess $m$. In the CPA game the adversary chose both messages.
 :::
 
-::: q Q2.11 | The same message to three people | attack
+::: q Q2.11 | The same message to three people | attack | medium
 Three users have RSA keys $\langle N_i,3\rangle$ for $i=1,2,3$, with $N_1<N_2<N_3$. To send $m\in\bits^\ell$ to all of them, pick a uniform $r\leftarrow\Z_{N_1}^*$ and send the four values $r^3\bmod N_1$, $r^3\bmod N_2$, $r^3\bmod N_3$ and $H(r)\oplus m$. Here $\Vert N_i\Vert=n\gg\ell$. (a) Show this is not CPA-secure, and that an adversary can recover $m$ even if $H$ is a random oracle. (b) Show a simple way to fix it with a ciphertext of length $3\ell+O(n)$. (c) Show a better approach with length $\ell+O(n)$.
 == ask
 Alice sends the same random number $r$ to three people. She encrypts it with each one's RSA key, and all the keys have exponent 3. She hides the real message with a pad made from $r$. (a) Show that Eve can find $r$. (b) Repair it simply. (c) Repair it without sending the long message three times.
@@ -235,7 +241,7 @@ $O(n)$ means "at most some fixed number times $n$".
 - It is CPA-secure. By (b) the first part hides $K$, so it can be replaced by an encryption of an unrelated key. Then $m$ is encrypted under a key that appears nowhere else, so the security of counter mode hides $m$. This is called **hybrid encryption**.
 :::
 
-::: q Q2.2 | Padded RSA signatures | attack
+::: q Q2.2 | Padded RSA signatures | attack | medium
 The public key is $\langle N,e\rangle$. A signature on $m\in\bits^\ell$ is made by choosing a uniform $r\in\bits^{2n-\ell-1}$ and outputting $[(r\cat m)^d\bmod N]$. (a) How can verification be done? (b) Show that the scheme is insecure.
 == ask
 To sign a message $m$, the signer puts a random string in front of it and then applies the private RSA power. The verifier does not know the random string. (a) How can he check a signature? (b) Forge one.
@@ -271,7 +277,7 @@ The attacker cannot freely choose which message he gets. But if the message has 
 - The adversary does not choose $m$ freely here. But for a short $m$, such as $\ell=O(\log n)$ bits, trying about $2^\ell$ values of $\sigma$ hits any chosen $m$.
 :::
 
-::: q Q2.6 | A weak security notion that plain RSA meets | reduce
+::: q Q2.6 | A weak security notion that plain RSA meets | reduce | medium
 Assume the RSA problem is hard. Show that the plain RSA signature scheme satisfies this weak definition. The attacker is given $\langle N,e\rangle$ and a uniform message $m\in\Z_N^*$. It succeeds if it outputs a valid signature on $m$ without making any signing queries.
 == ask
 Bare RSA signatures are unsafe in general. Show that they are still safe in one weak sense. The attacker is given **one random message** and has to sign exactly that one. He may not ask for any other signatures.
@@ -296,7 +302,7 @@ Why does this not contradict the earlier attacks? They used freedom that he does
 Both restrictions are needed. If the attacker may choose $m$, it picks $\sigma$ first and sets $m=\sigma^e$. If it may ask for signatures, it asks for signatures on $m_1$ and $m_2=m/m_1$ and multiplies them, because $(m_1m_2)^d=m_1^dm_2^d$.
 :::
 
-::: q Q2.12 | Two key pairs | counter
+::: q Q2.12 | Two key pairs | counter | medium
 $(G,S,V)$ is a secure signature scheme for messages in $\bits^n$. Generate two key pairs $(pk_0,sk_0)$ and $(pk_1,sk_1)$. Which are secure? (a) **Accept one valid.** Sign with $(S(sk_0,m),S(sk_1,m))$ and accept if **at least one** of the two is valid. (b) **Sign halves.** Sign $(m_L,m_R)$ with $(S(sk_0,m_L),S(sk_1,m_R))$ and accept if both are valid.
 == ask
 Alice has two signature keys. (a) She signs every message with both, and Bob accepts if **at least one** signature is right. (b) She signs the first half of the message with one key and the second half with the other. Bob wants both to be right. Which one is secure?
@@ -364,7 +370,7 @@ $$\langle c_1,c_2\rangle=\langle g^r,\ h^r\cdot m\rangle.$$
 
 To decrypt, compute $c_1^x=g^{rx}=h^r$ and divide, so $m=c_2/c_1^x$. Under DDH, $h^r=g^{xr}$ looks like a uniform group element, so it masks $m$ like a one-time pad. So El Gamal is CPA-secure.
 
-::: q Q2.3 | DDH gives a PRG | reduce
+::: q Q2.3 | DDH gives a PRG | reduce | easy
 $G$ is a cyclic group of prime order $q$ generated by $g$. Show that $G(\alpha,\beta)=(g^\alpha,g^\beta,g^{\alpha\beta})$, from $\Z_q^2$ to $G^3$, is a secure PRG assuming DDH holds in $G$.
 == ask
 Take two random numbers $\alpha$ and $\beta$, and output three group elements, $g^\alpha$, $g^\beta$ and $g^{\alpha\beta}$. Show that this is a pseudorandom generator if DDH is true.
@@ -386,7 +392,7 @@ So the two statements "this is a good generator" and "DDH holds" are the same st
 - **Reduction.** $\red$ receives a DDH triple, runs $D$ on it and outputs what $D$ outputs. Its advantage equals the advantage of $D$. DDH holds, so this is negligible, and the function is a secure PRG.
 :::
 
-::: q Q2.1 | An additive version of El Gamal | attack
+::: q Q2.1 | An additive version of El Gamal | attack | medium
 Let $p=2q+1$ and let $G$ be the group of squares modulo $p$, of prime order $q$ with generator $g$. The private key is $x$, and $h=g^x$. To encrypt $m\in\Z_p$, choose a uniform $r\in\Z_q$ and send $c_1=g^r\bmod p$ and $c_2=h^r+m\bmod p$. Is this CPA-secure? Prove your answer.
 == ask
 In El Gamal the message is *multiplied* by the mask. Here somebody *adds* it instead. Show that Eve can now tell two messages apart.
@@ -421,7 +427,7 @@ The counting with $u^2$ and $v^2$ in the Why steps only confirms the phrase "at 
 Ordinary El Gamal is safe here because it encrypts only $m\in G$ and multiplies. The product of a uniform square and a square is again a uniform square.
 :::
 
-::: q Q2.8 | El Gamal is not CCA-secure | attack
+::: q Q2.8 | El Gamal is not CCA-secure | attack | easy
 Prove formally that the El Gamal encryption scheme is not CCA-secure.
 == ask
 Show that El Gamal loses the CCA game from [[2.6]]. There Eve may ask for the decryption of any ciphertext other than the challenge.
@@ -450,7 +456,7 @@ This works every time. It is the same trick as flipping a bit in [[PS2.21]], wit
 A second attack changes both parts. Pick $s\in\Z_q$ with $s\ne 0$ and ask for $\langle c_1g^s,\ c_2h^s\rangle$. This is another encryption of the same $m_b$, so the answer is $m_b$ itself.
 :::
 
-::: q Q2.9 | A key exchange made of XORs | attack
+::: q Q2.9 | A key exchange made of XORs | attack | easy
 Alice picks uniform $k,r\in\bits^n$ and sends $s=k\oplus r$. Bob picks uniform $t\in\bits^n$ and sends $u=s\oplus t$. Alice sends $w=u\oplus r$. Alice outputs $k$ and Bob outputs $w\oplus t$. Show that they output the same key. Analyse the security against a passive eavesdropper.
 == ask
 Alice and Bob try to agree on a key using only XOR. They send three messages. First check that both end up with the same key. Then see what a listener can find out.
@@ -517,7 +523,7 @@ The formula is **Lagrange interpolation** evaluated at $x=0$. The polynomial $L_
 The $\lambda_i$ depend only on who takes part. All division is in $\F_p$, so multiply by inverses.
 :::
 
-::: q Q2.14 | One polynomial through t points | count
+::: q Q2.14 | One polynomial through t points | count | medium
 Let $p$ be a prime with $n<p$. Show that there is exactly one polynomial of degree $<t$ that interpolates a given set of $t$ shares. Then argue why uniqueness fails if the degree bound is relaxed to $\le t$.
 == ask
 Show that exactly one curve of degree less than $t$ goes through $t$ given points. Then show that if you allow degree $t$ as well, there are many such curves.
@@ -540,7 +546,7 @@ A nonzero polynomial of degree $d$ over a field has at most $d$ roots.
 - Their values at 0 are $f(0)+cP(0)$, with $P(0)=\pm x_1\cdots x_t\ne 0$. So every element of $\F_p$ is a possible secret, and $t$ shares give no information about it.
 :::
 
-::: q Q2.15 | A (3, 5) scheme over F19 | compute
+::: q Q2.15 | A (3, 5) scheme over F19 | compute | medium
 Over the field $\F_{19}$, generate a $(3,5)$ secret sharing scheme for the secret $s=7$. Publish all five shares. Then show step by step how any three specific shares reconstruct $s$ with Lagrange interpolation.
 == ask
 Do a full example with numbers. Share the secret 7 among five people so that any three can recover it, with arithmetic mod 19. Then recover it from three shares.
@@ -579,7 +585,7 @@ You can catch most slips by checking that the multipliers add up to 1, as they d
 In the exam choose small coefficients, and check $\lambda_1+\lambda_2+\lambda_3\equiv 1$. Here $3-3+1=1$ and $16+14+9=39\equiv 1$. This must hold, because the constant polynomial 1 is reconstructed correctly too.
 :::
 
-::: q Q2.13 | Fewer than t shares reveal nothing | count
+::: q Q2.13 | Fewer than t shares reveal nothing | count | hard
 Prove formally that any coalition of fewer than $t$ participants learns no information about the secret in Shamir's scheme. State precisely the probability space and identify the independence that you must show.
 == ask
 Prove that $t-1$ people who put their shares together learn **nothing at all** about the secret. State clearly what is random and what has to be independent of what.
@@ -605,7 +611,7 @@ The formal words in the question are there for bookkeeping. "State the probabili
 - So the coalition's belief about the secret does not change. This holds even with unlimited computing power.
 :::
 
-::: q Q2.22 | Shares cannot be shorter | count
+::: q Q2.22 | Shares cannot be shorter | count | hard
 Demonstrate that Shamir's scheme attains the minimal share length ($\log p$ bits) for information-theoretic threshold schemes. Outline why any lossless scheme with perfect privacy must have shares at least as long as the secret.
 == ask
 In Shamir's scheme each share is as long as the secret itself. Show that no perfect scheme can have shorter shares.
@@ -632,7 +638,7 @@ In Shamir's scheme the secret and the shares are both numbers from 0 to $p-1$. S
 This is the same argument as Shannon's theorem that a perfectly secret key is at least as long as the message. The last share acts as the key.
 :::
 
-::: q Q2.18 | Trading errors for shorter shares | explain
+::: q Q2.18 | Trading errors for shorter shares | explain | hard
 Explain why Shamir's scheme has zero reconstruction error. Then design a modification that allows $\epsilon>0$ reconstruction error but reduces the expected share size. Analyse the trade-off.
 == ask
 Why does Shamir's scheme never make a mistake while recovering? Then change it so that it is allowed to fail with a small chance $\epsilon$. The shares then become shorter on average. Say how much you gain.
@@ -663,7 +669,7 @@ Privacy is as good as before, since the coin has nothing to do with the secret.
 The question is open-ended, so other designs are fine. Say what the error is, show that privacy still holds, and compare the sizes.
 :::
 
-::: q Q2.19 | Catching a forged share | explain
+::: q Q2.19 | Catching a forged share | explain | hard
 Suppose one participant forges their share during reconstruction in a $(t,n)$ scheme. Give an algorithm that detects cheating when an authenticated channel is available only between the dealer and each participant, not between participants. Prove correctness.
 == ask
 While recovering the secret, one person announces a false share, and everyone gets a wrong result. The dealer has already gone home. What should he have handed out in the beginning, so that the others can catch the liar?
@@ -691,7 +697,7 @@ The dealer does this for every pair of people so that everybody can check everyb
 A simpler check works if at least $t+1$ people take part. Interpolate through $t$ of the shares and see whether the others fit. With exactly one wrong share, the $t$ correct points fix the true $f$. The wrong point is not on it. So the $t+1$ points do not lie on any polynomial of degree $<t$. This detects cheating, but with only $t+1$ shares it does not show *who* cheated.
 :::
 
-::: q Q2.20 | Choosing whom to corrupt, before or during | explain
+::: q Q2.20 | Choosing whom to corrupt, before or during | explain | hard
 Compare the security of Shamir's scheme when the adversary chooses which shares to corrupt before versus during the protocol execution. Does the scheme remain perfectly private in both cases? Justify.
 == ask
 An attacker can buy the shares of up to $t-1$ people. Does it help him if he can first look at one share and then decide whose share to buy next, in comparison with fixing all the names at the beginning?
@@ -720,7 +726,7 @@ Be careful about the limits. If he ever gets $t$ shares, all is lost. This could
 - **Limits.** If the dealer is corrupted before it erases $f$, the secret is lost. If the adversary can move from person to person over time and collect $t$ shares in total, it recovers $s$. The remedy is to refresh the shares regularly by adding a random sharing of 0.
 :::
 
-::: q Q2.21 | When a director counts twice | explain
+::: q Q2.21 | When a director counts twice | explain | easy
 In some organisations a director counts as two votes. Design and analyse a weighted-threshold version of Shamir's scheme, in which player $i$ has weight $w_i$ and the secret is recoverable if and only if the total weight of the cooperating players is $\ge T$. Show how to assign each player an appropriate number of shares without increasing the total share size asymptotically.
 == ask
 Suppose a company's director gets two votes where everybody else gets one. They want you to change Shamir's scheme so that people can have different weights like this, with the secret coming out only when the people present have a total weight of $T$ or more. You also have to show that the shares, taken all together, do not become much bigger because of it.
@@ -767,7 +773,7 @@ In **secure two-party computation** (2PC), Alice has $x$ and Bob has $y$. They w
 
 "Learns nothing more" is proved with a **simulator**. This is a program that gets only a party's own input and output and produces a transcript that looks like the real one. If it exists, the real transcript cannot have contained anything extra, since the party could have generated it alone.
 
-::: q Q2.16 | Adding and multiplying on shares | explain
+::: q Q2.16 | Adding and multiplying on shares | explain | medium
 Explain a protocol for securely computing addition and multiplication between two parties using secret sharing. Analyse correctness and privacy against a passive adversary.
 == ask
 Alice and Bob hold pieces of two secret numbers $x$ and $y$. Show how they get pieces of $x+y$ and of $xy$ without revealing the numbers. A "passive" attacker follows the rules, but tries to learn from everything he sees.
@@ -821,7 +827,7 @@ All arithmetic is in $\Z_q$ with $q$ prime.
 Every function can be written with additions and multiplications, so this computes anything. A fresh triple is needed for each multiplication. Reusing $a$ for $x$ and $x'$ would reveal $x-x'$.
 :::
 
-::: q Q2.17 | No two-message protocol for AND | explain
+::: q Q2.17 | No two-message protocol for AND | explain | hard
 Prove that no two-message protocol can securely compute the AND functionality with malicious security in the plain model, assuming only one-way functions.
 == ask
 Alice has a secret bit $x$ and Bob has a secret bit $y$. They want to learn $x\wedge y$ (1 only if both are 1) and nothing else. Show that this is impossible if Alice sends only one message and Bob sends only one message. One of them may cheat.

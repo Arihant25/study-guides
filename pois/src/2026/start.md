@@ -7,6 +7,8 @@ It is built from the four problem sets of the Spring 2026 offering, taught by Ka
 
 Every section begins with a part called **In simple words**. It explains the theory with small numbers and everyday examples, so read it before you try the questions below it.
 
+Every question is marked easy, medium or hard. If the subject is new to you, do the easy ones in a section first. Leave the hard ones for a second round.
+
 Every question has the same parts.
 
 1. The question, with its number in the bank.
@@ -58,7 +60,7 @@ The time is for a first reading in which you try every question on paper. When y
 If the exam is close and you cannot do everything, go in this order.
 
 1. **[[B.5]] and [[B.6]].** They teach the games and the six proof patterns, which come back in almost every question.
-2. **The page for your next exam.** Read the parts called "In simple words" and then begin with the "Break it" questions. They are short and you can get full marks in them.
+2. **The page for your next exam.** Read the parts called "In simple words" and then do the easy questions. They are short and you can get full marks in them.
 3. **The reductions on that page.** Once you have understood one of them completely, you will see that the others follow the same steps.
 4. **The [[sheet]].** Questions often begin by asking for a definition, so keep these ready.
 

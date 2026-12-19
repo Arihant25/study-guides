@@ -1,7 +1,9 @@
 desc: The background for Principles of Information Security, from zero. Bit strings and XOR, probability, negligible functions, modular arithmetic, security games, reductions, hybrid arguments and counterexamples.
-lead: Everything that the problem sets assume you already know. You need no background in security, and only school maths. Go slowly here, because every later page uses this one.
+lead: Start here if you have never studied security. This page begins with school maths and explains every symbol that you will need later.
 
-The banks use about thirty symbols and six kinds of argument again and again. Learn them here once and most questions turn into a pattern you recognise.
+The questions in this course look frightening mainly because of their symbols. Behind the symbols there are only a few ideas, and you will meet them here one at a time with small numbers.
+
+The first five sections are about the maths and the symbols. In [[B.5]] you see what it means to call something "secure", and in [[B.6]] how to prove it. Those two are the hardest on this page, so do not worry if they are not fully clear the first time. Come back to them after you have solved a few questions.
 
 {{times}}
 

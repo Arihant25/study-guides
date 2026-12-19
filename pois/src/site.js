@@ -16,11 +16,13 @@
   }
   $('[data-tick]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.tick; if(done[k]) delete done[k]; else done[k]=1; set('pois-done',JSON.stringify(done)); show(); }); });
   show();
-  // question filter
+  // question filters: one difficulty and one kind can be on together
   var fs=$('[data-filter]');
   fs.forEach(function(b){ b.addEventListener('click',function(){
-    var on=b.getAttribute('aria-pressed')!=='true'; fs.forEach(function(x){x.setAttribute('aria-pressed',x===b&&on)});
-    $('.qlist li').forEach(function(l){ l.hidden=on&&l.dataset.type!==b.dataset.filter; });
+    var on=b.getAttribute('aria-pressed')!=='true', want={};
+    fs.forEach(function(x){ if(x.dataset.by===b.dataset.by) x.setAttribute('aria-pressed',x===b&&on); if(x.getAttribute('aria-pressed')==='true') want[x.dataset.by]=x.dataset.filter; });
+    $('.qlist li').forEach(function(l){ l.hidden=Object.keys(want).some(function(k){return l.dataset[k]!==want[k]}); });
+    document.getElementById('none').hidden=!!$('.qlist li:not([hidden])').length;
     $('.bank').forEach(function(s){ s.hidden=!s.querySelector('li:not([hidden])'); });
   }); });
   // menus close after a jump, a click outside or Escape

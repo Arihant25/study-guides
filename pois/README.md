@@ -28,7 +28,7 @@ Blocks start with `::: kind` and end with `:::`.
 
 | Block | Use |
 |---|---|
-| `::: q PS1.2 \| Title \| type` | one bank question, with the parts `== ask` (in plain words), `== use` (hint), `== idea` (solution in simple words), `== write` (exam answer) and an optional `== note`. Types are `attack`, `reduce`, `counter`, `count`, `compute` and `explain` |
+| `::: q PS1.2 \| Title \| type \| easy` | one bank question, with the parts `== ask` (in plain words), `== use` (hint), `== idea` (solution in simple words), `== write` (exam answer) and an optional `== note`. Types are `attack`, `reduce`, `counter`, `count`, `compute` and `explain`. The difficulty is `easy`, `medium` or `hard`. Add `bank:easy` after it if the bank prints a different label |
 | `::: game Title \| Left \| Right` | a protocol or security game, with rows `C:`, `A:`, `C>`, `A>`, `W:` and `...` |
 | `::: exam Title` | lines to write in the exam |
 | `::: def`, `reading`, `remember`, `warn`, `try` | boxes |

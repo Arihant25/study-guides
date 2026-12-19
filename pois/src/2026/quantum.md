@@ -1,7 +1,11 @@
 desc: The quantum half of the POIS 2026 end-sem problem set, taught from zero and solved. Qubits, Pauli matrices, BB84, teleportation, no-cloning, EPR, the CHSH inequality and Shor's algorithm.
-lead: Questions 8 to 28 of Problem Set 4. You need only vectors, 2 × 2 matrices and complex numbers. No physics is assumed.
+lead: What changes when a message is carried by tiny particles of light? You need no physics for this page. It solves questions 8 to 28 of Problem Set 4.
 
-These questions are more mechanical than the rest of the course. Most of them multiply small matrices or expand brackets. The bank's easy, medium and hard labels are repeated here.
+An ordinary message can be copied without anybody knowing. A message written on single particles of light cannot, because reading a particle can change it. So two people can notice when somebody is listening. You will use that fact again and again on this page.
+
+The word "quantum" sounds frightening, but in these questions you mostly multiply 2 × 2 matrices and expand brackets. That is easier than it sounds. All the maths you need is in [[5.1]], including complex numbers.
+
+Section [[5.6]] is different. There you see how a quantum computer could break RSA. The matrices are hardly needed for it, so you can even start there.
 
 {{times}}
 
@@ -62,8 +66,8 @@ For example, measuring $\ket+$ in the computational basis gives 0 or 1 with prob
 
 More words. $A$ is **Hermitian** if $A^\dagger=A$, and **normal** if $A^\dagger A=AA^\dagger$. A **projector** onto a subspace with orthonormal basis $\ket1,\dots,\ket k$ is $P=\sum_i\kb ii$.
 
-::: q PS4.8 | Three dependent vectors | compute
-*Easy.* Show that the vectors $(1,-1)$, $(1,2)$ and $(2,1)$ are linearly dependent.
+::: q PS4.8 | Three dependent vectors | compute | easy
+Show that the vectors $(1,-1)$, $(1,2)$ and $(2,1)$ are linearly dependent.
 == ask
 Three arrows are given in the plane. Show that one of them can be made from the other two. This is called **linearly dependent**.
 == use
@@ -82,8 +86,8 @@ So the third arrow gives no new direction. In the usual form, bring everything t
 Any three vectors in a two-dimensional space are dependent. Giving the explicit combination is still the safest answer.
 :::
 
-::: q PS4.9 | Pauli matrices as outer products | compute
-*Easy.* Write each of the Pauli operators $X$, $Y$, $Z$ in outer-product notation $\kb\cdot\cdot$ in the basis $\ket0,\ket1$.
+::: q PS4.9 | Pauli matrices as outer products | compute | easy
+Write each of the Pauli operators $X$, $Y$, $Z$ in outer-product notation $\kb\cdot\cdot$ in the basis $\ket0,\ket1$.
 == ask
 Write the three matrices $X$, $Y$ and $Z$ using the brackets $\ket\cdot\bra\cdot$ in place of the square table.
 == use
@@ -106,8 +110,8 @@ There is also a nice way to read it. $\kb10$ means "take 0 and make it 1". So $X
 - **Check for $X$.** $X\ket0=\ket0\bk10+\ket1\bk00=0+\ket1=\ket1$, as it should be.
 :::
 
-::: q PS4.10 | Eigenvectors of the Pauli matrices | compute
-*Medium.* Find the eigenvalues, eigenvectors and spectral representations $\sum_i\lambda_i\kb{v_i}{v_i}$ of $X$, $Y$ and $Z$.
+::: q PS4.10 | Eigenvectors of the Pauli matrices | compute | medium
+Find the eigenvalues, eigenvectors and spectral representations $\sum_i\lambda_i\kb{v_i}{v_i}$ of $X$, $Y$ and $Z$.
 == ask
 For most vectors, a matrix turns them into another direction. Some special vectors keep their direction and only get multiplied by a number. These are the **eigenvectors**, and the numbers are the **eigenvalues**. Find them for $X$, $Y$ and $Z$.
 == use
@@ -135,8 +139,8 @@ Solve $\det(A-\lambda I)=0$. All three matrices have trace 0 and determinant $-1
 - $$\kb++-\kb--=\tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}-\tfrac12\begin{pmatrix}1&-1\\-1&1\end{pmatrix}=\begin{pmatrix}0&1\\1&0\end{pmatrix}$$
 :::
 
-::: q PS4.11 | Projectors, Hermitian and unitary matrices | count
-*Medium.* (a) Show that any projector $P$ satisfies $P^2=P$. (b) Show that a normal matrix is Hermitian if and only if it has real eigenvalues. (c) Show that if $U$ and $V$ are unitary, then $U\otimes V$ is unitary.
+::: q PS4.11 | Projectors, Hermitian and unitary matrices | count | medium
+(a) Show that any projector $P$ satisfies $P^2=P$. (b) Show that a normal matrix is Hermitian if and only if it has real eigenvalues. (c) Show that if $U$ and $V$ are unitary, then $U\otimes V$ is unitary.
 == ask
 Three short proofs. (a) A projector applied twice does the same as once. (b) A normal matrix equals its own adjoint exactly when its eigenvalues are real. (c) If two matrices are unitary, so is their tensor product.
 == use
@@ -202,8 +206,8 @@ Alice has a random data bit $a$ and a random basis bit $b$. She sends one of fou
 
 **Why it is secure.** Eve does not know the basis. If she measures in the wrong one, she disturbs the qubit. Then Bob gets a wrong bit half the time, even in the right basis. She guesses wrong half the time, so measuring everything causes 25% errors.
 
-::: q PS4.12 | Matching bases give equal bits | compute
-*Easy.* Alice sends $\ket{\psi_{a_kb_k}}$ with $\ket{\psi_{00}}=\ket0$, $\ket{\psi_{10}}=\ket1$, $\ket{\psi_{01}}=\ket+$, $\ket{\psi_{11}}=\ket-$. Bob measures in basis $b_k'$ and gets $a_k'$. There is no noise and no eavesdropper. Show that (a) if $b_k'\ne b_k$, then $a_k'$ is random and uncorrelated with $a_k$, and (b) if $b_k'=b_k$, then $a_k'=a_k$.
+::: q PS4.12 | Matching bases give equal bits | compute | easy
+Alice sends $\ket{\psi_{a_kb_k}}$ with $\ket{\psi_{00}}=\ket0$, $\ket{\psi_{10}}=\ket1$, $\ket{\psi_{01}}=\ket+$, $\ket{\psi_{11}}=\ket-$. Bob measures in basis $b_k'$ and gets $a_k'$. There is no noise and no eavesdropper. Show that (a) if $b_k'\ne b_k$, then $a_k'$ is random and uncorrelated with $a_k$, and (b) if $b_k'=b_k$, then $a_k'=a_k$.
 == ask
 Show by calculation that (a) with the wrong reader Bob gets a pure coin toss and (b) with the right reader he gets exactly Alice's bit.
 == use
@@ -231,8 +235,8 @@ Do this for all four states that Alice can send, and you have answered the whole
 - The other outcome has probability 0, because the basis vectors are orthogonal. So $a_k'=a_k$ with certainty.
 :::
 
-::: q PS4.13 | The random sample test | count
-*Medium.* Alice and Bob compare a random $n$ of their $2n$ bits. The probability of fewer than $\delta n$ errors in the check bits and more than $(\delta+\epsilon)n$ errors in the other $n$ bits is less than $\exp[-O(\epsilon^2n)]$ for large $n$. (1) Assume there are $\mu n$ errors in the $2n$ bits, $0\le\mu\le2$. If there are $\delta n$ errors on the check bits and $(\delta+\epsilon)n$ on the rest, show $\delta=(\mu-\epsilon)/2$. Use this to show $p\le\binom{2n}n^{-1}\binom{\mu n}{\delta n}\binom{(2-\mu)n}{(\delta+\epsilon)n}$. (2) With Stirling's approximation, show $p\le\exp[-O(\epsilon^2n)]$.
+::: q PS4.13 | The random sample test | count | hard bank:medium
+Alice and Bob compare a random $n$ of their $2n$ bits. The probability of fewer than $\delta n$ errors in the check bits and more than $(\delta+\epsilon)n$ errors in the other $n$ bits is less than $\exp[-O(\epsilon^2n)]$ for large $n$. (1) Assume there are $\mu n$ errors in the $2n$ bits, $0\le\mu\le2$. If there are $\delta n$ errors on the check bits and $(\delta+\epsilon)n$ on the rest, show $\delta=(\mu-\epsilon)/2$. Use this to show $p\le\binom{2n}n^{-1}\binom{\mu n}{\delta n}\binom{(2-\mu)n}{(\delta+\epsilon)n}$. (2) With Stirling's approximation, show $p\le\exp[-O(\epsilon^2n)]$.
 == ask
 Alice and Bob have $2n$ bits and compare a random half of them openly. If that half has few mistakes, they believe that the other half is good too. Show that they are wrong only with a tiny chance. The formula printed in the question has a mistake, so you also have to correct it.
 == use
@@ -281,8 +285,8 @@ If you are short of time, learn part (1) with the correction. Those are the sure
 If the exact question appears with the misprint, say in one line why $(1-\delta)n$ is right, and continue with it. The rest of the proof does not work with the printed form.
 :::
 
-::: q PS4.14 | Perfect distinguishing would break BB84 | attack
-*Medium.* Show that if Eve could distinguish non-orthogonal quantum states perfectly, she could compromise BB84 and all QKD protocols based on the same principles. Explain precisely how she would get the full key without disturbing the channel, and why this conflicts with the no-cloning theorem.
+::: q PS4.14 | Perfect distinguishing would break BB84 | attack | medium
+Show that if Eve could distinguish non-orthogonal quantum states perfectly, she could compromise BB84 and all QKD protocols based on the same principles. Explain precisely how she would get the full key without disturbing the channel, and why this conflicts with the no-cloning theorem.
 == ask
 Imagine Eve gets hold of a magic device that can look at a qubit and say which of the four BB84 states it is in, without ever being wrong. Show that she could then read the whole key without Alice or Bob noticing anything. Then explain why nobody can build such a device.
 == use
@@ -328,8 +332,8 @@ They are made from $\ket{xy}$ by a Hadamard gate on the first qubit, followed by
 
 **Order of gates.** In a circuit drawing, time runs from left to right. In a matrix product the rightmost matrix acts first. So "first $A$, then $B$" is the matrix $BA$.
 
-::: q PS4.15 | Measuring in the Bell basis | compute
-*Easy.* Show that the two-qubit circuit $(\text{CNOT with qubit 1 as control})\circ(H\otimes I)$, followed by a computational basis measurement, performs a measurement in the Bell basis. Show that its POVM elements are the four projectors onto the Bell states. What are the corresponding measurement operators?
+::: q PS4.15 | Measuring in the Bell basis | compute | easy
+Show that the two-qubit circuit $(\text{CNOT with qubit 1 as control})\circ(H\otimes I)$, followed by a computational basis measurement, performs a measurement in the Bell basis. Show that its POVM elements are the four projectors onto the Bell states. What are the corresponding measurement operators?
 == ask
 A small circuit with two gates is followed by an ordinary measurement. Show that together they tell you which of the four Bell states you had. Then write down the matrices that describe this measurement.
 == use
@@ -372,8 +376,8 @@ After this circuit the qubits are in the state $\ket{xy}$, not in $\ket{\beta_{x
 
 $$\operatorname{tr}_B\big(\kb{a_1}{a_2}\otimes\kb{b_1}{b_2}\big)=\kb{a_1}{a_2}\cdot\bk{b_2}{b_1}.$$
 
-::: q PS4.16 | Half of a Bell state | compute
-*Medium.* (a) $AB$ is in the state $\ket a\ket b$ with $\ket a,\ket b$ pure. Show that the reduced density operator of $A$ alone is a pure state. (b) For each of the four Bell states, compute the reduced density operator of each qubit. Comment on what this says about local distinguishability.
+::: q PS4.16 | Half of a Bell state | compute | medium
+(a) $AB$ is in the state $\ket a\ket b$ with $\ket a,\ket b$ pure. Show that the reduced density operator of $A$ alone is a pure state. (b) For each of the four Bell states, compute the reduced density operator of each qubit. Comment on what this says about local distinguishability.
 == ask
 Two qubits are in a known state, but you hold only **one** of them. What can you say about your qubit alone? Do this (a) for a pair with no link, and (b) for the four Bell states.
 == use
@@ -416,8 +420,8 @@ $$+\ \ket{10}(\alpha\ket0-\beta\ket1)+\ket{11}(\alpha\ket1-\beta\ket0)\big].$$
 
 Alice gets two bits $M_1M_2$ and sends them to Bob. He applies $X$ if $M_2=1$ and then $Z$ if $M_1=1$, and has $\ket\psi$. Nothing travels faster than light, since Bob's qubit is useless until the two bits arrive. Nothing is cloned either, because Alice's original was destroyed by the measurement.
 
-::: q PS4.17 | Measurements can wait | count
-*Medium.* Prove that these two circuits have the same behaviour on all inputs. **Circuit 1.** Apply a controlled-$U$ (control on qubit 1, target on qubit 2), then measure qubit 1 in the computational basis. **Circuit 2.** Measure qubit 1 first, then apply $U$ to qubit 2 if the outcome is 1. Explain how this is used in teleportation to move Alice's measurements to the end.
+::: q PS4.17 | Measurements can wait | count | medium
+Prove that these two circuits have the same behaviour on all inputs. **Circuit 1.** Apply a controlled-$U$ (control on qubit 1, target on qubit 2), then measure qubit 1 in the computational basis. **Circuit 2.** Measure qubit 1 first, then apply $U$ to qubit 2 if the outcome is 1. Explain how this is used in teleportation to move Alice's measurements to the end.
 == ask
 Circuit 1 uses the first qubit to control a gate, and measures it afterwards. Circuit 2 measures it first, and then applies the gate only if the result was 1. Show that both do the same.
 == use
@@ -465,8 +469,8 @@ An ordinary file can be copied as often as you like. An unknown qubit cannot be 
 There is no unitary $U$ such that $U\ket\psi\ket0=\ket\psi\ket\psi$ for all states $\ket\psi$. Even for just two states $\ket\psi\ne\ket\phi$, up to a phase, it is possible only if they are orthogonal.
 :::
 
-::: q PS4.18 | Cloning and distinguishing are equivalent | reduce
-*Easy.* Explain how a device that correctly identifies which of two non-orthogonal states $\ket\psi$ or $\ket\phi$ it was given could be used to build a device that clones them, in violation of no-cloning. Conversely, explain how a cloning device could be used to distinguish non-orthogonal states.
+::: q PS4.18 | Cloning and distinguishing are equivalent | reduce | medium bank:easy
+Explain how a device that correctly identifies which of two non-orthogonal states $\ket\psi$ or $\ket\phi$ it was given could be used to build a device that clones them, in violation of no-cloning. Conversely, explain how a cloning device could be used to distinguish non-orthogonal states.
 == ask
 Two imaginary machines. One can tell two similar states apart without mistakes. The other can copy them. Show that if you had one of them, you could build the other.
 == use
@@ -493,8 +497,8 @@ So now you know which one it is. In symbols, the similarity of a thousand copies
 - So each device gives the other, and neither can exist.
 :::
 
-::: q PS4.19 | A cloner for two orthogonal states | explain
-*Medium.* $\ket\psi$ and $\ket\phi$ are orthogonal states of one qubit. Design a circuit with a data qubit in one of these states and a target qubit in $\ket0$, which outputs $\ket\psi\ket\psi$ or $\ket\phi\ket\phi$. Discuss why this works for orthogonal but not for non-orthogonal states. How is cloning of orthogonal states connected to accessible information?
+::: q PS4.19 | A cloner for two orthogonal states | explain | medium
+$\ket\psi$ and $\ket\phi$ are orthogonal states of one qubit. Design a circuit with a data qubit in one of these states and a target qubit in $\ket0$, which outputs $\ket\psi\ket\psi$ or $\ket\phi\ket\phi$. Discuss why this works for orthogonal but not for non-orthogonal states. How is cloning of orthogonal states connected to accessible information?
 == ask
 For two states that are **completely different** (orthogonal), copying is possible. Draw the circuit. Say why it does not work for similar states. Then say what this has to do with the amount of information one can read out.
 == use
@@ -520,8 +524,8 @@ With two similar states you cannot even take the first step. A rotation does not
 - For non-orthogonal states it is less than one bit, by the Holevo bound. If cloning were possible, many copies would raise it to one bit ([[PS4.18]]). So the limit on accessible information and the impossibility of cloning are the same fact.
 :::
 
-::: q PS4.20 | Tensor products and the unitarity proof | count
-*Medium.* Show that $(A\otimes B)^*=A^*\otimes B^*$, $(A\otimes B)^T=A^T\otimes B^T$ and $(A\otimes B)^\dagger=A^\dagger\otimes B^\dagger$. Explain why the last one is needed to prove no-cloning by unitarity. Show how a cloning unitary $U$ with $U\ket\psi\ket0=\ket\psi\ket\psi$ leads to a contradiction when $\ket\psi$ and $\ket\phi$ are non-orthogonal.
+::: q PS4.20 | Tensor products and the unitarity proof | count | medium
+Show that $(A\otimes B)^*=A^*\otimes B^*$, $(A\otimes B)^T=A^T\otimes B^T$ and $(A\otimes B)^\dagger=A^\dagger\otimes B^\dagger$. Explain why the last one is needed to prove no-cloning by unitarity. Show how a cloning unitary $U$ with $U\ket\psi\ket0=\ket\psi\ket\psi$ leads to a contradiction when $\ket\psi$ and $\ket\phi$ are non-orthogonal.
 == ask
 First three rules for the tensor product, about conjugate, transpose and adjoint. Then use the third one to prove the no-cloning theorem.
 == use
@@ -556,8 +560,8 @@ So the number $s=\bk\psi\phi$ has to satisfy $s=s^2$. Only 0 and 1 do that. 0 me
 - If it is 0 the states are orthogonal, and if it is 1 they are the same state. For two different non-orthogonal states neither is true, which is a contradiction. So $U$ does not exist.
 :::
 
-::: q PS4.21 | Linearity forbids cloning | count
-*Hard.* A copying machine with data slot $\rho$ and target slot $\sigma$ acts by a linear map, $\rho\otimes\sigma\to\mathcal E(\rho\otimes\sigma)=\rho\otimes\rho$. Show that if $\rho_1\ne\rho_2$ satisfy $\mathcal E(\rho_1\otimes\sigma)=\rho_1\otimes\rho_1$ and $\mathcal E(\rho_2\otimes\sigma)=\rho_2\otimes\rho_2$, then for $\rho=p\rho_1+(1-p)\rho_2$ with $0<p<1$, $\mathcal E(\rho\otimes\sigma)=p(\rho_1\otimes\rho_1)+(1-p)(\rho_2\otimes\rho_2)\ne\rho\otimes\rho$.
+::: q PS4.21 | Linearity forbids cloning | count | hard
+A copying machine with data slot $\rho$ and target slot $\sigma$ acts by a linear map, $\rho\otimes\sigma\to\mathcal E(\rho\otimes\sigma)=\rho\otimes\rho$. Show that if $\rho_1\ne\rho_2$ satisfy $\mathcal E(\rho_1\otimes\sigma)=\rho_1\otimes\rho_1$ and $\mathcal E(\rho_2\otimes\sigma)=\rho_2\otimes\rho_2$, then for $\rho=p\rho_1+(1-p)\rho_2$ with $0<p<1$, $\mathcal E(\rho\otimes\sigma)=p(\rho_1\otimes\rho_1)+(1-p)(\rho_2\otimes\rho_2)\ne\rho\otimes\rho$.
 == ask
 Another proof, which uses only that the machine is **linear**. It copies two states $\rho_1$ and $\rho_2$ correctly. Show that it then must fail for a mixture of the two.
 == use
@@ -604,8 +608,8 @@ Two people who share an entangled pair get matching results, however far apart t
 
 The fact used for cheating in the next question is that $\ket{\beta_{00}}=\frac{\ket{00}+\ket{11}}{\sqrt2}=\frac{\ket{++}+\ket{--}}{\sqrt2}$. So if both people measure in the same basis, they get equal results, in **either** basis.
 
-::: q PS4.22 | Cheating at quantum coin tossing | attack
-*Easy.* In the BB84 coin-tossing protocol, Alice sends Bob photons that are all polarised in one basis, rectilinear or diagonal, and encode random bits. Describe how Alice can cheat with the EPR effect. (a) What does she transmit, and what does she keep? (b) After Bob announces his guess of her basis, what does she measure, and why does this help? (c) Why does the cheat need perfect detection and storage?
+::: q PS4.22 | Cheating at quantum coin tossing | attack | medium bank:easy
+In the BB84 coin-tossing protocol, Alice sends Bob photons that are all polarised in one basis, rectilinear or diagonal, and encode random bits. Describe how Alice can cheat with the EPR effect. (a) What does she transmit, and what does she keep? (b) After Bob announces his guess of her basis, what does she measure, and why does this help? (c) Why does the cheat need perfect detection and storage?
 == ask
 Alice and Bob want to toss a coin over the phone, and neither trusts the other. In this method Alice fixes a "kind of arrow" in secret, and Bob wins if he guesses it. Show how Alice can cheat with entangled pairs.
 == use
@@ -643,8 +647,8 @@ Now she needs the right bits for the slanted kind. She reads *her* photons with 
 The lesson is bigger than this protocol. Mayers, Lo and Chau later showed that unconditionally secure quantum bit commitment is impossible, with an attack of the same kind.
 :::
 
-::: q PS4.23 | The CHSH inequality | count
-*Medium.* Alice measures one of $Q,R\in\{\pm1\}$ and Bob measures one of $S,T\in\{\pm1\}$. Assume local realism, which means that the values exist before the measurement and that Alice's measurement does not affect Bob's. (a) Show $QS+RS+RT-QT=(Q+R)S+(R-Q)T$. (b) Show that one of the two terms is 0, so the expression is $\pm2$. (c) Deduce $E[QS]+E[RS]+E[RT]-E[QT]\le2$.
+::: q PS4.23 | The CHSH inequality | count | medium
+Alice measures one of $Q,R\in\{\pm1\}$ and Bob measures one of $S,T\in\{\pm1\}$. Assume local realism, which means that the values exist before the measurement and that Alice's measurement does not affect Bob's. (a) Show $QS+RS+RT-QT=(Q+R)S+(R-Q)T$. (b) Show that one of the two terms is 0, so the expression is $\pm2$. (c) Deduce $E[QS]+E[RS]+E[RT]-E[QT]\le2$.
 == ask
 Four values $Q,R,S,T$ are each $+1$ or $-1$. If they all exist in advance, a certain combination of them is at most 2 on average. Prove it.
 == use
@@ -683,8 +687,8 @@ This step looks simple, but in it we use the assumption that all four values exi
 Say where each assumption is used. Realism lets us write one probability $p(q,r,s,t)$ for all four values, although only two are measured in each run. Locality lets the same $S$ appear in both $QS$ and $RS$.
 :::
 
-::: q PS4.24 | Quantum mechanics breaks the bound | compute
-*Medium.* Alice and Bob share $\ket\psi=\frac{\ket{01}-\ket{10}}{\sqrt2}$ and measure $Q=Z_1$, $R=X_1$, $S=\frac{-Z_2-X_2}{\sqrt2}$, $T=\frac{Z_2-X_2}{\sqrt2}$. (a) Compute $\langle QS\rangle,\langle RS\rangle,\langle RT\rangle,\langle QT\rangle$. (b) Show that $\langle QS\rangle+\langle RS\rangle+\langle RT\rangle-\langle QT\rangle=2\sqrt2$, which violates the Bell inequality of Problem 23 (the bank says "Problem 30"). (c) Which assumptions of local realism must be given up?
+::: q PS4.24 | Quantum mechanics breaks the bound | compute | medium
+Alice and Bob share $\ket\psi=\frac{\ket{01}-\ket{10}}{\sqrt2}$ and measure $Q=Z_1$, $R=X_1$, $S=\frac{-Z_2-X_2}{\sqrt2}$, $T=\frac{Z_2-X_2}{\sqrt2}$. (a) Compute $\langle QS\rangle,\langle RS\rangle,\langle RT\rangle,\langle QT\rangle$. (b) Show that $\langle QS\rangle+\langle RS\rangle+\langle RT\rangle-\langle QT\rangle=2\sqrt2$, which violates the Bell inequality of Problem 23 (the bank says "Problem 30"). (c) Which assumptions of local realism must be given up?
 == ask
 Now do the same game with a real entangled pair. Compute the four averages and add them up. You get $2\sqrt2\approx2.83$, which is more than 2.
 == use
@@ -763,8 +767,8 @@ For $\gcd(x,N)=1$, the **order** of $x$ modulo $N$ is the smallest $r\ge1$ with 
 
 For an odd $N$ that is not a prime power, step 5 succeeds for at least half of all $x$.
 
-::: q PS4.25 | The order of 5 modulo 21 | compute
-*Easy.* Show that the order of $x=5$ modulo $N=21$ is 6. Verify that $5^6\equiv1\pmod{21}$ and that no smaller positive exponent works.
+::: q PS4.25 | The order of 5 modulo 21 | compute | easy
+Show that the order of $x=5$ modulo $N=21$ is 6. Verify that $5^6\equiv1\pmod{21}$ and that no smaller positive exponent works.
 == ask
 Compute the powers of 5 modulo 21 until you get 1. Show that this happens for the first time at the sixth power.
 == use
@@ -793,8 +797,8 @@ The 1 comes at the sixth step and not earlier. So the order is 6. Write down all
 Here $5^{3}\equiv20\equiv-1\pmod{21}$. So $x=5$ is one of the choices for which step 5 of Shor's algorithm fails. Another $x$ would have to be picked.
 :::
 
-::: q PS4.26 | Why 15 is the first interesting number | compute
-*Easy.* Show that $N=15$ is the smallest composite number that is neither even nor a perfect power $a^b$ with $a\ge1$, $b\ge2$, so it is the smallest for which order finding is needed.
+::: q PS4.26 | Why 15 is the first interesting number | compute | easy
+Show that $N=15$ is the smallest composite number that is neither even nor a perfect power $a^b$ with $a\ge1$, $b\ge2$, so it is the smallest for which order finding is needed.
 == ask
 Shor's algorithm first deals with easy numbers, the even ones and the perfect powers such as $9=3^2$. Show that 15 is the smallest composite number (not a prime) that is not easy.
 == use
@@ -817,8 +821,8 @@ That is why the first experiments with Shor's algorithm factored 15.
 - So 15 is the smallest composite number that reaches the order-finding step.
 :::
 
-::: q PS4.27 | The multiplication operator is unitary | count
-*Medium.* $U\ket y=\ket{xy\bmod N}$ for $0\le y\le2^L-1$, where $\gcd(x,N)=1$. For $N\le y\le2^L-1$, $U$ leaves $\ket y$ unchanged. Show that $U$ is unitary.
+::: q PS4.27 | The multiplication operator is unitary | count | medium
+$U\ket y=\ket{xy\bmod N}$ for $0\le y\le2^L-1$, where $\gcd(x,N)=1$. For $N\le y\le2^L-1$, $U$ leaves $\ket y$ unchanged. Show that $U$ is unitary.
 == ask
 $U$ takes a number $y$ and turns it into $xy\bmod N$. Show that this is a permitted quantum operation, which means that it is **unitary**.
 == use
@@ -843,8 +847,8 @@ Why the numbers from $N$ onwards? With $L$ qubits you have $2^L$ states, usually
 - Its inverse is $U^\dagger\ket y=\ket{x^{-1}y\bmod N}$ for $y<N$.
 :::
 
-::: q PS4.28 | Factoring 91 with Shor | compute
-*Hard.* Factor $N=91$ with quantum order finding. (1) Confirm that 91 is not even and not a perfect power. (2) Take $x=4$ and compute its order $r$ modulo 91. (3) Show that $x^{r/2}\bmod91=64\equiv-27$, so $x^{r/2}\not\equiv-1$ and the algorithm succeeds. (4) Compute $\gcd(x^{r/2}-1,N)$ and $\gcd(x^{r/2}+1,N)$. (5) Explain why the reduction is efficient only with a quantum computer.
+::: q PS4.28 | Factoring 91 with Shor | compute | medium bank:hard
+Factor $N=91$ with quantum order finding. (1) Confirm that 91 is not even and not a perfect power. (2) Take $x=4$ and compute its order $r$ modulo 91. (3) Show that $x^{r/2}\bmod91=64\equiv-27$, so $x^{r/2}\not\equiv-1$ and the algorithm succeeds. (4) Compute $\gcd(x^{r/2}-1,N)$ and $\gcd(x^{r/2}+1,N)$. (5) Explain why the reduction is efficient only with a quantum computer.
 == ask
 Factor 91 with Shor's method, by hand. The order, which a quantum computer would find, you find by trying.
 == use

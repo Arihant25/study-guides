@@ -1,7 +1,16 @@
 desc: Problem Set 2 of POIS 2026, taught and solved. Groups, hash functions, the birthday bound, Merkle-Damgard, MACs and their attacks, CCA security and authenticated encryption.
-lead: All 29 questions of Problem Set 2. The first page hid messages. This one makes sure nobody changed them.
+lead: How do you know that nobody changed a message on the way? This page answers that and solves all 29 questions of Problem Set 2.
 
-You need PRFs ([[1.7]]) and the CPA game ([[1.8]]) from the previous page.
+Suppose you message your bank, "pay ₹100 to Ravi". Somebody on the way changes it to ₹900. Scrambling the message does not prevent this, because some scrambled messages can be changed without being read. The bank needs a way to check that the message is exactly what you sent.
+
+There are two tools for this.
+
+- A **hash** is a short fingerprint of a file. If the file changes, the fingerprint changes too.
+- A **MAC** is a fingerprint that only somebody with the secret key can make. You attach it to your message, and the bank checks it.
+
+The page begins with a little maths on groups, since a few questions ask for it. After that come hashes and then MACs. Near the end you combine a MAC with encryption.
+
+Read [[1.7]] and [[1.8]] on the previous page before the MAC sections here. You can do groups and hashes without them.
 
 {{times}}
 
@@ -31,7 +40,7 @@ A **group** is a set $\G$ with one operation, written here as multiplication, th
 
 A **subgroup** is a subset that is itself a group under the same operation. $\langle g\rangle$ means everything you can reach from $g$, the set $\{g^0,g^1,g^2,\dots\}$.
 
-::: q PS2.1 | Powers of one element form a subgroup | count
+::: q PS2.1 | Powers of one element form a subgroup | count | medium
 $\G$ is a finite group and $g\in\G$. Show that $\langle g\rangle$ is a subgroup of $\G$. Is the set $\{g^0,g^1,\dots\}$ necessarily a subgroup when $\G$ is infinite?
 == ask
 Start with one element $g$ and collect all its powers $1,g,g^2,g^3$ and so on. Show that this collection is a group by itself when the big group is finite. Then show that it can fail if the big group is infinite.
@@ -56,7 +65,7 @@ The inverse needs one idea. The group is finite, so the list $1,g,g^2,\dots$ can
 - **Infinite case: no.** Take the integers $\Z$ with addition and $g=1$. The "powers" are $0,1,2,3,\dots$. The inverse of 1 is $-1$, which is not in the set.
 :::
 
-::: q PS2.2 | The product of two groups | count
+::: q PS2.2 | The product of two groups | count | easy
 Prove that if $\G,\mathbb H$ are groups, then $\G\times\mathbb H$ is a group.
 == ask
 You are given two groups, and you make pairs by taking one element from each. They want you to say how two such pairs should be multiplied. Then you have to check that the pairs form a group as well.
@@ -76,7 +85,7 @@ Nothing clever is needed here, so the marks are for writing all four properties 
 - **Inverses.** $(g,h)\cdot(g^{-1},h^{-1})=(1_{\G},1_{\mathbb H})$, and the same from the right.
 :::
 
-::: q PS2.3 | Arithmetic in $\Z_{21}^*$ | compute
+::: q PS2.3 | Arithmetic in $\Z_{21}^*$ | compute | easy
 (a) How many elements are in $\Z_{21}^*$? List them. (b) What is $\varphi(21)$? (c) Compute $[11^{-1}\bmod 21]$. (d) Compute $[2^{2403}\bmod 21]$ by hand.
 == ask
 First list the numbers below 21 that share no factor with 21 and count them. After that you need one division and one very large power, both done with remainders on division by 21.
@@ -159,7 +168,7 @@ The function is resistant in each sense if every PPT adversary wins with negligi
 
 **The birthday attack.** Hash $q$ different inputs. By the birthday fact in [[B.2]], a collision is likely when $q\approx 2^{n/2}$. So $n$-bit hashes give only $n/2$ bits of collision resistance, and 256-bit outputs are the normal choice.
 
-::: q PS2.9 | The songs on the phone | compute
+::: q PS2.9 | The songs on the phone | compute | medium
 A student has $n$ songs and plays songs uniformly at random with replacement. How many songs must be played so that the probability of at least one repeat is at least 50%? (1) Derive an equation for the number of plays in terms of $n$. (2) Estimate it for $n=3500$.
 == ask
 Your playlist is on shuffle, and a song may come again at any time. After how many songs is the chance of hearing some song twice at least 50%? Find a formula for $n$ songs, then put $n=3500$.
@@ -190,7 +199,7 @@ Most people expect a much larger number when there are 3500 songs on the phone. 
 Multiplying out the exact product gives a repeat with probability 50.07% at 70 plays and just under 50% at 69. So 70 is also the exact answer.
 :::
 
-::: q PS2.5 | Hashing twice | reduce
+::: q PS2.5 | Hashing twice | reduce | medium
 $(\Gen,H)$ is collision resistant. Is $(\Gen,\hat H)$ with $\hat H^s(x)=H^s(H^s(x))$ necessarily collision resistant?
 == ask
 $H$ is a good hash function, so nobody can find a collision. Now hash the result once more, $\hat H(x)=H(H(x))$. Is this still good for every good $H$?
@@ -216,7 +225,7 @@ This is a reduction with only two cases. "Look at where the two calculations bec
 Compare [[PS1.27]] (a). Applying a *one-way* function twice can fail. Collision resistance is kept because the adversary has to present actual inputs.
 :::
 
-::: q PS2.14 | From collisions to preimages | reduce
+::: q PS2.14 | From collisions to preimages | reduce | hard
 Give formal definitions of second-preimage resistance and preimage resistance. Then (a) prove that collision resistance implies second-preimage resistance, and (b) prove that if a compression function from $2n$ bits to $n$ bits is second-preimage resistant then it is preimage resistant.
 == ask
 Define the second and third levels of safety from the table above. Then show that (a) the first level gives the second and (b) the second gives the third. Use a hash that shrinks $2n$ bits to $n$ bits.
@@ -253,7 +262,7 @@ The sum in the answer is the average of "one over the number of inputs that shar
 Without enough compression (b) fails. The identity function is perfectly second-preimage resistant, since no second preimage exists, and it is trivial to invert.
 :::
 
-::: q PS2.15 | Joining two hash functions | counter
+::: q PS2.15 | Joining two hash functions | counter | medium
 $(\Gen_1,H_1)$ and $(\Gen_2,H_2)$ are hash functions. $\Gen$ runs both to get $s_1,s_2$, and $H^{s_1,s_2}(x)=H_1^{s_1}(x)\cat H_2^{s_2}(x)$. (a) Prove that if at least one of them is collision resistant, so is $H$. (b) Decide whether the same holds for second-preimage resistance and for preimage resistance, with proofs.
 == ask
 You have two hash functions. At least one of them is good, but you do not know which one. So you compute both hashes and write them one after the other. Is the combination good, at each of the three levels?
@@ -289,7 +298,7 @@ To prove it, let $H_1$ be a good hash of the first half of the input. Let $H_2$ 
 ? For collisions and second preimages, the adversary already knows the input, so showing more output cannot help it. For preimages the input is the secret, and $H_2$ reveals it.
 :::
 
-::: q PS2.12 | Recovering a key in square-root time | attack
+::: q PS2.12 | Recovering a key in square-root time | attack | hard
 Fix $H:\bits^n\to\bits^{2n}$ and define $F_k(x)=H(k\oplus x)$. Show that an attacker with oracle access to $F_k(\cdot)$ can recover the $n$-bit key $k$ with constant probability in time about $2^{n/2}$.
 == ask
 A key $k$ of $n$ bits is hidden inside the function $F_k(x)=H(k\oplus x)$, where $H$ is public. You may ask for $F_k(x)$ at points of your choice. Trying every key takes $2^n$ steps. Find the key in about $2^{n/2}$ steps, which is the square root.
@@ -343,7 +352,7 @@ Suppose two inputs give the same final value. Walk backwards through the two cha
 
 The next three questions are about this argument. In one you repeat it, and in the other two you find out what goes wrong without the length block.
 
-::: q PS2.6 | Merkle–Damgård one bit at a time | reduce
+::: q PS2.6 | Merkle–Damgård one bit at a time | reduce | hard
 Generalise the Merkle–Damgård transform to the case where $(\Gen,h)$ takes inputs of length $n+1$ and gives outputs of length $n$. It should accept inputs of any length $L<2^n$. Prove that the transform is collision resistant if $(\Gen,h)$ is.
 == ask
 Do the method above with a very small machine that takes in only **one bit** of the message at each step. Say exactly how to hash a message of any length with it. Then prove that a collision in the big hash always gives a collision in the small machine.
@@ -381,7 +390,7 @@ So a difference must appear somewhere, and there is our collision.
 - In both cases a collision in $h^s$ is found in polynomial time. So $H$ is collision resistant if $h$ is.
 :::
 
-::: q PS2.7 | Letting the message choose the start value | attack
+::: q PS2.7 | Letting the message choose the start value | attack | medium
 Change the transform as follows. Append a 1 to $x$, then enough zeros so that the length is $n$ more than a multiple of $n'$. Parse the result as $z_0,x_1,\dots,x_B$ with $|z_0|=n$ and $|x_i|=n'$. Compute $z_i=h^s(z_{i-1}\cat x_i)$ and output $z_B$. Show how to find a collision for **any** $(\Gen,h)$.
 == ask
 Somebody changes the method. The first part of the message itself is used as the starting value. The length is not added at the end. Find two messages with the same hash, whichever machine $h$ is used.
@@ -405,7 +414,7 @@ The remaining lines in the exam answer only check that the padding, meaning the 
 - $|x'|=|x|-n'$, so $x'\ne x$. This is a collision, found with one computation of $h^s$.
 :::
 
-::: q PS2.8 | Leaving out the length | counter
+::: q PS2.8 | Leaving out the length | counter | hard
 Change the transform as follows. Append a 1 to $x$, then zeros up to a multiple of $n'$. Parse it as $x_1,\dots,x_B$, set $z_0=0^n$, compute $z_i=h^s(z_{i-1}\cat x_i)$ and output $z_B$. Assuming collision-resistant compression functions exist, show there is a collision-resistant $(\Gen,h)$ for which this transform is **not** collision resistant.
 == ask
 Now the starting value is fixed at zero again, but the length is still not added. Show that this can also fail. You may design a special machine $h$, but you must show that $h$ itself is a good one.
@@ -432,7 +441,7 @@ With this $h$, "message" and "zero page + message" always have the same hash. If
 
 **Merkle trees.** To hash $t$ inputs, hash them in pairs, then hash the results in pairs, and continue up to a single root. To prove that $x_i$ is under the root, you send only the $\log_2 t$ neighbours on the path. If $t$ is fixed, the tree is collision resistant by the same backward argument.
 
-::: q PS2.13 | A Merkle tree with a varying number of inputs | reduce
+::: q PS2.13 | A Merkle tree with a varying number of inputs | reduce | hard
 Modify the construction of a Merkle tree so that it is collision resistant even when the number of inputs $t$ may vary.
 == ask
 A **Merkle tree** hashes many items in pairs, then hashes the results in pairs, and so on. One value is left at the top, as in a knockout tournament. Change it so that it is safe even if nobody has fixed the number of items in advance.
@@ -458,7 +467,7 @@ The extra zero items are there only to bring the number of items up to a power o
 - So any collision in $H^s$ gives one in $h^s$ in polynomial time.
 :::
 
-::: q PS2.28 | A hash function from discrete logs | reduce
+::: q PS2.28 | A hash function from discrete logs | reduce | hard
 $\Gen$ runs $\mathcal G(1^n)$ to get a group $\G$ of order $q$ and $h_1$, then picks uniform $h_2,\dots,h_t\in\G$. The key is $s=\langle\G,q,(h_1,\dots,h_t)\rangle$. For $x_i\in\Z_q$, $H^s(x_1,\dots,x_t)=\prod_ih_i^{x_i}$. (a) Prove that if DLP is hard and $q$ is prime, this is a fixed-length collision-resistant hash for any $t=\mathrm{poly}(n)$. (b) Discuss how it gives compression regardless of how many bits a group element needs, as long as that is polynomial in $n$.
 == ask
 Build a hash function using the discrete logarithm from [[1.5]]. The public key is a list of random group elements $h_1,\dots,h_t$. The input is a list of numbers $x_1,\dots,x_t$, and the hash is $h_1^{x_1}h_2^{x_2}\cdots h_t^{x_t}$. (a) Show that finding a collision is as hard as finding discrete logs. (b) Show that the hash can always be made to shrink its input.
@@ -542,7 +551,7 @@ The adversary may pick *any* new message, even a meaningless one. If it can forg
 State every query, the forged pair, why it is accepted and why the message is new. Four lines are enough for full marks.
 :::
 
-::: q PS2.22 | Two halves, two tags | attack
+::: q PS2.22 | Two halves, two tags | attack | easy
 For messages $m_0\cat m_1$ with $|m_0|=|m_1|=n-1$, $\Mac_k$ outputs $t=F_k(0\cat m_0)\cat F_k(1\cat m_1)$. Is this MAC secure? Prove your answer.
 == ask
 The message has two halves. The tag is made of two separate tags, one for each half. Can you put together a valid tag for a message that was never sent?
@@ -570,7 +579,7 @@ From the 0 and 1 inside the formula you can see which sheet is the first and whi
 The labels 0 and 1 do stop the halves from being swapped. They do not stop mixing.
 :::
 
-::: q PS2.23 | Three XOR MACs | attack
+::: q PS2.23 | Three XOR MACs | attack | medium
 $F$ is a PRF and $\langle i\rangle$ is an $n/2$-bit encoding of $i$. Show that each MAC is insecure, even for fixed-length messages. (a) $t=F_k(m_1)\oplus\cdots\oplus F_k(m_\ell)$ with $m_i\in\bits^n$. (b) $t=F_k(\langle 1\rangle\cat m_1)\oplus\cdots\oplus F_k(\langle\ell\rangle\cat m_\ell)$ with $m_i\in\bits^{n/2}$. (c) Choose uniform $r\in\bits^n$, compute $t=F_k(r)\oplus F_k(\langle 1\rangle\cat m_1)\oplus\cdots\oplus F_k(\langle\ell\rangle\cat m_\ell)$, and let the tag be $(r,t)$.
 == ask
 You are given three MACs, each of which was meant to repair the one before it. All of them compute one value for each block and XOR everything together. Forge a tag for each.
@@ -616,7 +625,7 @@ In (c) there is a random $r$, and $F_k(r)$ is XORed in as well. The sender picks
 In (c) the two terms cancel because the input $r$ can look like an input $\langle i\rangle\cat m_i$. For a fixed $\ell\ge 2$ the trick cancels only one block and leaves the others, so write the attack for $\ell=1$. The standard repair is to separate the inputs, using $F_k(0\cat r)$ and $F_k(1\cat\langle i\rangle\cat m_i)$.
 :::
 
-::: q PS2.24 | A tag that leaks the next message | attack
+::: q PS2.24 | A tag that leaks the next message | attack | medium
 For messages $m_1\cat m_2$ with $|m_1|=|m_2|=n$, the tag is $F_k(m_1)\cat F_k(F_k(m_2))$. Show that this MAC is insecure.
 == ask
 The tag is in two parts. The first part applies $F_k$ to the first half of the message. The second part applies $F_k$ **twice** to the second half. Find a forgery.
@@ -644,7 +653,7 @@ So the tag is $v\cat v$, and we have it already. The message $u\cat x$ is new. O
 - One query is enough, and the attack succeeds with probability close to 1.
 :::
 
-::: q PS2.25 | A secure MAC that is not a PRF | counter
+::: q PS2.25 | A secure MAC that is not a PRF | counter | medium
 Any deterministic MAC can be viewed as a keyed function. Give a secure deterministic MAC in which $\Mac$ is **not** a pseudorandom function.
 == ask
 Every good PRF can be used as a MAC. Is the opposite also true, so that every good MAC looks random? Show that it is not, by giving one good MAC whose tags clearly do not look random.
@@ -666,7 +675,7 @@ The chance that a random function gives 0 at the end $q$ times in a row is $2^{-
 - **Not a PRF.** The last output bit is always 0. For a random function it is 0 with probability $\frac12$. Asking $q$ different messages and checking that every last bit is 0 has advantage $1-2^{-q}$.
 :::
 
-::: q PS2.26 | CBC-MAC with mixed lengths | attack
+::: q PS2.26 | CBC-MAC with mixed lengths | attack | medium
 Basic CBC-MAC is used with messages of different lengths. (a) $\Vrfy$ accepts any length, but the sender only authenticates messages of length $2n$. Show how to forge a tag on a message of length $4n$. (b) The receiver only accepts 3-block messages, but the sender authenticates messages of any length that is a multiple of $n$. Show how to forge a tag on a new message.
 == ask
 CBC-MAC is safe only when all messages have the same fixed length. (a) The sender sticks to one length, but the receiver accepts any. (b) The receiver sticks to one length, but the sender signs any. Find a forgery in both cases.
@@ -699,7 +708,7 @@ So you can glue two messages together.
 - It has three blocks, so the receiver accepts it, and no 3-block message was ever queried.
 :::
 
-::: q PS2.11 | CBC-MAC with a random IV | attack
+::: q PS2.11 | CBC-MAC with a random IV | attack | easy
 A MAC picks a random $IV\in\mathcal X$ and outputs $(IV,t)$ with $t=F_{\text{CBC}}(x_1\oplus IV,x_2,\dots,x_v)$. Verification recomputes $t$ from the given $IV$. Show that this MAC is completely insecure, and is not even a prefix-free secure PRF.
 == ask
 In CBC *encryption* the random start value is essential. Somebody adds one to CBC-MAC too, and sends it along with the tag. Show that this makes the MAC useless.
@@ -726,7 +735,7 @@ The last part about "prefix-free" means that the MAC fails even a weaker require
 - A secure PRF, even a prefix-free one, would make the value on the second message unpredictable. Here it is known in advance to be $t$.
 :::
 
-::: q PS2.27 | Timing the verifier | attack
+::: q PS2.27 | Timing the verifier | attack | easy
 Tags are $n$ bytes long. $V(k,m,t)$ computes $t'=S(k,m)$ and then compares byte by byte, for $i=0$ to $n-1$. If $t[i]\ne t'[i]$ it rejects and exits at once. (a) Show that an attacker who can measure response times can forge a tag on any message $m$ with at most $256\cdot n$ queries to $V$. (b) How would you implement $V$ to prevent this?
 == ask
 The server checks a tag byte by byte, and stops at the first wrong byte. So a tag with more correct bytes at the beginning takes slightly longer to reject. Use this to find the whole tag, and then say how to write the check safely.
@@ -766,7 +775,7 @@ To prove a MAC secure we use the Godrej lock argument from [[B.6]]. Suppose some
 
 When two parts are combined and only one is known to be good, there is a standard trick. **I make the key of the other part myself.** Then I can do all the work for that part on my own. I need outside help only for the good part.
 
-::: q PS2.10 | Combining two MACs | reduce
+::: q PS2.10 | Combining two MACs | reduce | medium
 Build a MAC from $\mathcal I_1=(S_1,V_1)$ and $\mathcal I_2=(S_2,V_2)$ that is secure if **either one** is secure. (a) $S((k_1,k_2),m)=(S_1(k_1,m),S_2(k_2,m))$, accepting if and only if both tags verify. (b) Both are deterministic with tags in $\bits^n$, and $S((k_1,k_2),m)=S_1(k_1,m)\oplus S_2(k_2,m)$. Show both are secure if either $\mathcal I_1$ or $\mathcal I_2$ is.
 == ask
 You have two MACs, and you fear that one of them may get broken some day. Combine them so that the result stays safe as long as **either one** is safe. In (a) you send both tags, and in (b) you send the XOR of the two.
@@ -799,7 +808,7 @@ As a proof, say MAC 1 is the good one. Suppose a forger can make both tags for a
 This uses the definition above, where the forged **message** must be new. Some books also count a new *tag* on an old message. Under that stronger definition (a) can fail. If $\mathcal I_2$ is broken, an adversary may find a second valid $t_2$ for a message it has already queried.
 :::
 
-::: q PS2.19 | Protecting a whole database | reduce
+::: q PS2.19 | Protecting a whole database | reduce | hard
 Records $m_1,\dots,m_n$ are stored with tags $t_i=S(k,m_i)$. An attacker could still remove or duplicate records. So the owner also computes $t=S(k',(t_1,\dots,t_n))$ with a second key and keeps $(k,k',t)$ on their own machine. (a) Show that updating a single record $m_j$ is efficient. (b) Does this ensure integrity of the database? Let the MAC come from a secure PRF $F$ with $|\mathcal T|$ super-polynomial. Show that $F_n((k,k'),(m_1,\dots,m_n))=F(k',(F(k,m_1),\dots,F(k,m_n)))$ is a secure PRF on $\M^n$.
 == ask
 Records are stored, each one with its own tag. Somebody could still delete a record together with its tag, or copy one. So the owner computes one more tag on the list of all the tags, and keeps it at home. (a) Show that changing one record is quick. (b) Show that the whole thing protects the database, by proving that it behaves like a PRF.
@@ -874,7 +883,7 @@ A scheme is **unforgeable** if no PPT adversary with an encryption oracle can ou
 | Authenticate then encrypt | $\Enc_{k_1}(m\cat\Mac_{k_2}(m))$ | CPA-secure and unforgeable, but not always CCA-secure |
 | Encrypt then authenticate | $c=\Enc_{k_1}(m),\ \Mac_{k_2}(c)$ | Authenticated encryption, given a MAC where not even a new tag on an old message can be found |
 
-::: q PS2.21 | CBC, OFB and CTR fail under CCA | attack
+::: q PS2.21 | CBC, OFB and CTR fail under CCA | attack | easy
 Show that the CBC, OFB and CTR modes of operation do not give CCA-secure encryption schemes.
 == ask
 Show that all three modes from [[1.8]] fall to one decryption request each in the CCA game.
@@ -901,7 +910,7 @@ All these modes are fine against CPA. They need a MAC on top for CCA.
 - In all three cases the adversary learns $m_b$ and wins with probability 1.
 :::
 
-::: q PS2.17 | Encrypting a random pad, again | reduce
+::: q PS2.17 | Encrypting a random pad, again | reduce | medium
 $(\Gen,\Enc,\Dec)$ is CPA-secure. $\Enc_1(k,m)$ samples a uniform $r\in\bits^n$ and outputs $c_0=\Enc(k,r)$, $c_1=r\oplus m$. (a) Specify $\Dec_1$. (b) Prove that the new scheme is CPA-secure.
 == ask
 This is the same question as [[PS1.23]]. It was set twice in 2026, so learn it well.
@@ -924,7 +933,7 @@ The question is the same as [[PS1.23]], and the full story is there. Here is the
 The full version, with a reason for each line, is at [[PS1.23]].
 :::
 
-::: q PS2.18 | Encrypting with a strong permutation | reduce
+::: q PS2.18 | Encrypting with a strong permutation | reduce | hard
 $F$ is a strong pseudorandom permutation on $n$ bits. For $m\in\bits^{n/2}$, $\Enc$ picks a uniform $r\in\bits^{n/2}$ and outputs $c=F_k(r\cat m)$. Show how to decrypt, and prove that the scheme is CCA-secure for messages of length $n/2$.
 == ask
 Put a random string $r$ in front of the message. Pass the whole thing once through a block cipher such as AES. Say how to decrypt, and prove that it is secure even in the CCA game.
@@ -955,7 +964,7 @@ As long as that does not happen, nobody else has touched the entry of the challe
 - This is $\frac12$ plus a negligible amount, so the scheme is CCA-secure.
 :::
 
-::: q PS2.20 | Unforgeable but not CCA-secure | counter
+::: q PS2.20 | Unforgeable but not CCA-secure | counter | medium
 Show a CPA-secure private-key encryption scheme that is unforgeable but is not CCA-secure.
 == ask
 **Unforgeable** means that Eve cannot produce a valid ciphertext of a new message. Show that this alone does not give CCA security. Construct a scheme that is unforgeable and CPA-secure, but loses the CCA game.
@@ -978,7 +987,7 @@ So unforgeable says "no new *messages*". CCA security also needs "no second ciph
 - This is a different string, so it is allowed. The answer is $m_b$, and the adversary wins with probability 1.
 :::
 
-::: q PS2.16 | Authenticate, then encrypt | reduce
+::: q PS2.16 | Authenticate, then encrypt | reduce | hard
 Prove that authenticate-then-encrypt, with any CPA-secure encryption scheme and any secure MAC, gives a CPA-secure encryption scheme that is unforgeable.
 == ask
 First compute the tag on the message. Then encrypt the message and the tag together. Prove two things about this. It hides the message (CPA), and nobody can make a ciphertext that contains a new message (unforgeable).
@@ -1010,7 +1019,7 @@ In each half, "I pick the other key myself" is the sentence to remember. With it
 - If $\adv$ succeeds, $\Vrfy_{k_M}(m^*,t^*)=1$ and $m^*$ was never sent to the MAC oracle. So this is a forgery with probability $\varepsilon$, and $\varepsilon$ is negligible.
 :::
 
-::: q PS2.29 | Five ways to combine encryption and a MAC | counter
+::: q PS2.29 | Five ways to combine encryption and a MAC | counter | medium
 $(\Enc,\Dec)$ is computationally indistinguishable and $\mathsf{MAC}$ is unforgeable under CMA. Keys $K_1,K_2$ are independent. Decide for each whether it is secure, meaning both indistinguishable and unforgeable. (a) $M,\ \mathsf{MAC}_{K_2}(\Enc_{K_1}(M))$ (b) $\Enc_{K_1}(M,\mathsf{MAC}_{K_2}(M))$ (c) $\Enc_{K_1}(M),\ \mathsf{MAC}_{K_2}(M)$ (d) $\Enc_{K_1}(M),\ \mathsf{MAC}_{K_2}(\Enc_{K_1}(M))$ (e) $\Enc_{K_1}(M,A)$, where $A$ is Alice's identity and Bob checks that the second half of the plaintext is $A$.
 == ask
 Alice and Bob can combine encryption and a MAC in five ways. For each, ask two things. Can Eve learn something about the message? Can she make Bob accept a message that Alice did not send? It is secure only if both answers are no. "Unforgeable under CMA" means that the MAC is good in the game from [[2.4]].
@@ -1047,7 +1056,7 @@ If "secure" had meant CCA security, (b) would fail for some choices of $\Enc$. T
 
 This section has only one question, and you have to design something in it. You will need two kinds of encryption. In **private-key** (symmetric) encryption, both people share the same key and everything is fast. In **public-key** encryption, Bob gives out open padlocks to the whole world. Anybody can lock a message for him, but only he has the key. [[3.1]] explains how such a padlock is made.
 
-::: q PS2.4 | A message that opens at a set time | explain
+::: q PS2.4 | A message that opens at a set time | explain | medium
 There is one public channel between Alice and Bob. No active adversary is present, though passive ones may be. Alice wants to send a message at time $t$ so that Bob can read it only after time $t+t_1$, where $t_1$ may be arbitrarily large. The channel has no delay. Design a simple protocol using private-key and public-key cryptography.
 == ask
 Alice wants to send something now that Bob can open only later, say after a week. Everyone can listen to the channel, but nobody tampers with it. Design the messages that she should send.
