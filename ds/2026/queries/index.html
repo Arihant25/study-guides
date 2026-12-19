@@ -1244,6 +1244,30 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </ul>
 <div class="card ex"><span class="tag">Example</span>
 <p>The query is <math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. <math><mi>R</mi></math> has 5000 blocks, and the rows that pass <math><mi>c</mi></math> fill 1000 blocks.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 182" role="img" aria-label="Materialised plan with 5000 blocks read, 1000 written to disk and 1000 read back. Pipelined plan with 5000 blocks read and rows passed on in memory.">
+<text class="lb" x="8" y="16" text-anchor="start" style="fill:var(--fg)">Materialised</text>
+<text class="al" x="392" y="16" text-anchor="end" style="fill:var(--muted-fg)">7000 in total</text>
+<rect x="8" y="46" width="60" height="34" rx="4" fill="color-mix(in srgb,var(--axis) 20%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="38" y="67.5" text-anchor="middle" style="fill:var(--fg)">R</text>
+<rect x="118" y="46" width="50" height="34" rx="4" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="143" y="67.5" text-anchor="middle" style="fill:var(--fg)">select</text>
+<rect x="342" y="46" width="50" height="34" rx="4" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="67.5" text-anchor="middle" style="fill:var(--fg)">project</text>
+<line x1="68" y1="63" x2="118" y2="63" stroke="var(--fg)" stroke-width="1.3"/><path d="M111.7 60.0L118 63L111.7 66.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="93" y="40" text-anchor="middle" style="fill:var(--muted-fg)">5000</text>
+<rect x="225" y="46" width="60" height="34" rx="4" fill="color-mix(in srgb,var(--axis) 20%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="255" y="67.5" text-anchor="middle" style="fill:var(--fg)">disk</text>
+<line x1="168" y1="63" x2="225" y2="63" stroke="var(--fg)" stroke-width="1.3"/><path d="M218.7 60.0L225 63L218.7 66.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<line x1="285" y1="63" x2="342" y2="63" stroke="var(--fg)" stroke-width="1.3"/><path d="M335.7 60.0L342 63L335.7 66.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="197" y="40" text-anchor="middle" style="fill:var(--muted-fg)">1000</text>
+<text class="al" x="313" y="40" text-anchor="middle" style="fill:var(--muted-fg)">1000</text>
+<text class="lb" x="8" y="112" text-anchor="start" style="fill:var(--fg)">Pipelined</text>
+<text class="al" x="392" y="112" text-anchor="end" style="fill:var(--muted-fg)">5000 in total</text>
+<rect x="8" y="142" width="60" height="34" rx="4" fill="color-mix(in srgb,var(--axis) 20%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="38" y="163.5" text-anchor="middle" style="fill:var(--fg)">R</text>
+<rect x="118" y="142" width="50" height="34" rx="4" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="143" y="163.5" text-anchor="middle" style="fill:var(--fg)">select</text>
+<rect x="342" y="142" width="50" height="34" rx="4" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="163.5" text-anchor="middle" style="fill:var(--fg)">project</text>
+<line x1="68" y1="159" x2="118" y2="159" stroke="var(--fg)" stroke-width="1.3"/><path d="M111.7 156.0L118 159L111.7 162.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="93" y="136" text-anchor="middle" style="fill:var(--muted-fg)">5000</text>
+<line x1="168" y1="159" x2="342" y2="159" stroke="var(--fg)" stroke-width="1.3"/><path d="M335.7 156.0L342 159L335.7 162.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="255" y="151" text-anchor="middle" style="fill:var(--muted-fg)">row by row, in memory</text>
+</svg>
+<figcaption>The numbers above the arrows are blocks read from or written to disk.</figcaption></figure>
 <ol class="steps">
 <li>Materialised. The selection reads 5000 blocks and writes its 1000 result blocks to disk. The projection then reads those 1000 blocks. Total <math><mrow><mn>5000</mn><mo>+</mo><mn>1000</mn><mo>+</mo><mn>1000</mn><mo>=</mo><mn>7000</mn></mrow></math> block accesses.</li>
 <li>Pipelined. The selection reads a row, tests it, and hands it straight to the projection if it passes. Nothing is stored in between. Total 5000.</li>

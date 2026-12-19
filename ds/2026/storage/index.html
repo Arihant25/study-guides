@@ -1037,16 +1037,43 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h3>The system catalog</h3>
 <p>The DBMS records metadata in its <em class="t">catalog</em>. This covers the tables, columns, indexes and views, the users and their permissions, and statistics such as the number of rows. It stores the catalog as tables inside its own private database. Inside the DBMS, the rows of these tables are wrapped in objects so that the rest of the code can use them conveniently. Special start-up (<em class="t">bootstrapping</em>) code reads the catalog tables, since the normal code to read tables needs the catalog first. This code must also make sure that the catalog is not corrupted and that the DBMS starts up correctly.</p>
 <h3>Example, storage in Oracle</h3>
-<p>L03 slide 11 shows how one real system arranges these pieces.</p>
-<figure class="slide"><img src="../../assets/slides/L03/p11.webp" alt="Slide: four Oracle figures, a database instance with its files on disk, the parts of ASM, a tablespace made of two data files that hold tables and indexes, and two database instances sharing one ASM instance" loading="lazy">
-<figcaption>L03, slide 11. Figure 11-4 in the middle is the one to look at first. One table runs across both data files, so a segment is not tied to a single file.</figcaption></figure>
+<p>Oracle groups its files into <em class="t">tablespaces</em>. A data file belongs to only one tablespace.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 196" role="img" aria-label="A tablespace with two data files. Table A lies across both files, index B is in file 1 and table C is in file 2.">
+<rect x="4" y="24" width="392" height="168" rx="6" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text class="lb" x="200" y="16" text-anchor="middle" style="fill:var(--fg)">Tablespace</text>
+<rect x="18" y="52" width="174" height="128" rx="4" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/>
+<rect x="208" y="52" width="174" height="128" rx="4" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/>
+<text class="al" x="105" y="44" text-anchor="middle" style="fill:var(--muted-fg)">Data file 1</text>
+<text class="al" x="295" y="44" text-anchor="middle" style="fill:var(--muted-fg)">Data file 2</text>
+<rect x="30" y="68" width="340" height="38" rx="4" fill="color-mix(in srgb,var(--c2) 24%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="200" y="91.5" text-anchor="middle" style="fill:var(--fg)">Table A</text>
+<rect x="30" y="124" width="150" height="38" rx="4" fill="color-mix(in srgb,var(--c3) 24%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="105" y="147.5" text-anchor="middle" style="fill:var(--fg)">Index B</text>
+<rect x="220" y="124" width="150" height="38" rx="4" fill="color-mix(in srgb,var(--c1) 24%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="295" y="147.5" text-anchor="middle" style="fill:var(--fg)">Table C</text>
+</svg>
+<figcaption>A tablespace is made of data files. Tables and indexes are the segments inside it, and one segment can lie across several files, as Table A does.</figcaption></figure>
+<p>The disks under the data files can be handled by an ordinary file system or by <em class="t">Automatic Storage Management</em> (ASM), Oracle's own layer over the disks. ASM combines disks into disk groups.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 206" role="img" aria-label="Two database instances ask one ASM instance where their data is, then read and write the disk group directly.">
+<rect x="8" y="16" width="104" height="38" rx="4" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="60" y="39.5" text-anchor="middle" style="fill:var(--fg)">Database 1</text>
+<rect x="288" y="16" width="104" height="38" rx="4" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="340" y="39.5" text-anchor="middle" style="fill:var(--fg)">Database 2</text>
+<rect x="150" y="66" width="100" height="38" rx="4" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="200" y="89.5" text-anchor="middle" style="fill:var(--fg)">ASM</text>
+<line x1="112" y1="44" x2="150" y2="74" stroke="var(--c3)" stroke-width="1.3"/><path d="M146.9 67.7L150 74L143.2 72.5" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<line x1="288" y1="44" x2="250" y2="74" stroke="var(--c3)" stroke-width="1.3"/><path d="M256.8 72.5L250 74L253.1 67.7" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<text class="al" x="200" y="36" text-anchor="middle" style="fill:var(--muted-fg)">where is it?</text>
+<line x1="60" y1="54" x2="60" y2="146" stroke="var(--c1)" stroke-width="1.3"/><path d="M63.0 139.7L60 146L57.0 139.7" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<line x1="340" y1="54" x2="340" y2="146" stroke="var(--c1)" stroke-width="1.3"/><path d="M343.0 139.7L340 146L337.0 139.7" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<text class="al" x="68" y="124" text-anchor="start" style="fill:var(--muted-fg)">read, write</text>
+<text class="al" x="332" y="124" text-anchor="end" style="fill:var(--muted-fg)">read, write</text>
+<rect x="8" y="146" width="384" height="56" rx="6" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/>
+<rect x="20" y="160" width="81" height="28" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="60.5" y="178.5" text-anchor="middle" style="fill:var(--fg)">Disk 1</text>
+<rect x="113" y="160" width="81" height="28" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="153.5" y="178.5" text-anchor="middle" style="fill:var(--fg)">Disk 2</text>
+<rect x="206" y="160" width="81" height="28" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="246.5" y="178.5" text-anchor="middle" style="fill:var(--fg)">Disk 3</text>
+<rect x="299" y="160" width="81" height="28" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="339.5" y="178.5" text-anchor="middle" style="fill:var(--fg)">Disk 4</text>
+</svg>
+<figcaption>Two database instances sharing one ASM instance. ASM only says where the data is. The data itself goes straight between the instances and the disks.</figcaption></figure>
 <ul>
-<li>A running <em class="t">database instance</em> works in memory. On disk it has data files, control files and an online redo log, which records changes for recovery.</li>
-<li>A <em class="t">tablespace</em> is a logical storage area made up of one or more data files. A data file belongs to only one tablespace.</li>
-<li>Tables and indexes are segments inside a tablespace, and one segment may span several data files.</li>
-<li>Data files can sit in an ordinary file system or be handled by <em class="t">Automatic Storage Management</em> (ASM), which is Oracle's own layer over the disks. ASM combines disks into disk groups. Each ASM file belongs to one disk group and consists of ASM extents, which are made of allocation units on the disks.</li>
-<li>Several database instances can share one ASM instance. They ask it only for metadata (where a file's extents are) and then read and write the disks directly.</li>
+<li>An ASM file belongs to one disk group. It consists of extents, which are made of allocation units on the disks.</li>
+<li>A running <em class="t">database instance</em> works in memory. Besides data files it has control files and an online redo log on disk, which records changes for recovery.</li>
 </ul>
+<p>Both pictures are redrawn from L03, slide 11.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Block (smallest unit), extent (contiguous blocks), segment (extents of one structure).</li>
 <li>Extent mapping is the usual choice.</li>
@@ -1116,9 +1143,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <figure class="slide"><img src="../../assets/slides/L04/p13.webp" alt="Slide: three slotted pages, tuple 3 removed with tuples 4 and 5 shifted on the left, before deletion in the middle, and only the slot pointer of tuple 3 removed on the right" loading="lazy">
 <figcaption>L04, slide 13. The page before the deletion is in the middle. Tuple 3 is deleted by shifting tuples 4 and 5 (left) or by only clearing its slot (right).</figcaption></figure>
 <div class="card watch"><span class="tag">Slide error in this figure</span>
-<p>In the left picture, slot 3 points to tuple 4 and slot 4 points to tuple 5, so both tuples have changed slots. That would change their addresses. Slide 17 draws the same deletion correctly. There, slot 3 is empty, while slots 4 and 5 still belong to tuples 4 and 5 and hold their new offsets.</p></div>
-<figure class="slide"><img src="../../assets/slides/L04/p17.webp" alt="Slide: a page before and after tuple 3 is deleted, with slots 4 and 5 still pointing to tuples 4 and 5" loading="lazy">
-<figcaption>L04, slide 17. The top right picture is the page before the deletion and the one below it is after. No arrow leaves slot 3 any more, and slots 4 and 5 point to the new places of tuples 4 and 5.</figcaption></figure>
+<p>In the left picture, slot 3 points to tuple 4 and slot 4 points to tuple 5, so both tuples have changed slots. That would change their addresses. In the correct result slot 3 is empty, while slots 4 and 5 still belong to tuples 4 and 5 and hold their new offsets. The example below draws such a deletion with numbers.</p></div>
 <p>The design has costs. Deletions leave gaps (fragmentation), and closing them takes computing time and a page write. Any small change needs the whole page fetched and written. If <math><mi>k</mi></math> rows on different pages are updated, that is <math><mi>k</mi></math> page reads and <math><mi>k</mi></math> page writes.</p>
 <h3>Tuple identifiers</h3>
 <p>The address of a row is its <em class="t">tuple identifier</em> (TID), also called record id (RID) in DB2. It is a pair of the page number <math><mi>p</mi></math> and the slot number <math><mi>s</mi></math>.</p>
@@ -1126,13 +1151,12 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>To fetch a row from its TID, read page <math><mi>p</mi></math> (one page access) and look up slot <math><mi>s</mi></math> to find the byte offset. When rows move inside the page during compaction, only the slot array changes, so the TID stays valid. This stability is the reason for the design. Indexes (page 2) store TIDs, and they would all need updating if row addresses changed whenever a page was tidied. PostgreSQL uses TIDs and DB2 uses RIDs.</p>
 <div class="card ex"><span class="tag">Example</span>
 <p>Page 7 holds three rows of 100, 150 and 120 bytes, written one after another from byte 0. To keep the numbers simple, the header is left out.</p>
-<table class="tbl">
-<tr><th>Slot</th><th>Offset at first</th><th>After deleting row 2</th><th>After compaction</th></tr>
-<tr><td>1</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>2</td><td>100</td><td>empty</td><td>empty</td></tr>
-<tr><td>3</td><td>250</td><td>250</td><td>100</td></tr>
-<tr><td>Free space starts at</td><td>370</td><td>370</td><td>220</td></tr>
-</table>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 282" role="img" aria-label="Page 7 before, after deleting row 2, and after compaction. Slot 3 changes from 250 to 100 and always leads to row 3.">
+<text class="lb" x="8" y="14" text-anchor="start" style="fill:var(--fg)">Before</text><rect x="8" y="34" width="384" height="34" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3"/><rect x="8" y="34" width="60" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="38" y="55.5" text-anchor="middle" style="fill:var(--fg)">row 1</text><rect x="68" y="34" width="90" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="113" y="55.5" text-anchor="middle" style="fill:var(--fg)">row 2</text><rect x="158" y="34" width="72" height="34" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="194" y="55.5" text-anchor="middle" style="fill:var(--fg)">row 3</text><text class="al" x="269" y="55" text-anchor="middle" style="fill:var(--muted-fg)">free</text><rect x="364" y="34" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="378" y="55.5" text-anchor="middle" style="fill:var(--fg)">0</text><text class="al" x="378" y="29" text-anchor="middle" style="fill:var(--muted-fg)">1</text><rect x="336" y="34" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="350" y="55.5" text-anchor="middle" style="fill:var(--fg)">100</text><text class="al" x="350" y="29" text-anchor="middle" style="fill:var(--muted-fg)">2</text><rect x="308" y="34" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="322" y="55.5" text-anchor="middle" style="fill:var(--fg)">250</text><text class="al" x="322" y="29" text-anchor="middle" style="fill:var(--muted-fg)">3</text><path d="M322 68V82H166V70" fill="none" stroke="var(--c3)" stroke-width="1.3"/><path d="M163.0 76.3L166 70L169.0 76.3" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<text class="lb" x="8" y="112" text-anchor="start" style="fill:var(--fg)">Row 2 deleted</text><rect x="8" y="132" width="384" height="34" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3"/><rect x="8" y="132" width="60" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="38" y="153.5" text-anchor="middle" style="fill:var(--fg)">row 1</text><rect x="68" y="132" width="90" height="34" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/><text class="al" x="113" y="153.5" text-anchor="middle" style="fill:var(--fg)">gap</text><rect x="158" y="132" width="72" height="34" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="194" y="153.5" text-anchor="middle" style="fill:var(--fg)">row 3</text><text class="al" x="269" y="153" text-anchor="middle" style="fill:var(--muted-fg)">free</text><rect x="364" y="132" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="378" y="153.5" text-anchor="middle" style="fill:var(--fg)">0</text><text class="al" x="378" y="127" text-anchor="middle" style="fill:var(--muted-fg)">1</text><rect x="336" y="132" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="350" y="127" text-anchor="middle" style="fill:var(--muted-fg)">2</text><rect x="308" y="132" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="322" y="153.5" text-anchor="middle" style="fill:var(--fg)">250</text><text class="al" x="322" y="127" text-anchor="middle" style="fill:var(--muted-fg)">3</text><path d="M322 166V180H166V168" fill="none" stroke="var(--c3)" stroke-width="1.3"/><path d="M163.0 174.3L166 168L169.0 174.3" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<text class="lb" x="8" y="210" text-anchor="start" style="fill:var(--fg)">After compaction</text><rect x="8" y="230" width="384" height="34" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3"/><rect x="8" y="230" width="60" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="38" y="251.5" text-anchor="middle" style="fill:var(--fg)">row 1</text><rect x="68" y="230" width="72" height="34" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="104" y="251.5" text-anchor="middle" style="fill:var(--fg)">row 3</text><text class="al" x="224" y="251" text-anchor="middle" style="fill:var(--muted-fg)">free</text><rect x="364" y="230" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="378" y="251.5" text-anchor="middle" style="fill:var(--fg)">0</text><text class="al" x="378" y="225" text-anchor="middle" style="fill:var(--muted-fg)">1</text><rect x="336" y="230" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="350" y="225" text-anchor="middle" style="fill:var(--muted-fg)">2</text><rect x="308" y="230" width="28" height="34" rx="2" fill="color-mix(in srgb,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="322" y="251.5" text-anchor="middle" style="fill:var(--fg)">100</text><text class="al" x="322" y="225" text-anchor="middle" style="fill:var(--muted-fg)">3</text><path d="M322 264V278H76V266" fill="none" stroke="var(--c3)" stroke-width="1.3"/><path d="M73.0 272.3L76 266L79.0 272.3" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+</svg>
+<figcaption>The slot numbers 1, 2, 3 are written above the slots, and each slot holds an offset. The arrow follows slot 3.</figcaption></figure>
 <ol class="steps">
 <li>Row 1 fills bytes 0 to 99, row 2 bytes 100 to 249 and row 3 bytes 250 to 369. Each slot holds the first of these numbers.</li>
 <li>Deleting row 2 only empties slot 2. Its 150 bytes become a gap.</li>
@@ -1226,6 +1250,28 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </ul>
 <div class="card ex"><span class="tag">Example</span>
 <p>A row has three fields, which are Name = Asha, Phone = NULL and City = Pune.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 116" role="img" aria-label="Four offsets 8, 12, 12 and 16 followed by the bytes of Asha and Pune. Each offset points to the byte where its field starts.">
+<rect x="8" y="26" width="48" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="32" y="47.5" text-anchor="middle" style="fill:var(--fg)">8</text><text class="al" x="32" y="18" text-anchor="middle" style="fill:var(--muted-fg)">Name</text>
+<rect x="56" y="26" width="48" height="34" rx="2" fill="color-mix(in srgb,var(--axis) 22%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="80" y="47.5" text-anchor="middle" style="fill:var(--fg)">12</text><text class="al" x="80" y="18" text-anchor="middle" style="fill:var(--muted-fg)">Phone</text>
+<rect x="104" y="26" width="48" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="128" y="47.5" text-anchor="middle" style="fill:var(--fg)">12</text><text class="al" x="128" y="18" text-anchor="middle" style="fill:var(--muted-fg)">City</text>
+<rect x="152" y="26" width="48" height="34" rx="2" fill="color-mix(in srgb,var(--axis) 22%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="176" y="47.5" text-anchor="middle" style="fill:var(--fg)">16</text><text class="al" x="176" y="18" text-anchor="middle" style="fill:var(--muted-fg)">end</text>
+<rect x="200" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 12%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="212" y="47.5" text-anchor="middle" style="fill:var(--fg)">A</text>
+<rect x="224" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 12%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="236" y="47.5" text-anchor="middle" style="fill:var(--fg)">s</text>
+<rect x="248" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 12%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="260" y="47.5" text-anchor="middle" style="fill:var(--fg)">h</text>
+<rect x="272" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c1) 12%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="284" y="47.5" text-anchor="middle" style="fill:var(--fg)">a</text>
+<rect x="296" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 12%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="308" y="47.5" text-anchor="middle" style="fill:var(--fg)">P</text>
+<rect x="320" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 12%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="332" y="47.5" text-anchor="middle" style="fill:var(--fg)">u</text>
+<rect x="344" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 12%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="356" y="47.5" text-anchor="middle" style="fill:var(--fg)">n</text>
+<rect x="368" y="26" width="24" height="34" rx="2" fill="color-mix(in srgb,var(--c2) 12%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="380" y="47.5" text-anchor="middle" style="fill:var(--fg)">e</text>
+<text class="al" x="202" y="18" text-anchor="start" style="fill:var(--muted-fg)">byte 8</text>
+<text class="al" x="298" y="18" text-anchor="start" style="fill:var(--muted-fg)">12</text>
+<text class="al" x="392" y="18" text-anchor="end" style="fill:var(--muted-fg)">16</text>
+<path d="M32 60V108H206V62" fill="none" stroke="var(--c1)" stroke-width="1.3"/><path d="M203.0 68.3L206 62L209.0 68.3" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<path d="M80 60V96H298V62" fill="none" stroke="var(--axis)" stroke-width="1.3"/><path d="M295.0 68.3L298 62L301.0 68.3" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+<path d="M128 60V84H306V62" fill="none" stroke="var(--c2)" stroke-width="1.3"/><path d="M303.0 68.3L306 62L309.0 68.3" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<path d="M176 60V72H391V62" fill="none" stroke="var(--axis)" stroke-width="1.3"/><path d="M388.0 68.3L391 62L394.0 68.3" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+</svg>
+<figcaption>Each offset gives the byte where its field starts. Phone and City both start at byte 12, so Phone is empty.</figcaption></figure>
 <ol class="steps">
 <li>With delimiters the row is 3 Asha$$Pune$. To find City, scan past two $ signs.</li>
 <li>With offsets, three fields need <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math> positions. At 2 bytes each they take bytes 0 to 7, so the first field starts at byte 8.</li>
@@ -1234,9 +1280,29 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Phone starts at 12 and the next field also starts at 12, so it has length 0. That is how a NULL takes no space in the data part.</li>
 </ol></div>
 <p>The offset array adds only a few bytes per row. Rows that grow are awkward in either format. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
-<p>Oracle's two answers are on L04 slide 20. With <em class="t">row migration</em>, an updated row that no longer fits moves as a whole to another block, and a pointer to it stays in the old place so that its ROWID remains valid. With <em class="t">row chaining</em>, a row too large for one block is split into pieces in several blocks, each pointing to the next. Either way, reading the row costs at least one extra block access.</p>
-<figure class="slide"><img src="../../assets/slides/L04/p20.webp" alt="Slide: row chaining splits one row into two pieces in two blocks, row migration moves a whole row and leaves a pointer behind" loading="lazy">
-<figcaption>Part of L04, slide 20. In row chaining (left) each block holds one piece of the row. In row migration (right) the first block keeps only a pointer and the second holds the whole row.</figcaption></figure>
+<p>Oracle has two answers to this.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 176" role="img" aria-label="Row chaining splits one row over two blocks. Row migration moves the whole row to a second block and leaves a pointer.">
+<text class="lb" x="98" y="14" text-anchor="middle" style="fill:var(--fg)">Row chaining</text>
+<text class="lb" x="302" y="14" text-anchor="middle" style="fill:var(--fg)">Row migration</text>
+<rect x="8" y="24" width="80" height="120" rx="4" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+<rect x="108" y="24" width="80" height="120" rx="4" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+<rect x="212" y="24" width="80" height="120" rx="4" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+<rect x="312" y="24" width="80" height="120" rx="4" fill="none" stroke="var(--axis)" stroke-width="1.3"/>
+<text class="al" x="48" y="162" text-anchor="middle" style="fill:var(--muted-fg)">block 1</text>
+<text class="al" x="148" y="162" text-anchor="middle" style="fill:var(--muted-fg)">block 2</text>
+<text class="al" x="252" y="162" text-anchor="middle" style="fill:var(--muted-fg)">block 1</text>
+<text class="al" x="352" y="162" text-anchor="middle" style="fill:var(--muted-fg)">block 2</text>
+<rect x="14" y="30" width="68" height="30" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="48" y="49.5" text-anchor="middle" style="fill:var(--fg)">other</text>
+<rect x="218" y="30" width="68" height="30" rx="4" fill="color-mix(in srgb,var(--axis) 24%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="252" y="49.5" text-anchor="middle" style="fill:var(--fg)">other</text>
+<rect x="14" y="84" width="68" height="54" rx="4" fill="color-mix(in srgb,var(--c2) 24%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="48" y="115.5" text-anchor="middle" style="fill:var(--fg)">piece 1</text>
+<rect x="114" y="108" width="68" height="30" rx="4" fill="color-mix(in srgb,var(--c2) 24%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="148" y="127.5" text-anchor="middle" style="fill:var(--fg)">piece 2</text>
+<line x1="82" y1="111" x2="114" y2="122" stroke="var(--c2)" stroke-width="1.3"/><path d="M109.0 117.1L114 122L107.0 122.8" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="218" y="116" width="68" height="22" rx="4" fill="color-mix(in srgb,var(--c3) 24%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="252" y="131.5" text-anchor="middle" style="fill:var(--fg)">pointer</text>
+<rect x="318" y="64" width="68" height="74" rx="4" fill="color-mix(in srgb,var(--c2) 24%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="352" y="105.5" text-anchor="middle" style="fill:var(--fg)">whole row</text>
+<line x1="286" y1="127" x2="318" y2="110" stroke="var(--c3)" stroke-width="1.3"/><path d="M311.0 110.3L318 110L313.9 115.6" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+</svg>
+<figcaption>In <em class="t">row chaining</em>, the row is too big for any one block. In <em class="t">row migration</em>, the row grew and no longer fits in its old block. Redrawn from L04, slide 20.</figcaption></figure>
+<p>With row migration the pointer in the old place keeps the row's ROWID valid. Either way, reading the row costs at least one extra block access.</p>
 <h3>Unspanned and spanned</h3>
 <figure class="slide"><img src="../../assets/slides/L05/p05.webp" alt="Slide: unspanned blocks with unused space at the end, spanned blocks where record 4 continues into the next block with a pointer P" loading="lazy">
 <figcaption>L05, slide 5. (a) Unspanned: a record never crosses a block boundary, so the end of each block may be wasted. (b) Spanned: record 4 starts in block <math><mi>i</mi></math> and continues in block <math><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></math>, joined by a pointer P.</figcaption></figure>

@@ -770,32 +770,71 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <h3>The four indexes on one small file</h3>
 <p>Take six employees with a key Eno and a department number Dno that can repeat. Each data block holds two rows. First store the file sorted on <strong>Eno</strong>.</p>
-<table class="tbl">
-<tr><th>Block</th><th>Rows (Eno, Dno)</th></tr>
-<tr><td>B1</td><td>(1, 5), (2, 3)</td></tr>
-<tr><td>B2</td><td>(4, 5), (6, 4)</td></tr>
-<tr><td>B3</td><td>(7, 3), (9, 5)</td></tr>
-</table>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 222" role="img" aria-label="File sorted on Eno. The primary index has entries 1, 4 and 7 for blocks B1 to B3. The secondary index on Dno points to individual rows.">
+<text class="lb" x="8" y="16" text-anchor="start" style="fill:var(--fg)">Primary, Eno</text>
+<text class="lb" x="200" y="16" text-anchor="middle" style="fill:var(--fg)">File</text>
+<text class="lb" x="392" y="16" text-anchor="end" style="fill:var(--fg)">Secondary, Dno</text>
+<rect x="156" y="30" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="47.5" text-anchor="middle" style="fill:var(--fg)">1, 5</text>
+<rect x="156" y="56" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="73.5" text-anchor="middle" style="fill:var(--fg)">2, 3</text>
+<rect x="156" y="96" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="113.5" text-anchor="middle" style="fill:var(--fg)">4, 5</text>
+<rect x="156" y="122" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="139.5" text-anchor="middle" style="fill:var(--fg)">6, 4</text>
+<rect x="156" y="162" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="179.5" text-anchor="middle" style="fill:var(--fg)">7, 3</text>
+<rect x="156" y="188" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="205.5" text-anchor="middle" style="fill:var(--fg)">9, 5</text>
+<text class="al" x="150" y="76" text-anchor="end" style="fill:var(--muted-fg)">B1</text>
+<text class="al" x="150" y="142" text-anchor="end" style="fill:var(--muted-fg)">B2</text>
+<text class="al" x="150" y="208" text-anchor="end" style="fill:var(--muted-fg)">B3</text>
+<rect x="8" y="30" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="33" y="47.5" text-anchor="middle" style="fill:var(--fg)">1</text><line x1="58" y1="43" x2="156" y2="43" stroke="var(--c1)" stroke-width="1.3"/><path d="M149.7 40.0L156 43L149.7 46.0" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="8" y="96" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="33" y="113.5" text-anchor="middle" style="fill:var(--fg)">4</text><line x1="58" y1="109" x2="156" y2="109" stroke="var(--c1)" stroke-width="1.3"/><path d="M149.7 106.0L156 109L149.7 112.0" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="8" y="162" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="33" y="179.5" text-anchor="middle" style="fill:var(--fg)">7</text><line x1="58" y1="175" x2="156" y2="175" stroke="var(--c1)" stroke-width="1.3"/><path d="M149.7 172.0L156 175L149.7 178.0" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="342" y="47" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="64.5" text-anchor="middle" style="fill:var(--fg)">3</text>
+<line x1="342" y1="60" x2="244" y2="69" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.6 71.5L244 69L250.0 65.4" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<line x1="342" y1="60" x2="244" y2="175" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.4 172.2L244 175L245.8 168.2" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="109" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="126.5" text-anchor="middle" style="fill:var(--fg)">4</text>
+<line x1="342" y1="122" x2="244" y2="135" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.6 137.2L244 135L249.8 131.2" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="171" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="188.5" text-anchor="middle" style="fill:var(--fg)">5</text>
+<line x1="342" y1="184" x2="244" y2="43" stroke="var(--c2)" stroke-width="1.3"/><path d="M245.1 49.9L244 43L250.1 46.4" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<line x1="342" y1="184" x2="244" y2="109" stroke="var(--c2)" stroke-width="1.3"/><path d="M247.2 115.2L244 109L250.9 110.4" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<line x1="342" y1="184" x2="244" y2="201" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.7 202.9L244 201L249.7 196.9" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+</svg>
+<figcaption>Each row is written as Eno, Dno. The primary index has one arrow per block. The secondary index has one arrow per row.</figcaption></figure>
 <ul>
-<li><strong>Primary index on Eno.</strong> One entry per block, holding its first key. The entries are 1 → B1, 4 → B2, 7 → B3. To find Eno 6, take the largest entry that is at most 6, which is 4, and read B2.</li>
-<li><strong>Secondary index on Dno (a non-key).</strong> One entry per department, leading to a list of row pointers. Here (B1, 2) means block B1, row 2.
-<br>3 → (B1, 2), (B3, 1)
-<br>4 → (B2, 2)
-<br>5 → (B1, 1), (B2, 1), (B3, 2)
-<br>The rows of department 5 are in three different blocks, so all three must be read.</li>
+<li><strong>Primary index on Eno.</strong> To find Eno 6, take the largest entry that is at most 6, which is 4, and read B2.</li>
+<li><strong>Secondary index on Dno (a non-key).</strong> The rows of department 5 are in three different blocks, so all three must be read.</li>
 </ul>
 <p>Now store the same six rows sorted on <strong>Dno</strong> instead.</p>
-<table class="tbl">
-<tr><th>Block</th><th>Rows (Eno, Dno)</th></tr>
-<tr><td>B1</td><td>(2, 3), (7, 3)</td></tr>
-<tr><td>B2</td><td>(6, 4), (1, 5)</td></tr>
-<tr><td>B3</td><td>(4, 5), (9, 5)</td></tr>
-</table>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 222" role="img" aria-label="File sorted on Dno. The clustering index has entries 3, 4 and 5, where 4 and 5 both point to block B2. The secondary index on Eno has six entries, one per row.">
+<text class="lb" x="8" y="16" text-anchor="start" style="fill:var(--fg)">Clustering, Dno</text>
+<text class="lb" x="200" y="16" text-anchor="middle" style="fill:var(--fg)">File</text>
+<text class="lb" x="392" y="16" text-anchor="end" style="fill:var(--fg)">Secondary, Eno</text>
+<rect x="156" y="30" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="47.5" text-anchor="middle" style="fill:var(--fg)">2, 3</text>
+<rect x="156" y="56" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="73.5" text-anchor="middle" style="fill:var(--fg)">7, 3</text>
+<rect x="156" y="96" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="113.5" text-anchor="middle" style="fill:var(--fg)">6, 4</text>
+<rect x="156" y="122" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="139.5" text-anchor="middle" style="fill:var(--fg)">1, 5</text>
+<rect x="156" y="162" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="179.5" text-anchor="middle" style="fill:var(--fg)">4, 5</text>
+<rect x="156" y="188" width="88" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="205.5" text-anchor="middle" style="fill:var(--fg)">9, 5</text>
+<text class="al" x="150" y="76" text-anchor="end" style="fill:var(--muted-fg)">B1</text>
+<text class="al" x="150" y="142" text-anchor="end" style="fill:var(--muted-fg)">B2</text>
+<text class="al" x="150" y="208" text-anchor="end" style="fill:var(--muted-fg)">B3</text>
+<rect x="8" y="30" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="33" y="47.5" text-anchor="middle" style="fill:var(--fg)">3</text><line x1="58" y1="43" x2="156" y2="43" stroke="var(--c3)" stroke-width="1.3"/><path d="M149.7 40.0L156 43L149.7 46.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="8" y="96" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="33" y="113.5" text-anchor="middle" style="fill:var(--fg)">4</text><line x1="58" y1="109" x2="156" y2="109" stroke="var(--c3)" stroke-width="1.3"/><path d="M149.7 106.0L156 109L149.7 112.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="8" y="162" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="33" y="179.5" text-anchor="middle" style="fill:var(--fg)">5</text><line x1="58" y1="175" x2="156" y2="109" stroke="var(--c3)" stroke-width="1.3"/><path d="M149.1 110.0L156 109L152.5 115.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="342" y="31.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="49" text-anchor="middle" style="fill:var(--fg)">1</text>
+<line x1="342" y1="44.5" x2="244" y2="135" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.7 133.0L244 135L246.6 128.5" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="62.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="80" text-anchor="middle" style="fill:var(--fg)">2</text>
+<line x1="342" y1="75.5" x2="244" y2="43" stroke="var(--c2)" stroke-width="1.3"/><path d="M249.0 47.9L244 43L250.9 42.1" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="93.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="111" text-anchor="middle" style="fill:var(--fg)">4</text>
+<line x1="342" y1="106.5" x2="244" y2="175" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.9 173.9L244 175L247.4 168.9" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="124.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="142" text-anchor="middle" style="fill:var(--fg)">6</text>
+<line x1="342" y1="137.5" x2="244" y2="109" stroke="var(--c2)" stroke-width="1.3"/><path d="M249.2 113.7L244 109L250.9 107.8" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="155.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="173" text-anchor="middle" style="fill:var(--fg)">7</text>
+<line x1="342" y1="168.5" x2="244" y2="69" stroke="var(--c2)" stroke-width="1.3"/><path d="M246.3 75.6L244 69L250.6 71.4" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="342" y="186.5" width="50" height="26" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="367" y="204" text-anchor="middle" style="fill:var(--fg)">9</text>
+<line x1="342" y1="199.5" x2="244" y2="201" stroke="var(--c2)" stroke-width="1.3"/><path d="M250.3 203.9L244 201L250.3 197.9" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+</svg>
+<figcaption>The same rows sorted on Dno. Entries 4 and 5 of the clustering index both lead to B2, because department 5 also starts there.</figcaption></figure>
 <ul>
-<li><strong>Clustering index on Dno.</strong> One entry per department, pointing to the first block that has it. The entries are 3 → B1, 4 → B2, 5 → B2. For department 5, start at B2 and read on into B3. That is two blocks, because equal values now sit together.</li>
-<li><strong>Secondary index on Eno (a key).</strong> The file is no longer sorted on Eno, so one entry per block is not enough. Every row needs its own entry.
-<br>1 → (B2, 2), 2 → (B1, 1), 4 → (B3, 1)
-<br>6 → (B2, 1), 7 → (B1, 2), 9 → (B3, 2)</li>
+<li><strong>Clustering index on Dno.</strong> For department 5, start at B2 and read on into B3. That is two blocks, because equal values now sit together.</li>
+<li><strong>Secondary index on Eno (a key).</strong> The file is no longer sorted on Eno, so one entry per block is not enough. Every row needs its own entry.</li>
 </ul>
 <p>The sections below describe each kind in general.</p>
 
@@ -806,9 +845,45 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>The search rule depends on which key the entry holds. In version A (first key), key <math><mi>x</mi></math> is in the block whose entry is the largest value <math><mrow><mo>≤</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, the entries are 1, 8, 12, so 9 is in the block of entry 8. In version B (last key), <math><mi>x</mi></math> is in the block whose entry is the smallest value <math><mrow><mo>≥</mo><mi>x</mi></mrow></math>. For <math><mrow><mi>x</mi><mo>=</mo><mn>9</mn></mrow></math>, entries 5, 10, 18 give the block of entry 10. Either way, binary search the index, follow one pointer and read one data block.</p>
 
 <h3>Clustering index</h3>
-<p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In layout A, rows run on continuously, so two values can share a block and their two index entries then point to the same block. In layout B, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
-<figure class="slide"><img src="../../assets/slides/L08/p07.webp" alt="Slide: clustering index layouts, B on the left where every new value starts a new block, A on the right where values share blocks" loading="lazy">
-<figcaption>L08, slide 7. Layout B is on the left and layout A on the right. In A, the index entries for 2 and 3 both point to block dbp2.</figcaption></figure>
+<p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. There are two ways to lay out the rows.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 212" role="img" aria-label="Layout A packs rows 1 1 1, 1 2 2, 2 3 4 into three blocks. Layout B starts a new block for every value and uses five blocks.">
+<text class="lb" x="96" y="16" text-anchor="middle" style="fill:var(--fg)">A. Rows run on</text>
+<rect x="98" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="113" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="128" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="143" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="158" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="173" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="98" y="64" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="113" y="81.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="128" y="64" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="143" y="81.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="158" y="64" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="173" y="81.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="98" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="113" y="117.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="128" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="143" y="117.5" text-anchor="middle" style="fill:var(--fg)">3</text>
+<rect x="158" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="173" y="117.5" text-anchor="middle" style="fill:var(--fg)">4</text>
+<rect x="4" y="28" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="22" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text><line x1="40" y1="41" x2="98" y2="41" stroke="var(--c3)" stroke-width="1.3"/><path d="M91.7 38.0L98 41L91.7 44.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="4" y="64" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="22" y="81.5" text-anchor="middle" style="fill:var(--fg)">2</text><line x1="40" y1="77" x2="98" y2="77" stroke="var(--c3)" stroke-width="1.3"/><path d="M91.7 74.0L98 77L91.7 80.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="4" y="100" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="22" y="117.5" text-anchor="middle" style="fill:var(--fg)">3</text><line x1="40" y1="113" x2="98" y2="113" stroke="var(--c3)" stroke-width="1.3"/><path d="M91.7 110.0L98 113L91.7 116.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="4" y="136" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="22" y="153.5" text-anchor="middle" style="fill:var(--fg)">4</text><line x1="40" y1="149" x2="98" y2="113" stroke="var(--c3)" stroke-width="1.3"/><path d="M91.0 113.7L98 113L94.3 118.9" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<text class="lb" x="300" y="16" text-anchor="middle" style="fill:var(--fg)">B. New block per value</text>
+<rect x="302" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="317" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="332" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="347" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="362" y="28" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="377" y="45.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="302" y="64" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="317" y="81.5" text-anchor="middle" style="fill:var(--fg)">1</text>
+<rect x="332" y="64" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="362" y="64" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="302" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="317" y="117.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="332" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="347" y="117.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="362" y="100" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="377" y="117.5" text-anchor="middle" style="fill:var(--fg)">2</text>
+<rect x="302" y="136" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="317" y="153.5" text-anchor="middle" style="fill:var(--fg)">3</text>
+<rect x="332" y="136" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="362" y="136" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="302" y="172" width="30" height="26" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="317" y="189.5" text-anchor="middle" style="fill:var(--fg)">4</text>
+<rect x="332" y="172" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="362" y="172" width="30" height="26" rx="2" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="208" y="46" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="226" y="63.5" text-anchor="middle" style="fill:var(--fg)">1</text><line x1="244" y1="59" x2="302" y2="41" stroke="var(--c3)" stroke-width="1.3"/><path d="M295.1 40.0L302 41L296.9 45.8" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="208" y="82" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="226" y="99.5" text-anchor="middle" style="fill:var(--fg)">2</text><line x1="244" y1="95" x2="302" y2="113" stroke="var(--c3)" stroke-width="1.3"/><path d="M296.9 108.2L302 113L295.1 114.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="208" y="118" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="226" y="135.5" text-anchor="middle" style="fill:var(--fg)">3</text><line x1="244" y1="131" x2="302" y2="149" stroke="var(--c3)" stroke-width="1.3"/><path d="M296.9 144.2L302 149L295.1 150.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<rect x="208" y="154" width="36" height="26" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="226" y="171.5" text-anchor="middle" style="fill:var(--fg)">4</text><line x1="244" y1="167" x2="302" y2="185" stroke="var(--c3)" stroke-width="1.3"/><path d="M296.9 180.2L302 185L295.1 186.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+</svg>
+<figcaption>The same rows in both layouts, with the index on the left of each. Dashed cells are empty. Redrawn from L08, slide 7.</figcaption></figure>
+<p>In layout A two values can share a block, so the entries for 3 and 4 point to the same one. Layout B wastes some space but makes the number of blocks per value easy to predict.</p>
 
 <h3>Secondary index on a key</h3>
 <p>The data file is not sorted on this key (it may be sorted on something else, or a heap). So rows with neighbouring keys are scattered. The index needs an entry for every row, each with a row pointer straight to that row. Binary search the index, then read the one data block the pointer names.</p>
@@ -932,7 +1007,7 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>One entry per distinct value, so <math><mrow><msub><mi>N</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub><mo>=</mo><msub><mi>f</mi><mi>A</mi></msub><mo>=</mo><mn>200</mn></mrow></math>.</li>
 <li><math><msub><mi>n</mi><mrow><mi>C</mi><mi>I</mi></mrow></msub></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>40</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow></mrow></math><wbr><math><mrow><mrow></mrow><mo>=</mo><mn>5</mn></mrow></math> blocks. Binary search costs <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width="0.1667em"></mspace><mn>5</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>3</mn></mrow></math>.</li>
 <li>The 200 rows with <math><mrow><mi>A</mi><mo>=</mo><mtext>val</mtext></mrow></math> are stored together, <math><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⌈</mo><mn>200</mn><mi>/</mi><mn>10</mn><mo fence="true" form="postfix" stretchy="false">⌉</mo></mrow><mo>=</mo><mn>20</mn></mrow></math> blocks.</li>
-<li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>20</mn><mo>=</mo><mn>23</mn></mrow></math> block accesses. This assumes the value's rows start at a block boundary (each new value in a new block, layout B on L08 slide 7). If they start partway through a block, they can spread over 21 blocks.</li>
+<li>Total <math><mrow><mn>3</mn><mo>+</mo><mn>20</mn><mo>=</mo><mn>23</mn></mrow></math> block accesses. This assumes the value's rows start at a block boundary (each new value in a new block, layout B in 2.4). If they start partway through a block, they can spread over 21 blocks.</li>
 </ol>
 
 <h3>Secondary index on the key <math><mi>K</mi></math> (file not sorted on <math><mi>K</mi></math>)</h3>
@@ -1064,8 +1139,19 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Check. The merge reads 6 blocks and writes 6 blocks, and the output is in increasing order.</li>
 </ol>
 <p>The three runs need <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math> buffers. The board made each run only 2 blocks long to keep the picture small. With all 4 buffers used in phase 1, the runs would be 4 blocks long and there would be only 2 of them.</p></div>
-<figure class="slide"><img src="../../assets/slides/CN/p49.webp" alt="Class notes: two-phase sort with runs a b, c d and e f on disk, their first blocks in memory, and the output blocks written back" loading="lazy">
-<figcaption>Class notes, page 49. Blocks a, c and e are in memory at the top, with crossed-out rows already sent to the output. Block b has just replaced a.</figcaption></figure>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 184" role="img" aria-label="Three runs of two blocks on disk. The first block of each run is in an input buffer. The output buffer holds 1 and 3 and is written to disk.">
+<text class="lb" x="66" y="16" text-anchor="middle" style="fill:var(--fg)">Runs on disk</text>
+<text class="lb" x="240" y="16" text-anchor="middle" style="fill:var(--fg)">Memory</text>
+<rect x="172" y="24" width="134" height="156" rx="6" fill="none" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="8" y="34" width="54" height="28" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="35" y="52.5" text-anchor="middle" style="fill:var(--fg)">1, 4</text><rect x="62" y="34" width="60" height="28" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="92" y="52.5" text-anchor="middle" style="fill:var(--fg)">7, 11</text><path d="M35 62v8h100v-22H180" fill="none" stroke="var(--c1)" stroke-width="1.3"/><path d="M173.7 45.0L180 48L173.7 51.0" fill="none" stroke="var(--c1)" stroke-width="1.3"/><rect x="180" y="34" width="50" height="28" rx="2" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="205" y="52.5" text-anchor="middle" style="fill:var(--fg)">1, 4</text><line x1="230" y1="48" x2="250" y2="88" stroke="var(--fg)" stroke-width="1.3"/><path d="M249.9 81.0L250 88L244.5 83.7" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="8" y="82" width="54" height="28" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="35" y="100.5" text-anchor="middle" style="fill:var(--fg)">3, 9</text><rect x="62" y="82" width="60" height="28" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="92" y="100.5" text-anchor="middle" style="fill:var(--fg)">10, 14</text><path d="M35 110v8h100v-22H180" fill="none" stroke="var(--c2)" stroke-width="1.3"/><path d="M173.7 93.0L180 96L173.7 99.0" fill="none" stroke="var(--c2)" stroke-width="1.3"/><rect x="180" y="82" width="50" height="28" rx="2" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="205" y="100.5" text-anchor="middle" style="fill:var(--fg)">3, 9</text><line x1="230" y1="96" x2="250" y2="96" stroke="var(--fg)" stroke-width="1.3"/><path d="M243.7 93.0L250 96L243.7 99.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="8" y="130" width="54" height="28" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="35" y="148.5" text-anchor="middle" style="fill:var(--fg)">5, 15</text><rect x="62" y="130" width="60" height="28" rx="2" fill="color-mix(in srgb,var(--axis) 12%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="92" y="148.5" text-anchor="middle" style="fill:var(--fg)">21, 64</text><path d="M35 158v8h100v-22H180" fill="none" stroke="var(--c3)" stroke-width="1.3"/><path d="M173.7 141.0L180 144L173.7 147.0" fill="none" stroke="var(--c3)" stroke-width="1.3"/><rect x="180" y="130" width="50" height="28" rx="2" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="205" y="148.5" text-anchor="middle" style="fill:var(--fg)">5, 15</text><line x1="230" y1="144" x2="250" y2="104" stroke="var(--fg)" stroke-width="1.3"/><path d="M244.5 108.3L250 104L249.9 111.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="250" y="81" width="48" height="30" rx="2" fill="color-mix(in srgb,var(--c4) 22%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="274" y="100.5" text-anchor="middle" style="fill:var(--fg)">1, 3</text>
+<line x1="298" y1="96" x2="336" y2="96" stroke="var(--fg)" stroke-width="1.3"/><path d="M329.7 93.0L336 96L329.7 99.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="336" y="81" width="56" height="30" rx="2" fill="color-mix(in srgb,var(--c4) 22%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text class="al" x="364" y="100.5" text-anchor="middle" style="fill:var(--fg)">1, 3</text>
+<text class="lb" x="364" y="71" text-anchor="middle" style="fill:var(--fg)">Output</text>
+</svg>
+<figcaption>The moment when the first output block is full. Only one block of each run has to be in memory. Redrawn from the class notes, page 49.</figcaption></figure>
 <p>Phase 2 needs one input buffer per run plus one output buffer, so there can be at most <math><mrow><mi>M</mi><mo>−</mo><mn>1</mn></mrow></math> runs. That limits what two passes can sort.</p>
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>b</mi><mi>M</mi></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>≤</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mspace width="1em"></mspace><mtext>roughly </mtext><mi>b</mi><mo>≤</mo><mi>M</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>M</mi><mo>−</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
 <div class="card goal"><span class="tag">Reading the formula</span>

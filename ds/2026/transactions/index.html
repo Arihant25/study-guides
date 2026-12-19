@@ -911,6 +911,20 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>write lock</td><td>wait</td><td>wait</td></tr>
 </table>
 <p>The table is the conflict rule of 4.4 again. Two reads do not conflict, so two read locks can be shared. Anything with a write conflicts, so a write lock excludes everyone else. The slides add that systems can have more modes, such as increment and decrement locks, which are compatible with each other because two increments give the same result in either order.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 150" role="img" aria-label="A request goes to the lock manager. It is granted if compatible. Otherwise the transaction waits and is looked at again when a lock is released.">
+<rect x="6" y="20" width="100" height="38" rx="4" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="56" y="43.5" text-anchor="middle" style="fill:var(--fg)">Request</text>
+<rect x="150" y="20" width="100" height="38" rx="4" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="200" y="43.5" text-anchor="middle" style="fill:var(--fg)">Lock manager</text>
+<rect x="294" y="20" width="100" height="38" rx="4" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="344" y="43.5" text-anchor="middle" style="fill:var(--fg)">Granted</text>
+<rect x="150" y="108" width="100" height="38" rx="4" fill="color-mix(in srgb,var(--c2) 16%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="200" y="131.5" text-anchor="middle" style="fill:var(--fg)">Waiting</text>
+<line x1="106" y1="39" x2="150" y2="39" stroke="var(--fg)" stroke-width="1.3"/><path d="M143.7 36.0L150 39L143.7 42.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<line x1="250" y1="39" x2="294" y2="39" stroke="var(--fg)" stroke-width="1.3"/><path d="M287.7 36.0L294 39L287.7 42.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="272" y="12" text-anchor="middle" style="fill:var(--muted-fg)">compatible</text>
+<line x1="180" y1="58" x2="180" y2="108" stroke="var(--c2)" stroke-width="1.3"/><path d="M183.0 101.7L180 108L177.0 101.7" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<text class="al" x="172" y="88" text-anchor="end" style="fill:var(--muted-fg)">not compatible</text>
+<line x1="220" y1="108" x2="220" y2="58" stroke="var(--c2)" stroke-width="1.3"/><path d="M217.0 64.3L220 58L223.0 64.3" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<text class="al" x="228" y="88" text-anchor="start" style="fill:var(--muted-fg)">a lock is released</text>
+</svg>
+<figcaption>What happens to a lock request. Redrawn from L17, slide 10.</figcaption></figure>
 <p>The <em class="t">lock manager</em>, part of the transaction manager, keeps the table of who holds which lock and who is waiting. It grants a read lock only if no one else holds a write lock, grants a write lock only if no one else holds any lock, and when a lock is released it gives it to a waiting transaction. On this page, rl<sub>1</sub>(X), wl<sub>1</sub>(X) and ul<sub>1</sub>(X) mean "T<sub>1</sub> takes a read lock on X", "T<sub>1</sub> takes a write lock on X" and "T<sub>1</sub> unlocks X". A transaction that reads X and later writes it can take the write lock at the start, since a write lock also allows reading.</p>
 <h3>Locks alone are not enough</h3>
 <p>Take T<sub>1</sub>: R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), C<sub>1</sub> and T<sub>2</sub>: R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), C<sub>2</sub>. Suppose each transaction locks an item just before using it and unlocks it as soon as it is done with that item. Then this can happen (the L17 slide 7 example, written cleanly).</p>
@@ -952,8 +966,6 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h3>Strict two-phase locking</h3>
 <p>Plain 2PL can still let a transaction release a write lock before it commits. Another transaction can then read the uncommitted value, which allows cascading aborts (4.6). <em class="t">Strict 2PL</em> holds all write locks until the commit or abort (many systems hold all locks until then). Then no one reads or overwrites an uncommitted value, so the schedules are strict, and there are no cascading aborts. The cost is that locks are held longer, so other transactions wait longer.</p>
 <p>The course's version holds every lock, read locks included. The L17 flow chart (slide 10) says "after commit or abort release all locks", and the right-hand curve on slide 9 drops to zero in one step. Use that version in an answer unless the question says that only write locks are held.</p>
-<figure class="slide"><img src="../../assets/slides/L17/p10.webp" alt="Slide: flow chart from requesting a lock through the lock manager to granting it or waiting, and releasing all locks at commit or abort" loading="lazy">
-<figcaption>L17, slide 10. A request goes to the lock manager, which either grants the lock or puts the transaction among those waiting. When locks are released, the lock manager looks at the waiting transactions again.</figcaption></figure>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Run a schedule under (strict) two-phase locking</h4>
 <ol class="steps lines">
@@ -1005,6 +1017,21 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td>4</td><td></td><td>wl<sub>2</sub>(X) waits (T<sub>1</sub> holds X)</td></tr>
 </table>
 <p>Neither can continue, and under 2PL neither may release its lock to help the other while it still needs a new lock. This is a <em class="t">deadlock</em>.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 176" role="img" aria-label="T1 holds X and waits for Y. T2 holds Y and waits for X.">
+<circle cx="44" cy="88" r="24" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="44" y="92.5" text-anchor="middle" style="fill:var(--fg)">T1</text>
+<circle cx="356" cy="88" r="24" fill="color-mix(in srgb,var(--c2) 16%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="356" y="92.5" text-anchor="middle" style="fill:var(--fg)">T2</text>
+<rect x="172" y="14" width="56" height="36" rx="4" fill="color-mix(in srgb,var(--axis) 20%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="36.5" text-anchor="middle" style="fill:var(--fg)">X</text>
+<rect x="172" y="126" width="56" height="36" rx="4" fill="color-mix(in srgb,var(--axis) 20%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="200" y="148.5" text-anchor="middle" style="fill:var(--fg)">Y</text>
+<line x1="66" y1="76" x2="172" y2="36" stroke="var(--c1)" stroke-width="1.3"/><path d="M165.0 35.4L172 36L167.2 41.1" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<text class="al" x="112" y="46" text-anchor="end" style="fill:var(--muted-fg)">holds</text>
+<line x1="334" y1="76" x2="228" y2="36" stroke="var(--c2)" stroke-width="1.3" stroke-dasharray="4 3"/><path d="M232.8 41.1L228 36L235.0 35.4" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<text class="al" x="290" y="46" text-anchor="start" style="fill:var(--muted-fg)">waits for</text>
+<line x1="334" y1="100" x2="228" y2="140" stroke="var(--c2)" stroke-width="1.3"/><path d="M235.0 140.6L228 140L232.8 134.9" fill="none" stroke="var(--c2)" stroke-width="1.3"/>
+<text class="al" x="290" y="138" text-anchor="start" style="fill:var(--muted-fg)">holds</text>
+<line x1="66" y1="100" x2="172" y2="140" stroke="var(--c1)" stroke-width="1.3" stroke-dasharray="4 3"/><path d="M167.2 134.9L172 140L165.0 140.6" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<text class="al" x="112" y="138" text-anchor="end" style="fill:var(--muted-fg)">waits for</text>
+</svg>
+<figcaption>Solid arrows are locks that are held. Dashed arrows are locks being waited for. Following the waits leads from T1 to T2 and back to T1.</figcaption></figure>
 <h3>Handling it</h3>
 <ul>
 <li><strong>Timeout.</strong> The slides' recommended fix. If a transaction waits longer than some limit, abort it, release its locks and restart it later. It is simple, although it may sometimes abort a transaction that was only slow.</li>
@@ -1220,15 +1247,37 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>In <em class="t">multi-version concurrency control</em> (MVCC), a write does not overwrite an item. It creates a new <em class="t">version</em> of it. We write X0 for the initial version of X, then X1, X2 and so on. Each transaction starts at some time and sees a <em class="t">snapshot</em>, the database as it was when it started, where every item has a fixed value. A read returns the version from that snapshot, or the transaction's own newer version if it has written the item.</p>
 <div class="card ex"><span class="tag">Example</span>
 <p>X starts with one version, X0 = 10.</p>
-<table class="tbl">
-<tr><th>Time</th><th>What happens</th><th>Versions of X</th></tr>
-<tr><td>1</td><td>T<sub>1</sub> starts. Its snapshot has X0.</td><td>X0 = 10</td></tr>
-<tr><td>2</td><td>T<sub>2</sub> starts and writes X = 20.</td><td>X0 = 10, X1 = 20 (not committed)</td></tr>
-<tr><td>3</td><td>T<sub>2</sub> commits.</td><td>X0 = 10, X1 = 20</td></tr>
-<tr><td>4</td><td>T<sub>1</sub> reads X and gets <strong>10</strong>.</td><td>X0 = 10, X1 = 20</td></tr>
-<tr><td>5</td><td>T<sub>3</sub> starts, reads X and gets <strong>20</strong>.</td><td>X0 = 10, X1 = 20</td></tr>
-<tr><td>6</td><td>T<sub>1</sub> commits.</td><td>X1 = 20 (X0 can be deleted)</td></tr>
-</table>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 206" role="img" aria-label="Time line from 1 to 6. T1 runs from 1 to 6 and reads version X0 at time 4. T2 runs from 2 to 3 and writes X1. T3 starts at 5 and reads X1.">
+<text class="al" x="70" y="14" text-anchor="middle" style="fill:var(--muted-fg)">1</text><line x1="70" y1="20" x2="70" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="126" y="14" text-anchor="middle" style="fill:var(--muted-fg)">2</text><line x1="126" y1="20" x2="126" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="182" y="14" text-anchor="middle" style="fill:var(--muted-fg)">3</text><line x1="182" y1="20" x2="182" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="238" y="14" text-anchor="middle" style="fill:var(--muted-fg)">4</text><line x1="238" y1="20" x2="238" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="294" y="14" text-anchor="middle" style="fill:var(--muted-fg)">5</text><line x1="294" y1="20" x2="294" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="350" y="14" text-anchor="middle" style="fill:var(--muted-fg)">6</text><line x1="350" y1="20" x2="350" y2="202" stroke="var(--axis)" stroke-width="1" opacity=".45"/>
+<text class="al" x="8" y="14" text-anchor="start" style="fill:var(--muted-fg)">Time</text>
+<text class="lb" x="8" y="43" text-anchor="start" style="fill:var(--fg)">T2</text>
+<rect x="126" y="26" width="56" height="24" rx="3" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/>
+<text class="al" x="190" y="43" text-anchor="start" style="fill:var(--muted-fg)">wrote X = 20</text>
+<text class="lb" x="8" y="77" text-anchor="start" style="fill:var(--fg)">T1</text>
+<rect x="70" y="60" width="280" height="24" rx="3" fill="color-mix(in srgb,var(--c1) 22%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/>
+<text class="lb" x="8" y="117" text-anchor="start" style="fill:var(--fg)">X0</text>
+<rect x="70" y="100" width="280" height="24" rx="3" fill="color-mix(in srgb,var(--axis) 22%,var(--card))" stroke="var(--axis)" stroke-width="1.3"/><text class="al" x="210" y="116.5" text-anchor="middle" style="fill:var(--fg)">10</text>
+<line x1="238" y1="100" x2="238" y2="84" stroke="var(--c1)" stroke-width="1.3"/><path d="M235.0 90.3L238 84L241.0 90.3" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<text class="lb" x="8" y="151" text-anchor="start" style="fill:var(--fg)">X1</text>
+<rect x="126" y="134" width="56" height="24" rx="3" fill="none" stroke="var(--c2)" stroke-width="1.3" stroke-dasharray="4 3"/>
+<rect x="182" y="134" width="214" height="24" rx="3" fill="color-mix(in srgb,var(--c2) 22%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="289" y="150.5" text-anchor="middle" style="fill:var(--fg)">20</text>
+<line x1="294" y1="158" x2="294" y2="174" stroke="var(--c3)" stroke-width="1.3"/><path d="M297.0 167.7L294 174L291.0 167.7" fill="none" stroke="var(--c3)" stroke-width="1.3"/>
+<text class="lb" x="8" y="191" text-anchor="start" style="fill:var(--fg)">T3</text>
+<rect x="294" y="174" width="102" height="24" rx="3" fill="color-mix(in srgb,var(--c3) 22%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/>
+</svg>
+<figcaption>Each arrow goes from a version to the transaction that reads it. X1 is dashed until T2 commits at time 3.</figcaption></figure>
+<ol class="steps">
+<li>T<sub>1</sub> starts at time 1, so its snapshot has X0.</li>
+<li>T<sub>2</sub> starts at time 2, writes X1 = 20 and commits at time 3.</li>
+<li>At time 4, T<sub>1</sub> reads X and gets <strong>10</strong>.</li>
+<li>At time 5, T<sub>3</sub> starts, reads X and gets <strong>20</strong>.</li>
+<li>T<sub>1</sub> commits at time 6, and X0 can be deleted.</li>
+</ol>
 <p>At time 4 the newest committed value is 20, but T<sub>1</sub> started before T<sub>2</sub> committed, so its snapshot still has 10. T<sub>1</sub> did not wait for T<sub>2</sub>, and T<sub>2</sub> did not wait for T<sub>1</sub>. After time 6 the only active transaction, T<sub>3</sub>, started after X1 was committed, so nobody can need X0 any more.</p></div>
 <h3>Snapshot isolation</h3>
 <p>The most common form is <em class="t">snapshot isolation</em>. The slides give it two selling points.</p>
@@ -1263,15 +1312,23 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h3>The two L22 examples</h3>
 <p>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(Y), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), C<sub>3</sub>.</p>
 <p><strong>Example 1</strong> (slide 20, versions renumbered so each write makes a new one). R<sub>3</sub>(X0), R<sub>3</sub>(Y0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>2</sub>(Y1), W<sub>2</sub>(Y2), W<sub>3</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>
-<figure class="slide"><img src="../../assets/slides/L22/p20.webp" alt="Slide: first MVCC example with its schedule and graph" loading="lazy">
-<figcaption>L22, slide 20, as printed. The arrow between T<sub>2</sub> and T<sub>3</sub> is wrong and should go from T<sub>1</sub> to T<sub>2</sub>, as the table below shows.</figcaption></figure>
 <table class="tbl">
 <tr><th>Read</th><th>Version read</th><th>Written by</th><th>Arrow</th></tr>
 <tr><td>R<sub>3</sub>(X0), R<sub>3</sub>(Y0)</td><td>initial</td><td>no one</td><td></td></tr>
 <tr><td>R<sub>1</sub>(X1)</td><td>X1</td><td>T<sub>3</sub></td><td>T<sub>3</sub> → T<sub>1</sub></td></tr>
 <tr><td>R<sub>2</sub>(Y1)</td><td>Y1</td><td>T<sub>1</sub></td><td>T<sub>1</sub> → T<sub>2</sub></td></tr>
 </table>
-<p>The graph is T<sub>3</sub> → T<sub>1</sub> → T<sub>2</sub>, with no cycle. The equivalent serial order is T<sub>3</sub>, T<sub>1</sub>, T<sub>2</sub>. Two things on the slide need care. It writes W<sub>1</sub>(X1) where T<sub>1</sub>'s write must create a new version (X2 here), and its figure draws the second arrow from T<sub>2</sub> towards T<sub>3</sub>, while the label W<sub>1</sub>(Y1) &lt; R<sub>2</sub>(Y1) means T<sub>1</sub> → T<sub>2</sub>. Also, since T<sub>1</sub> read from T<sub>3</sub>, the commit rule above makes C<sub>1</sub> wait until C<sub>3</sub>, so in practice the commits run C<sub>3</sub>, C<sub>1</sub>, C<sub>2</sub>.</p>
+<figure class="fig"><svg class="plot" viewBox="0 0 400 92" role="img" aria-label="Graph with an arrow from T3 to T1 and an arrow from T1 to T2.">
+<circle cx="40" cy="46" r="24" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="40" y="50.5" text-anchor="middle" style="fill:var(--fg)">T3</text>
+<circle cx="200" cy="46" r="24" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="200" y="50.5" text-anchor="middle" style="fill:var(--fg)">T1</text>
+<circle cx="360" cy="46" r="24" fill="color-mix(in srgb,var(--c2) 16%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="360" y="50.5" text-anchor="middle" style="fill:var(--fg)">T2</text>
+<line x1="64" y1="46" x2="176" y2="46" stroke="var(--fg)" stroke-width="1.3"/><path d="M169.7 43.0L176 46L169.7 49.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<line x1="224" y1="46" x2="336" y2="46" stroke="var(--fg)" stroke-width="1.3"/><path d="M329.7 43.0L336 46L329.7 49.0" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<text class="al" x="120" y="38" text-anchor="middle" style="fill:var(--muted-fg)">T1 reads X1</text>
+<text class="al" x="280" y="38" text-anchor="middle" style="fill:var(--muted-fg)">T2 reads Y1</text>
+</svg>
+<figcaption>The graph of example 1. The label on each arrow is the version that was read.</figcaption></figure>
+<p>The graph is T<sub>3</sub> → T<sub>1</sub> → T<sub>2</sub>, with no cycle. The equivalent serial order is T<sub>3</sub>, T<sub>1</sub>, T<sub>2</sub>. The printed slide 20 differs from this in two places. It writes W<sub>1</sub>(X1) where T<sub>1</sub>'s write must create a new version (X2 here), and its figure draws the second arrow from T<sub>2</sub> towards T<sub>3</sub>, while the label W<sub>1</sub>(Y1) &lt; R<sub>2</sub>(Y1) means T<sub>1</sub> → T<sub>2</sub>. Also, since T<sub>1</sub> read from T<sub>3</sub>, the commit rule above makes C<sub>1</sub> wait until C<sub>3</sub>, so in practice the commits run C<sub>3</sub>, C<sub>1</sub>, C<sub>2</sub>.</p>
 <figure class="slide"><img src="../../assets/slides/L22/p21.webp" alt="Slide: second MVCC example with a cycle between T1 and T3" loading="lazy">
 <figcaption>L22, slide 21. T<sub>1</sub> reads X1 from T<sub>3</sub> and T<sub>3</sub> reads Y1 from T<sub>1</sub>, which is a cycle. The slide notes that this cannot happen if locking or timestamp ordering is used to pick versions.</figcaption></figure>
 <p><strong>Example 2</strong> (slide 21, where T<sub>3</sub> is R<sub>3</sub>(X), W<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(Y), C<sub>3</sub>). R<sub>3</sub>(X0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>3</sub>(Y1), W<sub>3</sub>(Y2), R<sub>2</sub>(Y2), W<sub>2</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>

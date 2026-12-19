@@ -144,6 +144,12 @@ Also take screenshots of a few answers and derivation boxes and look at them. Th
 - Build, commit and push after each change. If the site exists in more than one repo, sync every copy and check the copies match.
 - If the network is down, commit locally and retry the push in the background. Tell the student that the live site is behind but their local copy is up to date.
 - Generate long HTML edits from a Python script written to a file. Do not pipe the script through a shell heredoc, because that removed backslashes from TeX and regex patterns and corrupted the output. In Python, keep TeX in raw strings, and watch for `\'` inside raw strings, which stays as two characters.
+- Put a picture first whenever a part explains a structure, a layout, a flow or how pieces connect. The student should not have to build the picture from a paragraph or a bullet list that describes each piece.
+  - Never write "slide N shows ..." without showing the slide or a redrawn figure.
+  - Use the slide if it is clear. If it is crowded, has errors or covers more than the point being made, redraw only the relevant part as an SVG and say which slide it came from.
+  - Use the same small numbers in the figure and in the worked example next to it.
+  - After adding a picture, cut the text to what the picture does not show.
+  - Skip pictures that would only decorate.
 - When the student suggests an improvement or reports one problem, such as a skipped step or an unexplained formula, do two things.
   1. Fix that part, then commit and push it straight away so they can read it.
   2. Treat it as an example of a class of problem. Go through everything after that part, including the later pages of a multi-page guide, and fix other places with the same problem. Then push again. They will ask about the rest anyway. Leave parts that already work alone.
