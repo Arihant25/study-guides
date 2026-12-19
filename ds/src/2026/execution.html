@@ -98,6 +98,8 @@
 <p><em class="t">Database cracking</em> lets the queries do the partitioning. When a query asks for \(A \lt  8\) on an unsorted column, the system answers it and also rearranges the column in place so that all values below 8 come first. The next query on \(A\) only has to look inside the right piece. For example, the column 13, 4, 9, 2, 15, 7 becomes 4, 2, 7 | 13, 9, 15 after the first query. The column gets more ordered with every query, which is what the slide means by "the more we crack, the more we learn".</p>
 <div class="card ex"><span class="tag">Example (L11, slide 9)</span>
 <p>Column \(A\) = 17, 3, 8, 6, 2, 12, 13, 4, 15.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L11/p09.webp" alt="Slide: a column cracked into three pieces by query 1 and five pieces by query 2" loading="lazy">
+<figcaption>L11, slide 9. The column before any query, after query 1 and after query 2. The symbols £ and ³ beside the pieces are font errors for ≤ and ≥.</figcaption></figure>
 <ol class="steps">
 <li>Query 1 asks for \(A \gt 5 \wedge A \lt 10\). The system copies the column and cracks the copy into three pieces, 3 4 2 (at most 5), 8 6 (between 5 and 10) and 12 15 17 13 (at least 10). The middle piece is the answer.</li>
 <li>Query 2 asks for \(A \gt 2 \wedge A \lt 15\). The bound 2 falls in the first piece, which is cracked into 2 and 4 3. The bound 15 falls in the last piece, which is cracked into 12 13 and 17 15. This is done in place, and the middle piece is not touched.</li>
@@ -905,6 +907,8 @@
 <tr><td>Data</td><td>A pointer to the frame that holds the page's contents</td></tr>
 </table>
 <p>Slide 8 shows how this is built. The page table is a hash table on the page number. Each bucket points to a chain of records, one per page in memory, with the fields of the table above. To find a page, the buffer manager hashes its number and walks down that one chain. Many threads do this at once, so the buffer manager's own structures are protected by one or more latches.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L14/p08.webp" alt="Slide: a hash table whose buckets point to chains of records with page number, latch, LSN, state and data pointer" loading="lazy">
+<figcaption>L14, slide 8. The hash table is on the left. The top bucket has a chain of two pages.</figcaption></figure>
 
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>What the buffer manager does when an operation asks for page \(p\)</h4>

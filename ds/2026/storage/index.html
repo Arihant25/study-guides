@@ -1117,6 +1117,8 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <figcaption>L04, slide 13. The page before the deletion is in the middle. Tuple 3 is deleted by shifting tuples 4 and 5 (left) or by only clearing its slot (right).</figcaption></figure>
 <div class="card watch"><span class="tag">Slide error in this figure</span>
 <p>In the left picture, slot 3 points to tuple 4 and slot 4 points to tuple 5, so both tuples have changed slots. That would change their addresses. Slide 17 draws the same deletion correctly. There, slot 3 is empty, while slots 4 and 5 still belong to tuples 4 and 5 and hold their new offsets.</p></div>
+<figure class="slide"><img src="../../assets/slides/L04/p17.webp" alt="Slide: a page before and after tuple 3 is deleted, with slots 4 and 5 still pointing to tuples 4 and 5" loading="lazy">
+<figcaption>L04, slide 17. The top right picture is the page before the deletion and the one below it is after. No arrow leaves slot 3 any more, and slots 4 and 5 point to the new places of tuples 4 and 5.</figcaption></figure>
 <p>The design has costs. Deletions leave gaps (fragmentation), and closing them takes computing time and a page write. Any small change needs the whole page fetched and written. If <math><mi>k</mi></math> rows on different pages are updated, that is <math><mi>k</mi></math> page reads and <math><mi>k</mi></math> page writes.</p>
 <h3>Tuple identifiers</h3>
 <p>The address of a row is its <em class="t">tuple identifier</em> (TID), also called record id (RID) in DB2. It is a pair of the page number <math><mi>p</mi></math> and the slot number <math><mi>s</mi></math>.</p>
@@ -1233,6 +1235,8 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </ol></div>
 <p>The offset array adds only a few bytes per row. Rows that grow are awkward in either format. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
 <p>Oracle's two answers are on L04 slide 20. With <em class="t">row migration</em>, an updated row that no longer fits moves as a whole to another block, and a pointer to it stays in the old place so that its ROWID remains valid. With <em class="t">row chaining</em>, a row too large for one block is split into pieces in several blocks, each pointing to the next. Either way, reading the row costs at least one extra block access.</p>
+<figure class="slide"><img src="../../assets/slides/L04/p20.webp" alt="Slide: row chaining splits one row into two pieces in two blocks, row migration moves a whole row and leaves a pointer behind" loading="lazy">
+<figcaption>Part of L04, slide 20. In row chaining (left) each block holds one piece of the row. In row migration (right) the first block keeps only a pointer and the second holds the whole row.</figcaption></figure>
 <h3>Unspanned and spanned</h3>
 <figure class="slide"><img src="../../assets/slides/L05/p05.webp" alt="Slide: unspanned blocks with unused space at the end, spanned blocks where record 4 continues into the next block with a pointer P" loading="lazy">
 <figcaption>L05, slide 5. (a) Unspanned: a record never crosses a block boundary, so the end of each block may be wasted. (b) Spanned: record 4 starts in block <math><mi>i</mi></math> and continues in block <math><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></math>, joined by a pointer P.</figcaption></figure>

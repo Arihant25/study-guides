@@ -807,6 +807,8 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 
 <h3>Clustering index</h3>
 <p>The data file is sorted on a non-key attribute <math><mi>S</mi></math>, so rows with the same <math><mi>S</mi></math> sit next to each other. The index has one entry per distinct value of <math><mi>S</mi></math>, pointing to the first block that holds that value. To fetch all rows with <math><mrow><mi>S</mi><mo>=</mo><mi>v</mi></mrow></math>, binary search the index, go to that block, and read forward until the value changes. L08 slide 7 shows two layouts. In layout A, rows run on continuously, so two values can share a block and their two index entries then point to the same block. In layout B, each new value starts a fresh block, which wastes some space but makes the count of blocks per value easy to predict.</p>
+<figure class="slide"><img src="../../assets/slides/L08/p07.webp" alt="Slide: clustering index layouts, B on the left where every new value starts a new block, A on the right where values share blocks" loading="lazy">
+<figcaption>L08, slide 7. Layout B is on the left and layout A on the right. In A, the index entries for 2 and 3 both point to block dbp2.</figcaption></figure>
 
 <h3>Secondary index on a key</h3>
 <p>The data file is not sorted on this key (it may be sorted on something else, or a heap). So rows with neighbouring keys are scattered. The index needs an entry for every row, each with a row pointer straight to that row. Binary search the index, then read the one data block the pointer names.</p>

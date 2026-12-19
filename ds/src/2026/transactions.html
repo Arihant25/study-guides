@@ -478,6 +478,8 @@
 <tr><td>3</td><td></td><td>wl<sub>2</sub>(Y), R<sub>2</sub>(Y), W<sub>2</sub>(Y), ul<sub>2</sub>(Y), C<sub>2</sub></td></tr>
 </table>
 <p>Every lock request was legal. But R<sub>2</sub>(X) &lt; W<sub>1</sub>(X) gives T<sub>2</sub> → T<sub>1</sub>, and R<sub>1</sub>(Y) &lt; W<sub>2</sub>(Y) gives T<sub>1</sub> → T<sub>2</sub>. That is a cycle, so the schedule is not serializable. The slide gives the cause, which is that T<sub>2</sub> released a lock and then acquired more locks.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L17/p07.webp" alt="Slide: timeline where T2 unlocks X and later locks Y, with a cycle between T1 and T2 in the graph" loading="lazy">
+<figcaption>L17, slide 7. T<sub>2</sub> unlocks X near the start and takes a new lock on Y later. The graph below the time line is the cycle.</figcaption></figure>
 <p>The schedule line printed on that slide lists R<sub>2</sub>(X) twice and puts R<sub>1</sub>(Y) before R<sub>1</sub>(X), which is not T<sub>1</sub>'s own order. The table above follows the lock timeline on the slide, and its graph is the same.</p>
 <h3>Two-phase locking (2PL)</h3>
 <p><em class="t">Two-phase locking</em> adds one rule, that once a transaction releases any lock, it may not acquire any more. So each transaction has two phases.</p>
@@ -502,9 +504,13 @@
 <tr><td>7</td><td></td><td>ul<sub>2</sub>(X), ul<sub>2</sub>(Y), C<sub>2</sub></td></tr>
 </table>
 <p>The time between steps 3 and 5 is T<sub>2</sub>'s <em class="t">wait time</em>. The reads and writes come out as R<sub>1</sub>(X), R<sub>1</sub>(Y), W<sub>1</sub>(X), R<sub>2</sub>(X), R<sub>2</sub>(Y), W<sub>2</sub>(Y), which is the serial order T<sub>1</sub>, T<sub>2</sub> and also the order of the lock points. Note that T<sub>2</sub> may lock Y before X even though it reads X first. A lock can be taken any time before the item is used.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L17/p06.webp" alt="Slide: timeline of lock requests where T2 waits for the write lock on Y until T1 unlocks Y" loading="lazy">
+<figcaption>L17, slide 6. The same steps on a time line. T<sub>2</sub> asks for the lock on Y, is put in the waiting list, and gets the lock when T<sub>1</sub> unlocks Y.</figcaption></figure>
 <h3>Strict two-phase locking</h3>
 <p>Plain 2PL can still let a transaction release a write lock before it commits. Another transaction can then read the uncommitted value, which allows cascading aborts (4.6). <em class="t">Strict 2PL</em> holds all write locks until the commit or abort (many systems hold all locks until then). Then no one reads or overwrites an uncommitted value, so the schedules are strict, and there are no cascading aborts. The cost is that locks are held longer, so other transactions wait longer.</p>
 <p>The course's version holds every lock, read locks included. The L17 flow chart (slide 10) says "after commit or abort release all locks", and the right-hand curve on slide 9 drops to zero in one step. Use that version in an answer unless the question says that only write locks are held.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L17/p10.webp" alt="Slide: flow chart from requesting a lock through the lock manager to granting it or waiting, and releasing all locks at commit or abort" loading="lazy">
+<figcaption>L17, slide 10. A request goes to the lock manager, which either grants the lock or puts the transaction among those waiting. When locks are released, the lock manager looks at the waiting transactions again.</figcaption></figure>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Run a schedule under (strict) two-phase locking</h4>
 <ol class="steps lines">
@@ -814,6 +820,8 @@
 <h3>The two L22 examples</h3>
 <p>T<sub>1</sub>: R<sub>1</sub>(X), W<sub>1</sub>(X), W<sub>1</sub>(Y), C<sub>1</sub>. T<sub>2</sub>: R<sub>2</sub>(Y), W<sub>2</sub>(Y), W<sub>2</sub>(X), C<sub>2</sub>. T<sub>3</sub>: R<sub>3</sub>(X), R<sub>3</sub>(Y), W<sub>3</sub>(X), W<sub>3</sub>(Y), C<sub>3</sub>.</p>
 <p><strong>Example 1</strong> (slide 20, versions renumbered so each write makes a new one). R<sub>3</sub>(X0), R<sub>3</sub>(Y0), W<sub>3</sub>(X1), R<sub>1</sub>(X1), W<sub>1</sub>(X2), W<sub>1</sub>(Y1), R<sub>2</sub>(Y1), W<sub>2</sub>(Y2), W<sub>3</sub>(Y3), C<sub>1</sub>, C<sub>3</sub>, W<sub>2</sub>(X3), C<sub>2</sub>.</p>
+<figure class="slide"><img src="{{ASSETS}}slides/L22/p20.webp" alt="Slide: first MVCC example with its schedule and graph" loading="lazy">
+<figcaption>L22, slide 20, as printed. The arrow between T<sub>2</sub> and T<sub>3</sub> is wrong and should go from T<sub>1</sub> to T<sub>2</sub>, as the table below shows.</figcaption></figure>
 <table class="tbl">
 <tr><th>Read</th><th>Version read</th><th>Written by</th><th>Arrow</th></tr>
 <tr><td>R<sub>3</sub>(X0), R<sub>3</sub>(Y0)</td><td>initial</td><td>no one</td><td></td></tr>
