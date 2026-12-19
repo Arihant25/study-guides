@@ -159,7 +159,7 @@ ${css}
 <button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme (auto, light, dark)"><span class="ico" aria-hidden="true">◐</span> <span class="lbl">Auto</span></button>
 <div class="wrap">
 <aside class="toc">
-  <div class="brand"><a href="${root}../">DS</a> · 2026 prep<small>Data Systems</small></div>
+  <div class="brand"><a href="${root}../">DS · 2026 prep<small>Data Systems</small></a></div>
   <nav id="tocnav" aria-label="On this page">
   <div class="grp">On this page</div>
   ${toc}
