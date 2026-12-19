@@ -9,7 +9,7 @@ The banks use about thirty symbols and six kinds of argument again and again. Le
 
 The guide uses no maths beyond what is in this section. If you still remember it from class 11, you can skip ahead.
 
-**Powers of 2.** $2^n$ means 2 multiplied by itself $n$ times, so $2^3=2\cdot2\cdot2=8$. We need these all the time, because there are $2^n$ different strings of $n$ bits (each position can be filled in two ways). Powers of 2 grow very fast. $2^{10}$ is about a thousand and $2^{20}$ is about ten lakh, and a laptop that does a hundred crore steps per second would need more than 3 crore years for $2^{80}$ steps.
+**Powers of 2.** $2^n$ means 2 multiplied by itself $n$ times, so $2^3=2\cdot2\cdot2=8$. We need these all the time. There are $2^n$ different strings of $n$ bits (each position can be filled in two ways). Powers of 2 grow very fast. $2^{10}$ is about a thousand and $2^{20}$ is about ten lakh. A laptop that does a hundred crore steps per second would need more than 3 crore years for $2^{80}$ steps.
 
 **Rules for powers.**
 
@@ -22,7 +22,7 @@ The guide uses no maths beyond what is in this section. If you still remember it
 
 **Logarithms.** $\log n$ asks "2 to the power of what gives $n$?", so $\log 8=3$ because $2^3=8$. In this guide the base is always 2. Logarithms grow as slowly as powers grow fast, and even for ten lakh the log is only about 20.
 
-**Functions.** A function is a machine that takes an input and gives exactly one output, and $f(3)$ is what comes out when you put in 3. If different inputs always give different outputs, the function is called **one-to-one**. If it also reaches every possible output, it is a **bijection**. Think of an exam hall where every student has a seat and no seat is empty. From the seat you can always find the student, and in the same way a bijection can always be run backwards.
+**Functions.** A function is a machine that takes an input and gives exactly one output. $f(3)$ is what comes out when you put in 3. If different inputs always give different outputs, the function is called **one-to-one**. If it also reaches every possible output, it is a **bijection**. Think of an exam hall where every student has a seat and no seat is empty. From the seat you can always find the student. In the same way a bijection can always be run backwards.
 
 **Long sums and products.** $\sum_{i=1}^{3}x_i$ is short for $x_1+x_2+x_3$. $\prod_{i=1}^{3}x_i$ is short for $x_1x_2x_3$. The small $i$ is a counter that goes from the bottom number to the top number.
 
@@ -42,7 +42,7 @@ $2^{-4}=\frac1{16}$. $\log1024=10$, because $2^{10}=1024$. The sum is $1+2+3+4=1
 
 ### What this course is about
 
-Suppose you send "Reached hostel" on WhatsApp. The message passes through the Wi-Fi router, the phone company and a server before it reaches your friend. Any of them could read it or change it on the way. This course is about making sure that they cannot do so, and about **proving** it.
+Suppose you send "Reached hostel" on WhatsApp. The message passes through the Wi-Fi router and several other computers before it reaches your friend. Somebody at any of these places could read it or change it. This course is about making sure that they cannot do so, and about **proving** it.
 
 Three names appear everywhere. **Alice** sends, **Bob** receives, and the **adversary** is the attacker, also called **Eve**. Alice and Bob usually share a secret called the **key**. Think of it as a password that only those two know.
 
@@ -98,7 +98,7 @@ When all outcomes are equally likely, you only have to count.
 
 $$\Pr[\text{event}]=\frac{\text{number of outcomes you want}}{\text{number of all outcomes}}$$
 
-A PIN of 2 bits is one of 00, 01, 10, 11. A single guess is right with probability $\frac14$. A PIN of $n$ bits has $2^n$ possibilities, so a guess is right with probability $\frac1{2^n}$, which is also written $2^{-n}$.
+A PIN of 2 bits is one of 00, 01, 10, 11. A single guess is right with probability $\frac14$. A PIN of $n$ bits has $2^n$ possibilities. A guess is right with probability $\frac1{2^n}$, also written $2^{-n}$.
 
 A **distribution** is a list that says how likely each outcome is. For a fair die it is $\frac16$ for each face. For an exam result it could be 0.9 for pass and 0.1 for fail.
 
@@ -159,7 +159,7 @@ The exact meaning uses a comparison. As the key length $n$ grows, $\frac1{2^n}$ 
 
 A function such as $n^2$ or $5n^3$ is a **polynomial**. A program that takes polynomial time is considered fast, and one that takes $2^n$ steps is considered hopeless. So "negligible" means smaller than one over *any* polynomial, once $n$ is large enough. A fast attacker cannot repeat the attack often enough to make such a chance matter.
 
-A key of $n$ bits can always be guessed with probability $2^{-n}$. So no definition can ask for zero risk. It asks for a risk that is too small to matter, and this is what "negligible" makes exact.
+A key of $n$ bits can always be guessed with probability $2^{-n}$. So zero risk is impossible, and in our definitions we only demand a risk that is too small to matter. "Negligible" is the exact word for this.
 
 ::: def Negligible function
 $f$ is **negligible** if for every constant $c>0$ there is an $N$ such that $f(n)<n^{-c}$ for all $n>N$.
@@ -179,7 +179,7 @@ All logs are base 2, so $2^{\log n}=n$. Then for example $2^{-5\log n}=(2^{\log 
 Two facts follow straight from the definition, and they are proved in [[PS1.6]].
 
 - Negligible plus negligible is negligible.
-- A polynomial times a negligible function is negligible. So repeating an attack polynomially many times does not help an attacker whose chance is negligible.
+- A polynomial times a negligible function is negligible. So repeating an attack polynomially many times is of no use to an attacker whose chance is negligible.
 
 ::: remember
 **Advantage** is how far an attacker gets beyond blind guessing. In a game where a coin flip already wins half the time, the advantage is $\vert\Pr[\text{win}]-\tfrac12\vert$. "Secure" means every efficient attacker has negligible advantage.
@@ -191,11 +191,11 @@ You use remainders whenever you read a clock. Five hours after 9 o'clock it is 2
 
 A negative number means going backwards. On a clock with 10 hours, three steps back from 0 bring you to 7, so $-3\bmod10=7$.
 
-$a \bmod N$ is the remainder when $a$ is divided by $N$. We write $a\equiv b\pmod N$ when $a$ and $b$ leave the same remainder, which is the same as saying that $N$ divides $a-b$.
+$a \bmod N$ is the remainder when $a$ is divided by $N$. We write $a\equiv b\pmod N$ when $a$ and $b$ leave the same remainder. In other words, $N$ divides $a-b$.
 
 You can reduce at any point of a calculation that uses $+$, $-$ and $\times$. So $17\cdot 22 \bmod 5$ is $2\cdot 2=4$.
 
-**Division is the part that needs care.** To divide by $a$, multiply by its inverse $a^{-1}$, the number with $a\cdot a^{-1}\equiv 1$. It exists exactly when $\gcd(a,N)=1$, meaning $a$ and $N$ share no factor above 1.
+**Be careful with division.** To divide by $a$, multiply by its inverse $a^{-1}$, the number with $a\cdot a^{-1}\equiv 1$. It exists exactly when $\gcd(a,N)=1$, meaning $a$ and $N$ share no factor above 1.
 
 | Symbol | Meaning |
 |---|---|
@@ -216,7 +216,7 @@ For a prime $p$, $\varphi(p)=p-1$. For two different primes, $\varphi(pq)=(p-1)(
 
 It lets you shrink huge exponents. Exponents can be reduced mod $\varphi(N)$, because each full $\varphi(N)$ contributes a factor of 1.
 
-**Groups.** A group is a set with one operation that is closed, associative, has an identity, and gives every element an inverse. $\Z_N$ with addition is one, and $\Z_N^*$ with multiplication is another. The **order** of a group is its size.
+**Groups.** A group is a set with one operation that is closed and associative. It has an identity, and every element has an inverse. $\Z_N$ with addition is one, and $\Z_N^*$ with multiplication is another. The **order** of a group is its size.
 
 A group is **cyclic** if one element $g$, called a **generator**, produces everything as $g^0,g^1,g^2,\dots$. For a prime $p$, $\Z_p^*$ is cyclic with order $p-1$.
 
@@ -269,9 +269,9 @@ When a question gives a new definition, first write it as a game. Answer the thr
 
 ## B.6 The proof patterns {#patterns 55}
 
-Although there are 111 questions, you will meet only six kinds of argument, and the rest of this section goes through them one by one. Most students find the **reduction** the hardest, so let us first look at the idea behind it.
+Although there are 111 questions, you will meet only six kinds of argument. We go through them one by one in the rest of this section. Most students find the **reduction** the hardest, so let us first look at the idea behind it.
 
-Suppose your friend claims that he can open any Godrej lock. Arguing with him about locks will not get you anywhere. But say you notice that if he really could do it, then with his help you could open the bank's locker, which everybody agrees is impossible. His claim must therefore be false.
+Suppose your friend claims that he can open any Godrej lock. Arguing with him about locks will not get you anywhere. But say you notice that if he really could do it, then with his help you could open the bank's locker. Everybody agrees that this is impossible. His claim must therefore be false.
 
 A reduction works the same way. We say, "If somebody could break my scheme, then with his help I could solve a problem that everybody believes cannot be solved. So nobody can break my scheme."
 
@@ -284,11 +284,11 @@ Almost every question in the banks is one of six kinds. The label under each que
 | Prove or disprove | "Is it necessarily a PRG?" | Either a reduction, or one specially built counterexample |
 | Count or use algebra | "Prove perfect secrecy", "Show this is a group" | An exact argument with no assumptions |
 | Compute | "Compute $2^{2403}\bmod 21$" | Arithmetic with the steps shown |
-| Explain or design | "State a guideline", "Design a protocol" | The construction, why it works, and why it is safe |
+| Explain or design | "State a guideline", "Design a protocol" | The construction, with a proof that it works and is safe |
 
 ### Pattern 1, an attack
 
-Write three things. State what the adversary asks for, what it computes, and the probability that it wins. Compare that with the probability of winning by luck. No assumption is needed.
+State what the adversary asks for and what it computes from the answers. Then give the probability that it wins, and compare it with the probability of winning by luck. No assumption is needed.
 
 ### Pattern 2, a reduction
 
@@ -322,7 +322,7 @@ This is the usual way to prove a scheme built from a pseudorandom function is se
 
 Sometimes many things have to change from real to random. Change them one at a time.
 
-Define $H_0$ as the real world, and $H_q$ as the ideal world, where each $H_i$ has changed one more item than $H_{i-1}$. If each neighbouring pair differs by at most $\varepsilon$, then the ends differ by at most $q\varepsilon$. This is the triangle inequality applied $q$ times. Since $q$ is polynomial and $\varepsilon$ is negligible, the total is negligible.
+Define $H_0$ as the real world, and $H_q$ as the ideal world. Each $H_i$ has changed one more item than $H_{i-1}$. If each neighbouring pair differs by at most $\varepsilon$, then the ends differ by at most $q\varepsilon$. This is the triangle inequality applied $q$ times. Since $q$ is polynomial and $\varepsilon$ is negligible, the total is negligible.
 
 ### Pattern 5, a counterexample
 

@@ -42,7 +42,7 @@ Take the clock with 12 hours and $g=3$. Its "powers" are $0,3,6,9$, and then 0 a
 
 Three of the four properties are easy. A power times a power is a power, so it is closed. Associativity comes from the big group. And $g^0=1$ is there.
 
-The inverse needs one idea. The group is finite, so the list $1,g,g^2,\dots$ cannot go on forever without repeating. It must come back to 1 at some point, say $g^m=1$. Now walking forward also takes you back. On the clock, after 3 hours you can go 9 more hours to reach 0, so the inverse of 3 is 9, which is already in the list. In general the inverse of $g^a$ is $g^{m-a}$, or the same with a larger multiple of $m$ if $a$ is bigger than $m$.
+The inverse needs one idea. The group is finite, so the list $1,g,g^2,\dots$ cannot go on forever without repeating. It must come back to 1 at some point, say $g^m=1$. Now walking forward also takes you back. On the clock, after 3 hours you can go 9 more hours to reach 0. So the inverse of 3 is 9, which is already in the list. In general the inverse of $g^a$ is $g^{m-a}$, or the same with a larger multiple of $m$ if $a$ is bigger than $m$.
 
 **When the group is infinite** the list may never come back. Take all whole numbers with addition, and $g=1$. You get $0,1,2,3,\dots$, and you never reach $-1$. So 1 has no inverse in the list.
 == write
@@ -59,15 +59,15 @@ The inverse needs one idea. The group is finite, so the list $1,g,g^2,\dots$ can
 ::: q PS2.2 | The product of two groups | count
 Prove that if $\G,\mathbb H$ are groups, then $\G\times\mathbb H$ is a group.
 == ask
-You are given two groups, and you make pairs by taking one element from each. They want you to say how two such pairs should be multiplied, and then to check that the pairs form a group as well.
+You are given two groups, and you make pairs by taking one element from each. They want you to say how two such pairs should be multiplied. Then you have to check that the pairs form a group as well.
 == use
 Do everything separately in each coordinate.
 == idea
-Picture two clocks on the same wall, one with 12 hours and the other with 5, where a "pair" is whatever the two clocks are showing at the moment. If I ask you to add (3, 2) and (10, 4), you would add 3 and 10 on the first clock to get 1, and then add 2 and 4 on the second clock to get 1 again, without the two clocks ever affecting each other.
+Picture two clocks on the same wall, one with 12 hours and the other with 5. A "pair" is whatever the two clocks are showing at the moment. Suppose I ask you to add (3, 2) and (10, 4). You would add 3 and 10 on the first clock to get 1. Then you would add 2 and 4 on the second clock to get 1 again. The two clocks never affect each other.
 
-Because of that, each of the four properties for the pair follows from the same property on the two separate clocks. Take the inverse, for example. To undo a pair you undo the first clock and you undo the second clock, and both of those are possible since each clock is a group. The identity is both clocks showing 0, and the other two properties go the same way.
+Because of that, each of the four properties for the pair follows from the same property on the two separate clocks. Take the inverse, for example. To undo a pair you undo the first clock and you undo the second clock. Both of those are possible since each clock is a group. The identity is both clocks showing 0, and the other two properties go the same way.
 
-Nothing clever is needed here, so the marks are for writing all four properties out properly. When the answer says $1_{\G}$, it means the identity element of the first group, as opposed to that of the second.
+Nothing clever is needed here, so the marks are for writing all four properties out properly. When the answer says $1_{\G}$, it means the identity element of the first group.
 == write
 - Define $(g_1,h_1)\cdot(g_2,h_2)=(g_1g_2,\ h_1h_2)$, using the operation of $\G$ in the first place and of $\mathbb H$ in the second.
 - **Closed.** $g_1g_2\in\G$ and $h_1h_2\in\mathbb H$, so the result is a pair of the right kind.
@@ -85,9 +85,9 @@ $21=3\cdot 7$. The material is in [[B.4]].
 == idea
 For (a), go through the numbers from 1 to 20 and strike out whatever is in the 3 times table or the 7 times table, because $21=3\times7$. Twelve numbers are left over, and $\Z_{21}^*$ is simply the name of that list.
 
-Part (b) is then free, since $\varphi(21)$ means "how many numbers are in that list", which is 12. You can also get it from the formula as $(3-1)(7-1)$, and it is good to write both so that the examiner can see they match.
+Part (b) is then free, since $\varphi(21)$ means "how many numbers are in that list", which is 12. You can also get it from the formula as $(3-1)(7-1)$. It is good to write both so that the examiner can see they match.
 
-In (c) they want the number which, when multiplied by 11, leaves remainder 1 on division by 21. The numbers are so small that trying a few is faster than any method, and the second one you try works, because $11\times2=22$.
+In (c) they want the number which, when multiplied by 11, leaves remainder 1 on division by 21. The numbers are so small that trying a few is faster than any method. The second one you try works, because $11\times2=22$.
 
 Part (d) looks scary until you remember that powers start repeating when you work with remainders. Euler's theorem tells us that $2^{12}\equiv1$ here, so whenever you find twelve 2s multiplied together you can drop them. Since 12 goes into 2403 exactly 200 times with 3 left over, the whole thing comes down to $2^3=8$. If you have ever worked out which day of the week your birthday falls on next year, you have already done this kind of sum.
 == write
@@ -129,11 +129,11 @@ There are three levels of safety.
 | Second-preimage resistance | Given one input, find another one with the same hash |
 | Preimage resistance | Given only a hash, find an input that gives it |
 
-The first task is the easiest for the attacker, since he has full freedom. So a function that survives even that is the strongest.
+The first task is the easiest for the attacker, since he has full freedom. So a function that is secure even against that is the strongest.
 
 **How many tries are needed?** In a class of only 23 students, the chance that two share a birthday is already more than half, although there are 365 days. The reason is that 23 students form 253 *pairs*. In the same way, an $n$-bit hash needs only about $2^{n/2}$ tries for a collision, and not $2^n$.
 
-The letter $s$ below is a public label that says which hash function is being used. It is not a secret. You can ignore it while reading.
+The letter $s$ below is a public label for the hash function that is being used. It is not a secret. You can ignore it while reading.
 
 A **hash function** $H$ squeezes a long input into a short output of $n$ bits. Many inputs must share an output, since there are more inputs than outputs. A **collision** is a pair $x\ne x'$ with $H(x)=H(x')$. Collisions exist, and the requirement is that nobody can *find* one.
 
@@ -168,7 +168,7 @@ Work out the probability of *no* repeat first. Use $1-x\approx e^{-x}$ for small
 == idea
 It is easier to find the chance that **no** song repeats and then subtract it from 1.
 
-The first song can be anything. The second has to differ from it, which happens with chance $1-\frac1n$, and the third has to differ from two songs, which happens with chance $1-\frac2n$. This goes on for all $q$ songs, and since every one of these has to happen, you multiply the chances.
+The first song can be anything. The second has to differ from it, which happens with chance $1-\frac1n$. The third has to differ from two songs, which happens with chance $1-\frac2n$. This goes on for all $q$ songs. Every one of these has to happen, so you multiply the chances.
 
 A long product like that is difficult to handle, so we replace it by something easier. When $x$ is small, $1-x$ is nearly the same as $e^{-x}$. You can check on a calculator that $e^{-0.01}=0.99005$, whereas $1-0.01=0.99$. Powers of $e$ are convenient because their exponents simply add up when you multiply them, and $1+2+\dots+(q-1)$ is $\frac{q(q-1)}2$. The chance of no repeat is therefore about $e^{-q(q-1)/(2n)}$.
 
@@ -187,7 +187,7 @@ Most people expect a much larger number when there are 3500 songs on the phone. 
 - For $n=3500$, $2n\ln 2=7000\times 0.6931=4852$. Then $q\approx 0.5+\sqrt{4852.3}\approx 0.5+69.7=70.2$.
 - So about **70 songs** are enough.
 == note
-Multiplying out the exact product gives a repeat with probability 50.07% at 70 plays and just under 50% at 69, so 70 is also the exact answer.
+Multiplying out the exact product gives a repeat with probability 50.07% at 70 plays and just under 50% at 69. So 70 is also the exact answer.
 :::
 
 ::: q PS2.5 | Hashing twice | reduce
@@ -213,13 +213,13 @@ This is a reduction with only two cases. "Look at where the two calculations bec
 - Either way we get a collision in $H^s$ with one or two hash computations. So $\red$ runs $\adv$ and outputs whichever pair works, and succeeds with probability $\varepsilon$.
 - $H$ is collision resistant, so $\varepsilon$ is negligible and $\hat H$ is collision resistant.
 == note
-Compare [[PS1.27]] (a). Applying a *one-way* function twice can fail. Collision resistance survives because the adversary has to present actual inputs.
+Compare [[PS1.27]] (a). Applying a *one-way* function twice can fail. Collision resistance is kept because the adversary has to present actual inputs.
 :::
 
 ::: q PS2.14 | From collisions to preimages | reduce
 Give formal definitions of second-preimage resistance and preimage resistance. Then (a) prove that collision resistance implies second-preimage resistance, and (b) prove that if a compression function from $2n$ bits to $n$ bits is second-preimage resistant then it is preimage resistant.
 == ask
-Define the second and third levels of safety from the table above. Then show that (a) the first level gives the second, and (b) the second gives the third, for a hash that shrinks $2n$ bits to $n$ bits.
+Define the second and third levels of safety from the table above. Then show that (a) the first level gives the second and (b) the second gives the third. Use a hash that shrinks $2n$ bits to $n$ bits.
 == use
 In (b), $H$ shrinks a lot, so a typical output has about $2^n$ preimages. The inverter cannot know which one you hold.
 == idea
@@ -256,17 +256,17 @@ Without enough compression (b) fails. The identity function is perfectly second-
 ::: q PS2.15 | Joining two hash functions | counter
 $(\Gen_1,H_1)$ and $(\Gen_2,H_2)$ are hash functions. $\Gen$ runs both to get $s_1,s_2$, and $H^{s_1,s_2}(x)=H_1^{s_1}(x)\cat H_2^{s_2}(x)$. (a) Prove that if at least one of them is collision resistant, so is $H$. (b) Decide whether the same holds for second-preimage resistance and for preimage resistance, with proofs.
 == ask
-You have two hash functions, and you know that at least one of them is good, but you do not know which one. So you compute both hashes and write them one after the other. Is the combination good, at each of the three levels?
+You have two hash functions. At least one of them is good, but you do not know which one. So you compute both hashes and write them one after the other. Is the combination good, at each of the three levels?
 == use
 A collision for the pair is a collision for both parts. For preimages think differently. The extra output can *help* the attacker by leaking the input.
 == idea
-For **collisions** the answer is yes. If two inputs collide in the combination, both halves must agree, so the same two inputs also collide in the good function alone, and nobody can find such a pair. The argument for **second preimages** is the same word for word.
+For **collisions** the answer is yes. If two inputs collide in the combination, both halves must agree, so the same two inputs also collide in the good function alone. Nobody can find such a pair. The argument for **second preimages** is the same word for word.
 
-For **preimages** the answer is no, and this is the surprising part. At this level the input itself is the secret, and the second hash function may be a careless one that prints part of the input openly. Once its output stands next to the good hash, the secret is out.
+For **preimages** the answer is no, and this is the surprising part. At this level the input itself is the secret. The second hash function may be a badly designed one whose output contains part of the input. Once its output stands next to the good hash, the secret is out.
 
-It is as if you had written a riddle on a card and a foolish friend wrote the answer below it. The riddle is as difficult as it ever was, though nobody needs to solve it any more. In the first two levels the attacker already knows the input, which is why the foolish friend has nothing to give away there.
+It is as if you had written a riddle on a card and a foolish friend wrote the answer below it. The riddle is as difficult as it ever was. But nobody needs to solve it any more. In the first two levels the attacker already knows the input. The foolish friend has nothing to give away there.
 
-To prove it, let $H_1$ be a good hash of the first half of the input, and let $H_2$ simply print that first half.
+To prove it, let $H_1$ be a good hash of the first half of the input. Let $H_2$ simply print that first half.
 == write
 **(a)**
 
@@ -298,14 +298,14 @@ Build two lists of $2^{n/2}$ values, one from the oracle and one from $H$ itself
 == idea
 To see how much is saved, take $n=40$. Trying every key needs about a lakh crore steps, while the square root of that is only about 10 lakh.
 
-Cut the key into a left half $k_1$ and a right half $k_2$. We are going to make two lists that must have one entry in common, and that entry will give away both halves.
+Cut the key into a left half $k_1$ and a right half $k_2$. We are going to make two lists that must have one entry in common. From that entry you can read off both halves.
 
 1. For the first list, ask the box for $F_k(x)$ at every $x$ whose right half is all zeros. If the left half of $x$ is $a$, then the box hashes the string "$k_1\oplus a$ followed by $k_2$". When $a$ happens to be equal to $k_1$, the left part of this string becomes all zeros.
 2. For the second list, work on your own and hash every string of the form "zeros followed by $b$".
 
-Look at the first list where $a=k_1$. It has the hash of "zeros followed by $k_2$", and the second list has the hash of the same string where $b=k_2$. So sort the lists, find the common entry, and read off the key as $a\cat b$.
+Look at the first list where $a=k_1$. It has the hash of "zeros followed by $k_2$". The second list has the hash of the same string where $b=k_2$. So sort the lists, find the common entry, and read off the key as $a\cat b$.
 
-Each list has only $2^{n/2}$ entries, because only half of the bits are changing. This is called a **meet in the middle** attack. Two unrelated entries could also match by accident, but with outputs of $2n$ bits that is very rare, and you can always test your key on one more $x$.
+Each list has only $2^{n/2}$ entries, because only half of the bits are changing. This is called a **meet in the middle** attack. Two unrelated entries could also match by accident, but with outputs of $2n$ bits that is very rare. You can always test your key on one more $x$.
 == write
 - Split strings into halves of $n/2$ bits and write $k=k_1\cat k_2$.
 - **List 1, from the oracle.** For every $a\in\bits^{n/2}$ ask $F_k(a\cat 0^{n/2})$. This equals $H((k_1\oplus a)\cat k_2)$.
@@ -324,7 +324,7 @@ Each list has only $2^{n/2}$ entries, because only half of the bits are changing
 
 Suppose you have a small machine that takes two strings and gives back one string. It is called a **compression function**, and we write it as $h$. How can you hash a whole book with such a small machine?
 
-You do it the way you add a long list of numbers on a calculator, where the display always shows the total so far. Feed the running value and the first page into the machine, and whatever comes out is the new running value. Then feed that in with the second page, and continue until the book is over. The last running value is the hash of the book. This is the **Merkle–Damgård** method.
+You do it the way you add a long list of numbers on a calculator. The display always shows the total so far. Feed the running value and the first page into the machine, and whatever comes out is the new running value. Then feed that in with the second page, and continue until the book is over. The last running value is the hash of the book. This is the **Merkle–Damgård** method.
 
 Below, the running value is called $z$. It starts from the fixed value $z_0$, and $z_i$ is what you have after page $i$.
 
@@ -338,15 +338,15 @@ A **compression function** $h$ takes a fixed number of bits, say $n+n'$, and out
 4. Output $z_{B+1}$.
 
 ::: remember Why it works
-Suppose two inputs give the same final value. Walk backwards through the two chains. At each step, either the inputs to $h$ differ and you have a collision in $h$, or they are the same and you go one step further back. The length block makes sure the walk cannot run past the start of one message while the other continues.
+Suppose two inputs give the same final value. Walk backwards through the two chains. At each step, either the inputs to $h$ differ and you have a collision in $h$. Or they are the same and you go one step further back. The length block makes sure the walk cannot run past the start of one message while the other continues.
 :::
 
-The next three questions test this argument. One asks you to repeat it, and two ask what goes wrong when the length block is missing.
+The next three questions are about this argument. In one you repeat it, and in the other two you find out what goes wrong without the length block.
 
 ::: q PS2.6 | Merkle–Damgård one bit at a time | reduce
 Generalise the Merkle–Damgård transform to the case where $(\Gen,h)$ takes inputs of length $n+1$ and gives outputs of length $n$. It should accept inputs of any length $L<2^n$. Prove that the transform is collision resistant if $(\Gen,h)$ is.
 == ask
-Do the method above with a very small machine that takes in only **one bit** of the message at each step. Say exactly how to hash a message of any length with it, and prove that a collision in the big hash always gives a collision in the small machine.
+Do the method above with a very small machine that takes in only **one bit** of the message at each step. Say exactly how to hash a message of any length with it. Then prove that a collision in the big hash always gives a collision in the small machine.
 == use
 Write $L$ as exactly $n$ bits and append it. Then do the backward walk.
 == idea
@@ -384,11 +384,11 @@ So a difference must appear somewhere, and there is our collision.
 ::: q PS2.7 | Letting the message choose the start value | attack
 Change the transform as follows. Append a 1 to $x$, then enough zeros so that the length is $n$ more than a multiple of $n'$. Parse the result as $z_0,x_1,\dots,x_B$ with $|z_0|=n$ and $|x_i|=n'$. Compute $z_i=h^s(z_{i-1}\cat x_i)$ and output $z_B$. Show how to find a collision for **any** $(\Gen,h)$.
 == ask
-Somebody changes the method. The first part of the message itself is used as the starting value, and the length is not added at the end. Find two messages with the same hash, whichever machine $h$ is used.
+Somebody changes the method. The first part of the message itself is used as the starting value. The length is not added at the end. Find two messages with the same hash, whichever machine $h$ is used.
 == use
 If the message may choose the start value, start the second message in the *middle* of the first one's chain.
 == idea
-Suppose you are adding $5+8+3+9$ on a calculator. If you are allowed to choose the number you start from, you can start from 13, which is $5+8$, and add only $3+9$. You get the same total from a shorter list.
+Suppose you are adding $5+8+3+9$ on a calculator. If you are allowed to choose the number you start from, you can take 13 and add only $3+9$. Here 13 is just $5+8$. You get the same total from a shorter list.
 
 The same thing works here. Take a message with start value $z_0$ and pages $x_1,x_2,x_3$. After the first page the running value is $z_1$, which anybody can compute because the machine $h$ is public. Now write a second message whose **start value is $z_1$** and whose pages are $x_2,x_3$. From that point on both calculations do exactly the same thing, so they end in the same hash.
 
@@ -435,17 +435,17 @@ With this $h$, "message" and "zero page + message" always have the same hash. If
 ::: q PS2.13 | A Merkle tree with a varying number of inputs | reduce
 Modify the construction of a Merkle tree so that it is collision resistant even when the number of inputs $t$ may vary.
 == ask
-A **Merkle tree** hashes many items in pairs, then hashes the results in pairs, and so on until one value is left at the top, like a knockout tournament. Change it so that it is safe even if nobody has fixed the number of items in advance.
+A **Merkle tree** hashes many items in pairs, then hashes the results in pairs, and so on. One value is left at the top, as in a knockout tournament. Change it so that it is safe even if nobody has fixed the number of items in advance.
 == use
 Use the same remedy as Merkle–Damgård. Hash the length in at the end.
 == idea
-Let us first see what goes wrong. Take four items, so that the first round of the tournament gives two values $u_1$ and $u_2$, and the final gives the top value $h(u_1\cat u_2)$. If somebody now presents a list with only two items, namely $u_1$ and $u_2$ themselves, the top value is $h(u_1\cat u_2)$ again. A list of four and a list of two have the same hash, and that is a collision.
+Let us first see what goes wrong. Take four items. The first round of the tournament gives two values $u_1$ and $u_2$. The final gives the top value $h(u_1\cat u_2)$. If somebody now presents a list with only two items, namely $u_1$ and $u_2$ themselves, the top value is $h(u_1\cat u_2)$ again. A list of four and a list of two have the same hash, and that is a collision.
 
 The repair is the one we used for the book, where the length was written on the last page. Once you have the top value $r$, hash it one more time together with the number of items $t$, as $h(r\cat t)$.
 
-The proof is again a backward walk. Suppose that two different lists have the same final hash. Either the last step is already a collision in $h$, or both lists have the same count and the same top value. When the counts are equal the two trees have the same shape, so we can walk down both of them from the top and compare. The lists are different, so at some place two different inputs must have given the same output, and that is a collision in $h$.
+The proof is again a backward walk. Suppose that two different lists have the same final hash. Either the last step is already a collision in $h$, or both lists have the same count and the same top value. When the counts are equal the two trees have the same shape. So we can walk down both of them from the top and compare. The lists are different, so at some place two different inputs must have given the same output. That is a collision in $h$.
 
-The extra zero items are there only to bring the number of items up to a power of two, so that nobody in the tournament is left without an opponent.
+The extra zero items are there only to bring the number of items up to a power of two. Nobody in the tournament is left without an opponent.
 == write
 - **The problem.** Let $t=4$ with inputs $x_1,\dots,x_4$ of $n$ bits, and $u_1=h(x_1\cat x_2)$, $u_2=h(x_3\cat x_4)$. Then the two inputs $(u_1,u_2)$ give the same root $h(u_1\cat u_2)$. This is a collision with $t=2$.
 - **Construction.** Let $h^s:\bits^{2n}\to\bits^n$ be collision resistant. Given $x_1,\dots,x_t$ with $t<2^n$, add blocks $0^n$ until the number of leaves is the next power of two, $2^d$. Compute the usual root $r$.
@@ -510,7 +510,7 @@ A **MAC** (message authentication code) solves this. Alice computes a short code
 
 **When is a MAC broken?** The attacker may collect tags on as many messages as he likes. He wins if he can produce a correct tag on just one **new** message, which he never asked about. This is called a **forgery**.
 
-**How to find a forgery.** Most bad MACs compute something for each piece of the message separately and then join the results. So collect tags on a few messages, cut them into pieces, and join the pieces into a tag for a new message. It is like cutting words out of different newspapers to write a new letter.
+**How to find a forgery.** Most bad MACs compute something for each piece of the message separately and then join the results. So collect tags on a few messages and cut them into pieces. These you can then join into a tag for a new message. It is like cutting words out of different newspapers to write a new letter.
 
 **CBC-MAC** works like the running value in [[2.3]]. Keep a running value $t$, starting at zero. For each block of the message, XOR the block onto the running value and pass the result through $F_k$. The last running value is the tag.
 
@@ -534,7 +534,7 @@ A MAC is **secure** (existentially unforgeable under chosen-message attack) if e
 The adversary may pick *any* new message, even a meaningless one. If it can forge a tag on anything new, the MAC is broken. Sending an old message again with its old tag is called a replay. It does not count, and the application has to handle it with counters or timestamps.
 :::
 
-**The basic MAC.** For $n$-bit messages, $\Mac_k(m)=F_k(m)$ with a PRF $F$ is secure. Predicting the tag of a new message means predicting a random function at a new point, which works with probability $2^{-n}$.
+**The basic MAC.** For $n$-bit messages, $\Mac_k(m)=F_k(m)$ with a PRF $F$ is secure. Predicting the tag of a new message means predicting a random function at a new point. This works with probability $2^{-n}$.
 
 **CBC-MAC** handles longer messages. Start with $t_0=0^n$, compute $t_i=F_k(t_{i-1}\oplus m_i)$ and output **only the last** $t_\ell$. It is secure for messages of one fixed length. It is not secure when lengths vary.
 
@@ -558,7 +558,7 @@ So ask for tags on two messages.
 
 Take the first half of tag 1 and the second half of tag 2. Together they are a correct tag for "PAY RAVI" + "₹900". This message was never sent, so it is a forgery.
 
-The 0 and 1 inside the formula only say which sheet is the first and which is the second. They do not say which sheets **belong together**.
+From the 0 and 1 inside the formula you can see which sheet is the first and which is the second. You cannot see which sheets **belong together**.
 == write
 - **Not secure.** Pick $a\ne a'$ and $b\ne b'$, each of $n-1$ bits.
 - Query $a\cat b$ and get $F_k(0\cat a)\cat F_k(1\cat b)$.
@@ -573,15 +573,15 @@ The labels 0 and 1 do stop the halves from being swapped. They do not stop mixin
 ::: q PS2.23 | Three XOR MACs | attack
 $F$ is a PRF and $\langle i\rangle$ is an $n/2$-bit encoding of $i$. Show that each MAC is insecure, even for fixed-length messages. (a) $t=F_k(m_1)\oplus\cdots\oplus F_k(m_\ell)$ with $m_i\in\bits^n$. (b) $t=F_k(\langle 1\rangle\cat m_1)\oplus\cdots\oplus F_k(\langle\ell\rangle\cat m_\ell)$ with $m_i\in\bits^{n/2}$. (c) Choose uniform $r\in\bits^n$, compute $t=F_k(r)\oplus F_k(\langle 1\rangle\cat m_1)\oplus\cdots\oplus F_k(\langle\ell\rangle\cat m_\ell)$, and let the tag be $(r,t)$.
 == ask
-Three MACs, each of which tries to repair the one before it. All of them compute one value for each block and XOR everything together. Forge a tag for each.
+You are given three MACs, each of which was meant to repair the one before it. All of them compute one value for each block and XOR everything together. Forge a tag for each.
 == use
 XOR ignores order and lets terms cancel. In (c), nothing stops the *adversary* from choosing $r$ in its forgery.
 == idea
-XOR has two weaknesses that we can use. It does not notice the order of things, and whatever appears twice disappears.
+XOR has two weaknesses that we can use. The result does not depend on the order, and whatever appears twice cancels out.
 
 In (a) the blocks carry no position number, so the message "A B" has the same tag as "B A". You ask for the tag of one and submit it with the other.
 
-In (b) every block has its position number and swapping no longer works, so we use the second weakness and ask for three tags.
+In (b) every block has its position number and swapping no longer works. So we use the second weakness and ask for three tags.
 
 | Message | Tag |
 |---|---|
@@ -673,7 +673,7 @@ CBC-MAC is safe only when all messages have the same fixed length. (a) The sende
 == use
 After some blocks, the internal state equals a tag you have seen. XOR that tag into your next block to cancel the state, so that the rest behaves like a fresh message.
 == idea
-Remember the running value. The tag **is** the running value after the last block. So if you know the tag of a message, you know exactly where the calculation stands.
+Remember the running value. The tag **is** the running value after the last block. So if you know the tag of a message, you know the exact state of the calculation.
 
 **The trick.** Suppose the running value is $t$, and you know $t$. Make the next block "$c\oplus t$". The machine XORs the running value onto it, $c\oplus t\oplus t=c$. The old running value has cancelled, and it is as if a fresh calculation started with the block $c$.
 
@@ -712,17 +712,17 @@ So flip the same bit in both, the first block and the start value. The two flips
 
 Take small numbers. The block is 0101 and the IV is 0011, so the XOR is 0110. Now flip the first bit in both. The block is 1101 and the IV is 1011. The XOR is again 0110. Bob accepts the tag, but the message has changed.
 
-The attacker can change the first block into anything he wants. If that block says the amount of money, this is a disaster.
+The attacker can change the first block into anything he wants. If the amount of money is in that block, this is a disaster.
 
 In plain CBC-MAC the start value is fixed at zero, so the attacker cannot adjust it. That is why the fixed value is right for a MAC, while a random one is right for encryption.
 
-The last part about "prefix-free" only says that a weaker promise fails too. The two messages have the same length and different first blocks, so neither is the beginning of the other. Such a pair is allowed even under the weaker rule.
+The last part about "prefix-free" means that the MAC fails even a weaker requirement. The two messages have the same length and different first blocks, so neither is the beginning of the other. Such a pair is allowed even under the weaker rule.
 == write
 - Query any message $(x_1,\dots,x_v)$ and get $(IV,t)$.
 - Pick any $\Delta\ne 0$. Output the message $(x_1\oplus\Delta,x_2,\dots,x_v)$ with the tag $(IV\oplus\Delta,\ t)$.
 - **Accepted.** The verifier computes $(x_1\oplus\Delta)\oplus(IV\oplus\Delta)=x_1\oplus IV$. All the other inputs are the same, so the result is $t$.
 - **New.** The first block has changed. One query is enough, it always works, and $\Delta$ lets the adversary set the first block to anything it likes. So it is completely insecure.
-- **Not even prefix-free secure.** The two messages have the same length and differ in the first block, so neither is a prefix of the other. The attack is allowed in the prefix-free game as well.
+- **Not even prefix-free secure.** The two messages have the same length and differ in the first block. So neither is a prefix of the other. The attack is allowed in the prefix-free game as well.
 - A secure PRF, even a prefix-free one, would make the value on the second message unpredictable. Here it is known in advance to be $t$.
 :::
 
@@ -764,7 +764,7 @@ Each byte needs at most 256 tries. For $n$ bytes that makes $256\cdot n$, in pla
 
 To prove a MAC secure we use the Godrej lock argument from [[B.6]]. Suppose somebody can forge tags for my new MAC. I show how to use him to forge tags for the old MAC, which is known to be good. That is impossible, so the forger does not exist.
 
-When two parts are combined and only one is known to be good, there is a standard trick. **I make the key of the other part myself.** Then I can do all the work for that part on my own, and I need outside help only for the good part.
+When two parts are combined and only one is known to be good, there is a standard trick. **I make the key of the other part myself.** Then I can do all the work for that part on my own. I need outside help only for the good part.
 
 ::: q PS2.10 | Combining two MACs | reduce
 Build a MAC from $\mathcal I_1=(S_1,V_1)$ and $\mathcal I_2=(S_2,V_2)$ that is secure if **either one** is secure. (a) $S((k_1,k_2),m)=(S_1(k_1,m),S_2(k_2,m))$, accepting if and only if both tags verify. (b) Both are deterministic with tags in $\bits^n$, and $S((k_1,k_2),m)=S_1(k_1,m)\oplus S_2(k_2,m)$. Show both are secure if either $\mathcal I_1$ or $\mathcal I_2$ is.
@@ -808,7 +808,7 @@ Replace the inner and the outer PRF by random functions. The only danger is two 
 == idea
 Think of a warden who signs each student's leave form, and then signs one sheet that lists all the forms. If a form goes missing, it no longer matches the sheet.
 
-**(a)** To change record 5, compute a new tag for record 5, replace it in the list, and make a fresh tag on the list. The other records need not be opened. With ten lakh records, this is a huge saving.
+**(a)** To change record 5, compute a new tag for record 5, replace it in the list and make a fresh tag on the list. The other records need not be opened. With ten lakh records, this is a huge saving.
 
 **(b)** "PRF" means that the final tag looks random for every new database. Go in two steps, and replace each PRF by a truly random book.
 
@@ -841,13 +841,13 @@ A value that looks random cannot be guessed. So nobody can make the right final 
 
 ### In simple words
 
-Till now Eve could only ask for **encryptions**. But think of a real server. It receives ciphertexts from anyone on the internet, decrypts them, and reacts. Its reaction, even a simple error message, tells something about what was inside. So Eve can send ciphertexts that she has made herself and learn from the reactions.
+Till now Eve could only ask for **encryptions**. But think of a real server. Anyone on the internet can send it ciphertexts, which it decrypts and answers. From the answer, even if it is only an error message, one can learn something about what was inside. So Eve can send ciphertexts that she has made herself and learn from the reactions.
 
 The **CCA game** gives her this power. CCA stands for chosen-ciphertext attack. She gets a challenge ciphertext, and she may ask for the decryption of *anything except that very ciphertext*.
 
 **The standard attack.** She changes the challenge slightly, for example by flipping one bit. Now it is a different ciphertext, so she may ask for its decryption. If the answer is the secret message with a known change, she undoes the change and has won. A scheme where this works is called **malleable**, like soft metal that can be bent.
 
-**The defence** is to put a MAC on the ciphertext. Any changed ciphertext then has a wrong tag, and the server refuses to decrypt it. So the decryption service becomes useless for Eve. A scheme that hides messages *and* refuses altered ones is called **authenticated encryption**. The padlock in your browser stands for this.
+**The defence** is to put a MAC on the ciphertext. Any changed ciphertext then has a wrong tag, and the server rejects it. So the decryption service becomes useless for Eve. A scheme in which messages are hidden *and* altered ones are rejected is called **authenticated encryption**. The padlock in your browser stands for this.
 
 The order of the two steps is important, and the table below shows the three possible orders. $\bot$ is the sign for "rejected".
 
@@ -864,7 +864,7 @@ A> $b'$
 W: CCA-secure if every PPT adversary wins with probability at most $\frac12+\negl(n)$.
 :::
 
-A scheme is **malleable** if you can change a ciphertext so that the plaintext changes in a known way. Every malleable scheme fails CCA. Change $c^*$ a little, ask for its decryption, and undo the change.
+A scheme is **malleable** if you can change a ciphertext so that the plaintext changes in a known way. Every malleable scheme fails CCA. Change $c^*$ a little and ask for the decryption. Then undo the change.
 
 A scheme is **unforgeable** if no PPT adversary with an encryption oracle can output a ciphertext that decrypts to a valid message it did not ask for. **Authenticated encryption** means CCA-secure and unforgeable.
 
@@ -910,7 +910,7 @@ In the challenge, let $c_0$ encrypt either the true pad $r$ or an unrelated $r'$
 == idea
 The question is the same as [[PS1.23]], and the full story is there. Here is the short version to remember.
 
-1. The message is hidden by a pad $r$. The pad travels inside the old encryption.
+1. The message is hidden by a pad $r$. The pad is sent inside the old encryption.
 2. Imagine that the old encryption carried some **other** random string. Then the pad appears nowhere else, so the message is perfectly hidden, and Eve wins with chance $\frac12$.
 3. She cannot notice this replacement, because noticing it would mean breaking the old scheme.
 4. So in the real case also she wins with a chance of about $\frac12$.
@@ -927,17 +927,17 @@ The full version, with a reason for each line, is at [[PS1.23]].
 ::: q PS2.18 | Encrypting with a strong permutation | reduce
 $F$ is a strong pseudorandom permutation on $n$ bits. For $m\in\bits^{n/2}$, $\Enc$ picks a uniform $r\in\bits^{n/2}$ and outputs $c=F_k(r\cat m)$. Show how to decrypt, and prove that the scheme is CCA-secure for messages of length $n/2$.
 == ask
-Put a random string $r$ in front of the message, and pass the whole thing once through a block cipher such as AES. Say how to decrypt, and prove that it survives even the CCA game.
+Put a random string $r$ in front of the message. Pass the whole thing once through a block cipher such as AES. Say how to decrypt, and prove that it is secure even in the CCA game.
 == use
 **Strong** means it still looks like a random permutation when the adversary can also query the inverse. So replace it by a truly random permutation. Then changing any bit of $c$ gives a completely unrelated plaintext.
 == idea
 To decrypt, run the block cipher backwards, which gives you $r$ followed by the message, and throw $r$ away.
 
-To see why decryption requests do not help Eve, think of a strong block cipher as one gigantic shuffled list that pairs every input with a random output. If she changes even a single bit of the ciphertext, she lands at a completely different place in the list, and what she finds there is a random string that has nothing to do with the secret message. In [[PS2.21]] she could bend a ciphertext and see the message bend along with it, whereas here that is not possible.
+To see why decryption requests do not help Eve, think of a strong block cipher as one gigantic shuffled list that pairs every input with a random output. If she changes even a single bit of the ciphertext, she lands at a completely different place in the list. What she finds there is a random string that has nothing to do with the secret message. In [[PS2.21]] she could bend a ciphertext and see the message bend along with it. Here that is not possible.
 
-She can hope for only one thing, that some other request touches the same entry of the list as the challenge did. For this the same random $r$ would have to come up again. There are $2^{n/2}$ possible values of $r$, so with $q$ requests the chance is at most about $\frac{2q}{2^{n/2}}$, which is tiny.
+She can hope for only one thing, that some other request touches the same entry of the list as the challenge did. For this the same random $r$ would have to come up again. There are $2^{n/2}$ possible values of $r$, so with $q$ requests the chance is at most about $\frac{2q}{2^{n/2}}$. This is tiny.
 
-As long as that does not happen, nobody else has touched the entry of the challenge, and both messages fit it equally well. The "swap" in the proof is a precise way of saying this. For every list that fits $m_0$ there is another one, equally likely, that fits $m_1$ and looks the same to Eve.
+As long as that does not happen, nobody else has touched the entry of the challenge. Both messages fit it equally well. The "swap" in the proof is a precise way of saying this. For every list that fits $m_0$ there is another one, equally likely, that fits $m_1$ and looks the same to Eve.
 == write
 - **Decryption.** Compute $F_k^{-1}(c)$ and output its last $n/2$ bits.
 - **Step 1.** Replace $F_k,F_k^{-1}$ by a uniform permutation $f$ and its inverse. $\red$ can answer encryption and decryption queries with its two oracles, so this changes the winning probability by at most $\varepsilon_{\text{PRP}}$.
@@ -1015,9 +1015,9 @@ $(\Enc,\Dec)$ is computationally indistinguishable and $\mathsf{MAC}$ is unforge
 == ask
 Alice and Bob can combine encryption and a MAC in five ways. For each, ask two things. Can Eve learn something about the message? Can she make Bob accept a message that Alice did not send? It is secure only if both answers are no. "Unforgeable under CMA" means that the MAC is good in the game from [[2.4]].
 == use
-Write "private?" and "unforgeable?" for each one. Remember that a MAC gives no promise at all about hiding its message.
+Write "private?" and "unforgeable?" for each one. Remember that the definition of a MAC has nothing in it about hiding the message.
 == idea
-Keep one fact in mind. **A MAC does not promise to hide its message.** It only promises that nobody can forge it.
+Keep one fact in mind. **A MAC need not hide its message.** The definition only requires that nobody can forge a tag.
 
 - **(a)** The message itself is sent openly. Eve simply reads it. Not secure.
 - **(b)** The message and the tag are both inside the encryption. Nothing is visible, and a new message would need a new tag. Secure.
@@ -1038,14 +1038,14 @@ Keep one fact in mind. **A MAC does not promise to hide its message.** It only p
 - So an attacker can make Bob accept a message Alice never sent. Also, $A$ is public, so it proves nothing.
 - **Summary.** (b) and (d) are secure. (a) and (c) fail on privacy. (e) fails on unforgeability.
 == note
-If "secure" had meant CCA security, (b) would fail for some choices of $\Enc$, and (d) is the one that works in general.
+If "secure" had meant CCA security, (b) would fail for some choices of $\Enc$. Then (d) is the one that works in general.
 :::
 
 ## 2.7 Send now, open later {#timed 25}
 
 ### In simple words
 
-This section has only one question, and you have to design something in it. You will need two kinds of encryption. In **private-key** (symmetric) encryption, both people share the same key and everything is fast. In **public-key** encryption, Bob gives out open padlocks to the whole world, so that anybody can lock a message for him although only he has the key. [[3.1]] explains how such a padlock is made.
+This section has only one question, and you have to design something in it. You will need two kinds of encryption. In **private-key** (symmetric) encryption, both people share the same key and everything is fast. In **public-key** encryption, Bob gives out open padlocks to the whole world. Anybody can lock a message for him, but only he has the key. [[3.1]] explains how such a padlock is made.
 
 ::: q PS2.4 | A message that opens at a set time | explain
 There is one public channel between Alice and Bob. No active adversary is present, though passive ones may be. Alice wants to send a message at time $t$ so that Bob can read it only after time $t+t_1$, where $t_1$ may be arbitrarily large. The channel has no delay. Design a simple protocol using private-key and public-key cryptography.
@@ -1056,7 +1056,7 @@ Separate the locked box from its key. Send the box now and the key later. The ke
 == idea
 Think of an exam paper in a sealed box. The box reaches the centre a week early, and the key is sent on the morning of the exam.
 
-1. **Today.** Alice picks a random key, locks the message with it, and sends the locked message. Bob has it, but he cannot open it.
+1. **Today.** Alice locks the message with a random key and sends the locked message. Bob has it, but he cannot open it.
 2. **After a week.** Alice sends the key.
 
 There is one difficulty. If she sends the key openly, every listener can also open the box. So she sends the key inside Bob's public padlock. Only Bob can open that.
@@ -1072,12 +1072,12 @@ Bob cannot open it early, because before the week is over he has received nothin
 - **Eavesdroppers never read it.** They see $pk,c_1,c_2$. By the security of the public-key scheme $c_2$ hides $k$, and then $c_1$ hides $m$.
 - **Why use both kinds.** The long message is encrypted once with the fast symmetric scheme. Only the short key needs public-key encryption. The waiting time $t_1$ can be as long as Alice likes, because she simply keeps $k$ until then.
 == note
-Alice has to be online at time $t+t_1$. If she cannot be, she can give $k$ to a trusted party, or use a time-lock puzzle, where finding $k$ needs a known number of steps that cannot be done in parallel.
+Alice has to be online at time $t+t_1$. If she cannot be, she can give $k$ to a trusted party or use a time-lock puzzle. In such a puzzle, finding $k$ needs a known number of steps that cannot be done in parallel.
 :::
 
 ::: remember For this page
 - Collision proofs walk backwards until the inputs differ.
-- MAC attacks mix, reorder or cancel pieces of old tags.
+- In MAC attacks you reorder pieces of old tags or make them cancel.
 - For any "either one is secure" claim, the reduction creates the other key itself.
 - Malleable means not CCA-secure. Encrypt first, then authenticate the ciphertext.
 :::

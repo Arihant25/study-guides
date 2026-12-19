@@ -1,5 +1,5 @@
-desc: Start page of the POIS 2026 study guide for IIIT Hyderabad (CS8.401, Kannan Srinathan). How the course is examined, what the four question banks cover, and a plan for working through all 111 questions.
-lead: This course has no slides. It has four question banks, and they are hard to read. This guide teaches what each question assumes, says in plain words what it wants, and writes out the answer.
+desc: Start page of the POIS 2026 study guide for IIIT Hyderabad (CS8.401, Kannan Srinathan). How the course is examined, with a plan for working through all 111 questions.
+lead: This course has no slides. It has four question banks, and they are hard to read. In this guide you get the theory behind each question along with the full answer, all in plain words.
 
 It is built from the four problem sets of the Spring 2026 offering, taught by Kannan Srinathan. You need not have attended a single class, and you need no background in security. The maths goes a little beyond class 11, and the [[basics]] page starts by revising that much. So read that page first.
 
@@ -10,12 +10,12 @@ Every section begins with a part called **In simple words**. It explains the the
 Every question has the same parts.
 
 1. The question, with its number in the bank.
-2. **In plain words**, which says what is being asked.
+2. **In plain words**, where you can read what is being asked.
 3. **Hint**, which names the idea to use. Open it if you are stuck for five minutes.
 4. **Solution in simple words**, which explains why the answer is what it is, usually with a small example.
 5. **Exam answer**, as numbered lines in the formal language that the examiner expects. Under many lines there is a **Why** that explains it in more detail.
 
-Do not mug up the exam answers. If you have understood the solution in simple words, you can write the formal lines yourself, and you need them only to check. Try each question on paper before you open the exam answer. Tick it off when you can write the answer without looking. Your ticks show up on the [[questions|list of all 111 questions]], which also lets you jump to a question by its number.
+Do not mug up the exam answers. If you have understood the solution in simple words, you can write the formal lines yourself. Open the exam answer only to check. Try each question on paper before you open the exam answer. Tick it off when you can write the answer without looking. Your ticks show up on the [[questions|list of all 111 questions]]. You can also jump to a question by its number there.
 
 ::: remember
 The short lines are what to write. The Why steps are for understanding and do not need to go on the paper.
@@ -36,7 +36,7 @@ Only the Quiz 2 set names its exam. The other three are matched by date.
 
 The Spring 2027 course document gives 30 marks to assignments, 30 to the mid-sem and 40 to the end-sem. It does not mention quizzes, so check the split in the first class.
 
-That document also lists a syllabus based on Stallings, with DES, AES, Kerberos, S/MIME, IPSec and firewalls. **None of those appear in the 2026 banks.** The banks follow a proof-based course instead, close to Katz and Lindell for the first three sets, with Boneh and Shoup and Nielsen and Chuang added for the fourth. This guide covers what the banks ask.
+That document also lists a syllabus based on Stallings, with DES, AES, Kerberos, S/MIME, IPSec and firewalls. **None of those appear in the 2026 banks.** The banks follow a proof-based course instead, close to Katz and Lindell for the first three sets, with Boneh and Shoup and Nielsen and Chuang added for the fourth. This guide follows the banks.
 
 ## The "I don't know" rule {#idk}
 
@@ -58,12 +58,12 @@ The time is for a first reading in which you try every question on paper. When y
 If the exam is close and you cannot do everything, go in this order.
 
 1. **[[B.5]] and [[B.6]].** They teach the games and the six proof patterns, which come back in almost every question.
-2. **The page for your next exam.** Read the parts called "In simple words" and then begin with the "Break it" questions, because they are short and you can get full marks in them.
+2. **The page for your next exam.** Read the parts called "In simple words" and then begin with the "Break it" questions. They are short and you can get full marks in them.
 3. **The reductions on that page.** Once you have understood one of them completely, you will see that the others follow the same steps.
 4. **The [[sheet]].** Questions often begin by asking for a definition, so keep these ready.
 
 ::: warn The end-sem covers new ground
-Problem Set 4 is almost all new material, and about two thirds of it is quantum. That part needs only small matrices and is more mechanical than the rest of the course, so do it even if the earlier pages went badly for you.
+Problem Set 4 is almost all new material, and about two thirds of it is quantum. That part needs only small matrices and is more mechanical than the rest of the course. Do it even if the earlier pages went badly for you.
 :::
 
 ## Two questions with errors in print {#errata}
@@ -79,7 +79,7 @@ While solving the banks, two statements in Problem Set 4 turned out to be mispri
 
 1. Find out which of the six kinds the question is. The table in [[B.6]] lists them.
 2. Write the definition first, as a game. It can earn marks even if your proof does not work out afterwards.
-3. If you are asked for an attack, say what the adversary asks for, what it computes from the answers, and how often it wins.
+3. If you are asked for an attack, write down the adversary's queries and what it computes from the answers. Then give the probability that it wins.
 4. If you need a reduction, write its four parts, which are setup, simulation, view and probability.
 5. If the question is "is it necessarily secure", settle on yes or no before you start writing. When you can undo the change that was made to the scheme, try a reduction. When the change throws something away or repeats something, look for a counterexample.
 

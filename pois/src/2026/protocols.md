@@ -1,5 +1,5 @@
 desc: The protocol half of the POIS 2026 end-sem problem set, taught and solved. Oblivious transfer, arithmetic circuits, multi-party computation, Byzantine agreement, proof of work and selfish mining.
-lead: Questions 1 to 7 and 29 to 32 of Problem Set 4. People who do not trust each other compute together, agree on a value, and keep a shared ledger.
+lead: Questions 1 to 7 and 29 to 32 of Problem Set 4. People who do not trust each other compute together and agree on a common result.
 
 The bank marks each question easy, medium or hard. The label is repeated under each question here. The quantum questions 8 to 28 are on [[quantum|the next page]].
 
@@ -40,11 +40,11 @@ The work is split into two phases. At night, when there is time, the sender rece
 == use
 Put $u=i$ into the sender's formula.
 == idea
-The receiver holds pad number $j$ and wants message number $i$, so the sender has to lock message $i$ with pad $j$. He cannot simply ask for that, because then the sender would come to know $i$.
+The receiver holds pad number $j$ and wants message number $i$. So the sender has to lock message $i$ with pad $j$. He cannot simply ask for that, because then the sender would come to know $i$.
 
 What he does is to tell the sender how far the pads must be **shifted**, which is $\Delta=j-i$. The sender moves the whole list of pads by $\Delta$ and locks every message with the pad that is now in its place.
 
-As an example take $n=4$, and let the receiver have pad 1 and want message 3. The shift is $1-3=-2$, which is the same as 2 when you count round and round with 4. Message 3 is then locked with pad $3+2=5$, which is pad 1 after going round, and that is the one he has.
+As an example take $n=4$, and let the receiver have pad 1 and want message 3. The shift is $1-3=-2$, which is the same as 2 when you count round and round with 4. Message 3 is then locked with pad $3+2=5$, which is pad 1 after going round. That is the one he has.
 
 In the proof this becomes a single line. Message $i$ is locked with pad $i+\Delta=i+j-i=j$, and XORing the same pad twice removes it.
 == write
@@ -90,7 +90,7 @@ Both parts use the masking fact from [[B.2]]. Something secret plus something ra
 ::: q PS4.3 | All-but-one OT | explain
 *Medium.* The receiver should get all of $m_1,\dots,m_n$ **except** $m_i$, and the sender should not learn $i$. The sender picks a random key $k$ of a CPA-secure cipher and computes $c_j=E(k,m_j)$. They run $n$ independent 1-out-of-2 OTs. In instance $j$ the sender's pair is $(c_j,k)$ and the receiver has a choice bit $b_j$. (a) Explain why the receiver can learn at most $n-1$ messages and why the sender learns nothing about $i$. (b) Generalise it so that the receiver learns at most $n-2$ messages. (Hint: $n$ independent 1-out-of-3 OTs.)
 == ask
-Now the receiver is supposed to get **all the messages except one**, and the sender must not know which one is missing. Understand the method given in the question. Then change it so that two messages are missing.
+Now the receiver is supposed to get **all the messages except one**. The sender must not know which one is missing. Understand the method given in the question. Then change it so that two messages are missing.
 == use
 (b) Make the receiver need two different keys, so that it has to give up two ciphertexts.
 == idea
@@ -98,7 +98,7 @@ All the messages are locked with the same key $k$. There are $n$ counters. At ea
 
 You need the key, otherwise everything stays locked. So you have to give up a locked message at one counter in order to take the key there. At all the other counters you take the locked messages. In the end you have the key and $n-1$ messages.
 
-**Can you cheat and get all of them?** No. To have all $n$ locked messages you would have to take a message at each counter, and then you have no key.
+**Can you cheat and get all of them?** No. To have all $n$ locked messages you would have to take a message at each counter. Then you have no key.
 
 **Does the sender notice which one is missing?** No. OT hides your choice at each counter.
 
@@ -135,7 +135,7 @@ Take $n=8$, so that the messages are numbered from 0 to 7, or from 000 to 111 in
 
 If the receiver wants message 101, he uses the small box once for each lever and takes the key for 1, then the one for 0, then the one for 1. With these three keys he can open message 101.
 
-He cannot open any other message, because its number differs from 101 in at least one lever, and for that lever he has the wrong key. Having two right keys out of three does not help him either, since the hash gives a completely unrelated value unless every part of its input is right. The sender, for his part, does not find out which message was opened, as the small box hides every choice.
+He cannot open any other message. Its number differs from 101 in at least one lever, and for that lever he has the wrong key. Having two right keys out of three does not help him either. The hash gives a completely unrelated value unless every part of its input is right. The sender, for his part, does not find out which message was opened, as the small box hides every choice.
 
 The proof goes through a chain of "games". In each game we change one thing that the receiver cannot notice, until all the other messages have been swapped for something else. If he cannot notice even that, then he knew nothing about them. This is the hybrid argument from [[B.6]].
 == write
@@ -170,13 +170,13 @@ Here $n$ must be polynomial, since the sender sends $n$ ciphertexts. What is sav
 
 Five friends want to know their average salary, but nobody wants to reveal his own. **Multi-party computation** (MPC) makes this possible. Everybody cuts his number into random pieces and gives the pieces to the others. They calculate with the pieces, and only the final result is put together. [[3.5]] shows how that works for two people.
 
-For this the function has to be written using only plus and times. Such a recipe is called an **arithmetic circuit**. A "gate" is one step in it, one addition or one multiplication. There is no "if", no comparison and no loop.
+For this the function has to be written using only plus and times. Such a recipe is called an **arithmetic circuit**. A "gate" is one step in it, one addition or one multiplication. You cannot use an "if" or a loop.
 
 Adding is free, since everyone adds the pieces he has. Multiplying costs messages. So the questions below ask for recipes with few multiplications.
 
-The main trick is to write "yes or no" as a number, 1 for yes and 0 for no, and then to find a polynomial that gives 1 or 0 at the right places.
+The main trick is to write "yes or no" as a number, 1 for yes and 0 for no. Then we have to find a polynomial that gives 1 or 0 at the right places.
 
-In **multi-party computation** (MPC), several people compute a function of their secret inputs and learn only the result. The usual method writes the function as an **arithmetic circuit** over $\Z_q$, made of addition and multiplication gates, and works through it on shares.
+In **multi-party computation** (MPC), several people compute a function of their secret inputs and learn only the result. The usual method writes the function as an **arithmetic circuit** over $\Z_q$, made of addition and multiplication gates. The people work through it on shares.
 
 On shares, additions are free, because everyone adds locally. Multiplying by a public constant is free as well. Each multiplication of two shared values needs communication. So a good circuit has **few multiplication gates**. See [[Q2.16]] for how both gates work.
 
@@ -260,7 +260,7 @@ She gets one of them, and to her it looks like a random number in both cases. He
 
 In the end she adds everything up, each with its weight 1, 2, 4 and so on. Her sum is $ab$ plus all the random numbers. He knows the random numbers, so he puts minus their sum into his piece. The two pieces together make $ab$.
 
-**Privacy.** She has seen only random numbers. She could have invented them at home. He has seen nothing at all. This is what the two simulators in (b) say.
+**Privacy.** She has seen only random numbers. She could have invented them at home. He has seen nothing at all. The two simulators in (b) are the formal version of this.
 == write
 **(a)**
 
@@ -297,7 +297,7 @@ There are two important rules. All the honest ones must decide the same (**agree
 
 $n$ is the number of all parties and $f$ is the number of traitors among them.
 
-Several parties are connected by private channels. Some of them are **Byzantine**, meaning that they may lie, stay silent, or tell different stories to different people. The honest ones must still agree.
+Several parties are connected by private channels. Some of them are **Byzantine**, meaning that they may lie or tell different stories to different people. The honest ones must still agree.
 
 ::: def Byzantine agreement and broadcast
 In **Byzantine agreement** (BA), every party $P_i$ starts with a value $v_i$ and must output a value, such that
@@ -322,9 +322,9 @@ First feel the problem. Asha hears "attack" from Bharat. Charu tells her, "Bhara
 
 To prove it for every possible protocol, we use a trick. Suppose there is a protocol with three programs $A$, $B$ and $C$. Install each program on two computers, so that we have six, and connect them in a **ring**. Three of them start with 0 and three start with 1.
 
-No computer notices anything strange. $A$ still talks to one $B$ and one $C$, as usual.
+From the inside, no program can detect this. $A$ is still connected to one $B$ and one $C$, as usual.
 
-Now look at two neighbours in the ring. For them, everything that the other four do could also be the work of one traitor. So for these two it looks like a normal run with a traitor, and the protocol has to work.
+Now look at two neighbours in the ring. For them, everything that the other four do could also be the work of one traitor. So for these two it is the same as a normal run with a traitor. The protocol has to work.
 
 - Neighbours $B_0,C_0$ both started with 0. So they must say 0.
 - Neighbours $A_1,B_1$ both started with 1. So they must say 1.
@@ -390,9 +390,9 @@ The reduction also works in the other direction. To broadcast with a BA protocol
 
 ### In simple words
 
-When you have a bank account, it is the bank that makes the entries in your passbook. In Bitcoin there is no bank, and everybody has a copy of one huge common passbook, the **blockchain**. Its pages are called blocks, and on each page is written the hash of the page before it. If somebody changes an old page, the hash of that page changes too, and it no longer matches what is written on the next one.
+When you have a bank account, it is the bank that makes the entries in your passbook. In Bitcoin there is no bank, and everybody has a copy of one huge common passbook, the **blockchain**. Its pages are called blocks, and on each page is written the hash of the page before it. If somebody changes an old page, the hash of that page changes too. It no longer matches what is written on the next one.
 
-Who gets to write the next page is decided by a kind of lottery. You put some number $x$ (a **nonce**) on your page and compute the hash of the page. If the hash is small enough you have won and can add your page, and if not, you try another number. Since there is no shortcut, winning proves that you have done a great deal of calculation, which is why this is called **proof of work**. The people who do it are called **miners**, and the winner gets a reward.
+Who gets to write the next page is decided by a kind of lottery. You put some number $x$ (a **nonce**) on your page and compute the hash of the page. If the hash is small enough you have won and can add your page. Otherwise you try another number. Since there is no shortcut, winning proves that you have done a great deal of calculation. This is why it is called **proof of work**. The people who do it are called **miners**, and the winner gets a reward.
 
 Now and then two people win at nearly the same time, and then there are two versions of the passbook. The rule is that the **longer** one counts. The pages that are only in the other one become worthless, along with their rewards.
 
@@ -413,9 +413,9 @@ Below $T$ there are exactly $T$ values. Each try is an independent coin flip wit
 
 If something has a chance of $\frac16$, like a six on a die, you need 6 throws on average. In the same way you need $2^{56}$ tries here, about 720 crore crore.
 
-**(b) Preimage resistance means** that you cannot go from a hash back to an input. If you could, you would choose a small hash, say 5, compute an input for it, and have a valid block at once without any work. Then the lottery would be pointless. So it is needed.
+**(b) Preimage resistance means** that you cannot go from a hash back to an input. If you could, you would choose a small hash, say 5, and compute an input for it. You would have a valid block at once without any work. Then the lottery would be pointless. So it is needed.
 
-**(c) Collision resistance means** that nobody can find two inputs with the same hash. Suppose someone could. He would have two inputs with the same hash, but that hash is some arbitrary number and almost never below $T$. So he does not win the lottery any faster. It is not needed for *mining*.
+**(c) Collision resistance means** that nobody can find two inputs with the same hash. Suppose someone could. He would have two inputs with the same hash. But that hash is some arbitrary number and almost never below $T$. So he does not win the lottery any faster. It is not needed for *mining*.
 
 It is needed in other places. With two versions of a page that have the same hash, one could secretly swap the pages.
 == write
@@ -430,7 +430,7 @@ It is needed in other places. With two versions of a page that have the same has
 
 - A solution is an input whose hash lies in the target set $\{0,\dots,T-1\}$. The puzzle is only a proof of *work* if trying inputs one after another is the best method.
 - If preimages could be computed, a miner would pick any $y<T$ and compute an input with the right header fields and $H(\text{input})=y$ directly. It would need no work.
-- Then blocks would cost nothing. Anyone could rebuild the chain from any point, and the longest chain would no longer show who spent the most work.
+- Then blocks would cost nothing. Anyone could rebuild the chain from any point. The longest chain would no longer show who spent the most work.
 ? Strictly, the property needed is that it is hard to find an input that hashes into a *range* and contains the given header fields. Inverting $H$ is the most direct way to break this.
 
 **(c)**
@@ -449,27 +449,27 @@ The question is how large a pool must be before this pays. Follow the pool's **l
 ::: q PS4.32 | The selfish mining threshold | compute
 *Medium.* A pool with a fraction $\alpha$ of the hash power mines selfishly, and the honest miners have $1-\alpha$. The connectivity advantage is $\gamma=0$. This means that when the pool and the honest network have competing blocks of the same height, honest miners build on the honest block. Derive the threshold fraction $\alpha$ above which selfish mining gives a higher relative revenue than honest mining.
 == ask
-A group of miners (a "pool") with a share $\alpha$ of the hash power plays a trick. When it finds a block it tells nobody, and works on the next one in secret. From which $\alpha$ onwards does this earn more than playing fair? $\gamma=0$ means that in a tie, all the others side with the honest block.
+A group of miners (a "pool") with a share $\alpha$ of the hash power plays a trick. The miners keep every block they find a secret and go on working on the next one. From which $\alpha$ onwards does this earn more than playing fair? $\gamma=0$ means that in a tie, all the others side with the honest block.
 == use
 Make a Markov chain (a system that jumps between states with fixed probabilities) on the pool's lead. Find how often it is in each state, then count the blocks that each side earns.
 == idea
-Why should hiding a block help at all? As long as the pool keeps its block secret, everybody else goes on working on an old page. When the pool then publishes a longer chain, all that work is thrown away. The pool also loses a block now and then, but if the others lose more, the pool's **share** of the surviving blocks goes up, and the rewards follow this share.
+Why should hiding a block help at all? As long as the pool keeps its block secret, everybody else goes on working on an old page. When the pool then publishes a longer chain, all that work is thrown away. The pool also loses a block now and then. But if the others lose more, the pool's **share** of the surviving blocks goes up. The rewards depend on this share.
 
-To calculate it, keep track of the "lead", which is the number of secret blocks by which the pool is ahead.
+To calculate it, keep track of the "lead". This is the number of secret blocks by which the pool is ahead.
 
 - When the pool finds a block (chance $\alpha$), the lead goes up by 1.
 - When the others find one (chance $1-\alpha$), the pool has to react. With a lead of 1 it publishes its block and there is a tie. With a lead of 2 it publishes both and wins both. If the lead is larger, it publishes only one block and stays ahead.
 
 A system like this, which jumps between states with fixed chances, is called a **Markov chain**. The calculation then has four steps.
 
-1. Find how often each lead occurs. In the long run the jumps up from a state must balance the jumps back down to it, and this gives you one equation for each state.
+1. Find how often each lead occurs. In the long run the jumps up from a state must balance the jumps back down to it. This gives you one equation for each state.
 2. For every state, note who earns how many blocks there.
 3. Add up the pool's blocks to get $R_p$, and the blocks of the others to get $R_h$.
 4. An honest pool would earn the share $\alpha$, so solve $\frac{R_p}{R_p+R_h}>\alpha$.
 
 Nearly everything cancels in the last step and you are left with $\alpha>1-2\alpha$, which means $\alpha>\frac13$.
 
-In the exam, draw the states first and write the chances on the arrows, because the equations can be read off from the picture.
+In the exam, draw the states first and write the chances on the arrows. The equations can be read off from the picture.
 == write
 **The strategy**
 
@@ -517,7 +517,7 @@ With a general $\gamma$ the threshold is $\frac{1-\gamma}{3-2\gamma}$. It equals
 :::
 
 ::: remember For this page
-- OT proofs say "this value is masked by a pad the other side does not know".
+- In OT proofs the main line is "this value is masked by a pad the other side does not know".
 - Count multiplications of secrets. Additions and constants are free.
 - Three parties cannot survive one traitor without signatures. The proof is a ring of six.
 - Proof of work needs hard preimages. Collisions do not help a miner.

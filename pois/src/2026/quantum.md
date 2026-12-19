@@ -19,7 +19,7 @@ For example, take the column with entries $0.6$ and $0.8$. The chance of 0 is $0
 
 **Complex numbers.** The entries may contain $i$, with $i^2=-1$. The **conjugate** $z^*$ replaces $i$ by $-i$, so $(2+3i)^*=2-3i$. The size is $\vert a+bi\vert^2=a^2+b^2$, so $\vert i\vert^2=1$.
 
-**Matrix times vector.** Go along the row of the matrix and down the column of the vector, multiply, and add.
+**Matrix times vector.** Go along the row of the matrix and down the column of the vector, multiply the pairs and add them up.
 
 $$\begin{pmatrix}a&b\\c&d\end{pmatrix}\begin{pmatrix}x\\y\end{pmatrix}=\begin{pmatrix}ax+by\\cx+dy\end{pmatrix}$$
 
@@ -142,11 +142,11 @@ Three short proofs. (a) A projector applied twice does the same as once. (b) A n
 == use
 (a) Multiply out, using $\bk ij=0$ for $i\ne j$. (b) The spectral theorem says that a normal matrix is $\sum_i\lambda_i\kb ii$ for some orthonormal basis. (c) $(A\otimes B)(C\otimes D)=AC\otimes BD$.
 == idea
-For (a), think of the shadow of a chair on the floor at noon. If you took the shadow of that shadow, you would get the same shadow again, and a projector behaves in the same way. When you multiply $P$ by itself, every mixed product $\bk ij$ is 0 while every $\bk ii$ is 1, so only the original terms remain.
+For (a), think of the shadow of a chair on the floor at noon. If you took the shadow of that shadow, you would get the same shadow again. A projector behaves in the same way. When you multiply $P$ by itself, every mixed product $\bk ij$ is 0 while every $\bk ii$ is 1. So only the original terms remain.
 
 For (b), the spectral theorem lets us write the matrix as a sum of "eigenvalue × projector". Taking the adjoint leaves the projectors as they are and conjugates the eigenvalues. The matrix is therefore equal to its own adjoint exactly when each eigenvalue is equal to its own conjugate. Since $a+bi=a-bi$ is possible only when $b=0$, this happens only for real numbers.
 
-For (c), recall that $U$ is unitary when $U^\dagger$ undoes it. $U\otimes V$ means doing $U$ to the first qubit and $V$ to the second, so if you can undo each of them separately, you can undo them together.
+For (c), recall that $U$ is unitary when $U^\dagger$ undoes it. $U\otimes V$ means doing $U$ to the first qubit and $V$ to the second. If you can undo each of them separately, you can undo them together.
 == write
 **(a)**
 
@@ -174,7 +174,7 @@ For (c), recall that $U$ is unitary when $U^\dagger$ undoes it. $U\otimes V$ mea
 
 Alice and Bob want a shared secret key, and the attacker has unlimited computing power. Quantum physics can help, since **looking at a qubit can change it**. So if Eve listens, she leaves traces.
 
-Imagine four kinds of arrows on a card, ↑ → ↗ ↘. There are two kinds of readers. The straight reader can tell ↑ from →. The slanted reader can tell ↗ from ↘. If you put a slanted arrow into the straight reader, it shows ↑ or → **at random**, and the card is changed to what it has shown. What was there before is lost.
+Imagine four kinds of arrows on a card, ↑ → ↗ ↘. There are two kinds of readers. The straight reader can tell ↑ from →. The slanted reader can tell ↗ from ↘. If you put a slanted arrow into the straight reader, it shows ↑ or → **at random**. The card is changed to what it has shown. What was there before is lost.
 
 **BB84** uses this.
 
@@ -200,16 +200,16 @@ Alice has a random data bit $a$ and a random basis bit $b$. She sends one of fou
 4. They compare a random part of the kept bits in public. If too many differ, they stop, because someone has interfered.
 5. They fix the remaining errors (information reconciliation) and shorten the key to remove what Eve may know (privacy amplification).
 
-**Why it is secure.** Eve does not know the basis. If she measures in the wrong one, she disturbs the qubit, and then Bob gets a wrong bit half the time, even in the right basis. She guesses wrong half the time, so measuring everything causes 25% errors.
+**Why it is secure.** Eve does not know the basis. If she measures in the wrong one, she disturbs the qubit. Then Bob gets a wrong bit half the time, even in the right basis. She guesses wrong half the time, so measuring everything causes 25% errors.
 
 ::: q PS4.12 | Matching bases give equal bits | compute
 *Easy.* Alice sends $\ket{\psi_{a_kb_k}}$ with $\ket{\psi_{00}}=\ket0$, $\ket{\psi_{10}}=\ket1$, $\ket{\psi_{01}}=\ket+$, $\ket{\psi_{11}}=\ket-$. Bob measures in basis $b_k'$ and gets $a_k'$. There is no noise and no eavesdropper. Show that (a) if $b_k'\ne b_k$, then $a_k'$ is random and uncorrelated with $a_k$, and (b) if $b_k'=b_k$, then $a_k'=a_k$.
 == ask
-Show by calculation that (a) with the wrong reader Bob gets a pure coin toss, and (b) with the right reader he gets exactly Alice's bit.
+Show by calculation that (a) with the wrong reader Bob gets a pure coin toss and (b) with the right reader he gets exactly Alice's bit.
 == use
 The probability of outcome $i$ is $|\bk{v_i}\psi|^2$. Every computational state has overlap $\pm\frac1{\sqrt2}$ with every diagonal state.
 == idea
-Only one rule is needed, which is that the chance of an outcome is the **square of the inner product** of the two vectors.
+Only one rule is needed. The chance of an outcome is the **square of the inner product** of the two vectors.
 
 For (a), let Alice send $\ket0=(1,0)$ while Bob uses the slanted reader, whose first vector is $\ket+=\frac1{\sqrt2}(1,1)$. The inner product is $\frac1{\sqrt2}(1\cdot1+1\cdot0)=\frac1{\sqrt2}$, and its square is $\frac12$, which leaves $\frac12$ for the other outcome as well. You get the same two numbers when Alice sends $\ket1$, so Bob's result tells him nothing about her bit.
 
@@ -244,11 +244,11 @@ Part (1) is only counting. Imagine a bag with $2n$ balls, of which $\mu n$ are r
 
 $$\frac{(\text{ways for red})\times(\text{ways for white})}{\text{all ways to draw }n}$$
 
-If $\delta n$ of your $n$ balls are red, then $n-\delta n=(1-\delta)n$ of them must be white. The question paper has $(\delta+\epsilon)n$ in this place, which is a mistake, and the small example with $n=3$ in the answer shows it. The symbol $\binom Nk$, read "N choose k", is the number of ways to choose $k$ things out of $N$.
+If $\delta n$ of your $n$ balls are red, then $n-\delta n=(1-\delta)n$ of them must be white. The question paper has $(\delta+\epsilon)n$ in this place. This is a mistake, as the small example with $n=3$ in the answer shows. The symbol $\binom Nk$, read "N choose k", is the number of ways to choose $k$ things out of $N$.
 
-Part (2) asks how small this chance is. Large binomials are awkward, so we replace each of them by a power of 2 using a standard formula. In the exponent the parts $2n$ and $-2n$ cancel, and what remains is about $-\epsilon^2n$, which means that the chance falls very quickly as $n$ grows. The function $H(x)$ in this step is called the entropy. All you need to know about it here is that it has its highest value, 1, at $\frac12$ and goes down on both sides.
+Part (2) asks how small this chance is. Large binomials are awkward, so we replace each of them by a power of 2 using a standard formula. In the exponent the parts $2n$ and $-2n$ cancel. What remains is about $-\epsilon^2n$, so the chance falls very quickly as $n$ grows. The function $H(x)$ in this step is called the entropy. All you need to know about it here is that it has its highest value, 1, at $\frac12$ and goes down on both sides.
 
-If you are short of time, learn part (1) with the correction, since those are the surest marks in the question.
+If you are short of time, learn part (1) with the correction. Those are the surest marks in the question.
 == write
 **The misprint**
 
@@ -284,15 +284,15 @@ If the exact question appears with the misprint, say in one line why $(1-\delta)
 ::: q PS4.14 | Perfect distinguishing would break BB84 | attack
 *Medium.* Show that if Eve could distinguish non-orthogonal quantum states perfectly, she could compromise BB84 and all QKD protocols based on the same principles. Explain precisely how she would get the full key without disturbing the channel, and why this conflicts with the no-cloning theorem.
 == ask
-Imagine Eve gets hold of a magic device that can look at a qubit and say which of the four BB84 states it is in, without ever being wrong. Show that she could then read the whole key without Alice or Bob noticing anything, and explain why nobody can build such a device.
+Imagine Eve gets hold of a magic device that can look at a qubit and say which of the four BB84 states it is in, without ever being wrong. Show that she could then read the whole key without Alice or Bob noticing anything. Then explain why nobody can build such a device.
 == use
 If you know exactly which state a qubit was in, you can make a new one.
 == idea
-The only reason Eve gets caught in BB84 is that she has to guess which reader to use, and whenever she guesses wrong she spoils the card. If the device tells her the kind of arrow along with its direction, there is nothing left to guess.
+The only reason Eve gets caught in BB84 is that she has to guess which reader to use. Whenever she guesses wrong she spoils the card. If she can read the kind of arrow along with its direction from the device, there is nothing left to guess.
 
-So what would she do with it? She stops each card on the way, notes down what the device says, draws the same arrow on a fresh card and sends that one to Bob. As far as Bob can tell he has received Alice's card, so when the two of them compare a few bits later on, everything matches and they go ahead with a key that Eve also has.
+So what would she do with it? She stops each card on the way, uses the device on it and then sends Bob a fresh card with the same arrow. As far as Bob can tell he has received Alice's card. When the two of them compare a few bits later on, everything matches and they go ahead with a key that Eve also has.
 
-Now for why it cannot exist. Once you know exactly which arrow is on a card, nothing stops you from drawing it on two fresh cards instead of one, which means that Eve's device could be used to copy unknown qubits. We know from the no-cloning theorem in [[5.4]] that this is impossible, so the device must be impossible too. Notice that we never said anything about how powerful Eve's computer is, and that is what makes BB84 different from RSA.
+Now for why it cannot exist. Once you know exactly which arrow is on a card, nothing stops you from drawing it on two fresh cards instead of one. So Eve's device could be used to copy unknown qubits. We know from the no-cloning theorem in [[5.4]] that this is impossible, so the device must be impossible too. Notice that we never said anything about how powerful Eve's computer is. That is what makes BB84 different from RSA.
 == write
 - **Assumption.** Eve has a device that, given one of $\ket0,\ket1,\ket+,\ket-$, says with certainty which it is.
 - **Attack.** Eve intercepts each qubit and uses the device. She learns both $a_k$ and $b_k$.
@@ -339,9 +339,9 @@ An ordinary measurement can only tell apart $\ket{00},\ket{01},\ket{10}$ and $\k
 
 Follow the first one. $\frac{\ket{00}+\ket{11}}{\sqrt2}$ goes through CNOT. The first term stays $\ket{00}$ and the second becomes $\ket{10}$. Now the second qubit is 0 in both terms, and the first is $\frac{\ket0+\ket1}{\sqrt2}=\ket+$. Then $H$ turns $\ket+$ into $\ket0$. The result is $\ket{00}$. Do the same for the other three, and you get $\ket{01},\ket{10}$ and $\ket{11}$.
 
-**Careful with the order.** CNOT has to come first and then $H$. The formula in the question, read as a matrix product, says the opposite. Say in one line that you read it from left to right, as in a circuit diagram.
+**Careful with the order.** CNOT has to come first and then $H$. If you read the formula in the question as a matrix product, you get the opposite order. Say in one line that you read it from left to right, as in a circuit diagram.
 
-**The matrices.** "First translate, then look" is the operator $M_{xy}=\kb{xy}{\beta_{xy}}$. It asks "how much of Bell state $xy$ is in there?" and leaves $\ket{xy}$ behind. A **POVM element** is $M^\dagger M$, which keeps only the question. Here it is $\kb{\beta_{xy}}{\beta_{xy}}$, the projector onto that Bell state.
+**The matrices.** "First translate, then look" is the operator $M_{xy}=\kb{xy}{\beta_{xy}}$. The part $\bra{\beta_{xy}}$ measures how much of Bell state $xy$ is there, and the result is the state $\ket{xy}$. A **POVM element** is $M^\dagger M$, in which only the measuring part is left. Here it is $\kb{\beta_{xy}}{\beta_{xy}}$, the projector onto that Bell state.
 == write
 **The order of the gates**
 
@@ -379,13 +379,13 @@ Two qubits are in a known state, but you hold only **one** of them. What can you
 == use
 Use the partial trace rule. In (b) the mixed terms vanish because $\bk01=0$.
 == idea
-A **density matrix** $\rho$ is a way of writing down that you do not know exactly which state you have. If the state is $\ket0$ or $\ket1$ with chance $\frac12$ each, the matrix is $\frac12\kb00+\frac12\kb11=\frac I2$, and that is nothing but a coin toss.
+A **density matrix** $\rho$ is a way of writing down that you do not know exactly which state you have. If the state is $\ket0$ or $\ket1$ with chance $\frac12$ each, the matrix is $\frac12\kb00+\frac12\kb11=\frac I2$. That is nothing but a coin toss.
 
-The **partial trace** is the calculation for "forget the other qubit". Terms in which the other qubit is *the same* on both sides are kept, whereas terms in which it is *different* are dropped.
+The **partial trace** is the calculation for "forget the other qubit". Terms in which the other qubit is *the same* on both sides are kept. Terms in which it is *different* are dropped.
 
 In (a) the two qubits are not linked in any way. When you forget the other one, your own is still $\ket a$, which is a pure state.
 
-In (b), take $\frac{\ket{00}+\ket{11}}{\sqrt2}$ and forget the second qubit. The mixed terms have a 0 on one side and a 1 on the other, so they are dropped, and you are left with "0 with chance $\frac12$, 1 with chance $\frac12$", which is $\frac I2$.
+In (b), take $\frac{\ket{00}+\ket{11}}{\sqrt2}$ and forget the second qubit. The mixed terms have a 0 on one side and a 1 on the other, so they are dropped. You are left with "0 with chance $\frac12$, 1 with chance $\frac12$", which is $\frac I2$.
 
 The same $\frac I2$ comes out for **all four** Bell states. If you are holding only one half of a pair, you see a fair coin toss in every case and have no way of telling which of the four it is. The words "local distinguishability" in the question are asking about exactly this. To tell them apart you need both qubits, because the difference is in how the two results fit together.
 == write
@@ -453,9 +453,9 @@ It is like "if it rains, take an umbrella". It makes no difference whether you d
 
 ### In simple words
 
-You can photocopy a page. Can you copy an unknown qubit too? To copy it you would have to know what it is. To know that, you would have to measure it, and measuring changes it. Maybe there is a cleverer machine that copies without looking? The **no-cloning theorem** says that there is none.
+You can photocopy a page. Can you copy an unknown qubit too? To copy it you would have to know what it is. To know that, you would have to measure it, and measuring changes it. Maybe somebody could build a cleverer machine that copies without measuring? By the **no-cloning theorem** there is no such machine.
 
-It is enough to know one property of quantum machines for the proof. **They do not change the inner product of two states.** The inner product is a number that says how similar two states are. 1 means "the same", 0 means "completely different" (orthogonal), and 0.7 is in between.
+It is enough to know one property of quantum machines for the proof. **They do not change the inner product of two states.** The inner product is a number for how similar two states are. It is 1 if they are the same and 0 if they are completely different (orthogonal), so 0.7 is somewhere in between.
 
 Now suppose that two states have the similarity 0.7. After copying, you have two of each, and their similarity is $0.7\times0.7=0.49$. But the machine is not allowed to change the number. $0.7\ne0.49$, so the machine does not exist. It would work only for numbers with $s=s^2$, and these are 0 and 1.
 
@@ -472,14 +472,14 @@ Two imaginary machines. One can tell two similar states apart without mistakes. 
 == use
 If you know which state it is, prepare as many as you want. If you can clone, make very many copies. Then the two cases become almost orthogonal.
 == idea
-**From telling apart to copying.** The first machine says, "It is $\psi$." You know what $\psi$ looks like, so you make two new ones. Done, that is a copy.
+**From telling apart to copying.** Suppose the output of the first machine is $\psi$. You know what $\psi$ looks like, so you make two new ones. Done, that is a copy.
 
 It is like recognising a tune after hearing it once. If you know which tune it is, you can play it as often as you like.
 
-**From copying to telling apart.** You have one unknown qubit, and it is $\psi$ or $\phi$. From a single one you cannot say for sure, since they are similar. So make a thousand copies and test each of them with the question "are you $\psi$?".
+**From copying to telling apart.** You have one unknown qubit, and it is $\psi$ or $\phi$. From a single one you cannot say for sure, since they are similar. So make a thousand copies and measure for each of them whether it is $\psi$.
 
-- If it is $\psi$, all thousand say yes.
-- If it is $\phi$, each one says yes only with a chance below 1, say 0.5. That all thousand say yes is practically impossible.
+- If it is $\psi$, you get "yes" all thousand times.
+- If it is $\phi$, you get "yes" each time only with a chance below 1, say 0.5. Getting it all thousand times is practically impossible.
 
 So now you know which one it is. In symbols, the similarity of a thousand copies is $\bk\psi\phi^{1000}$, which is almost 0. Both machines therefore exist or do not exist together, and by no-cloning they do not.
 == write
@@ -496,7 +496,7 @@ So now you know which one it is. In symbols, the similarity of a thousand copies
 ::: q PS4.19 | A cloner for two orthogonal states | explain
 *Medium.* $\ket\psi$ and $\ket\phi$ are orthogonal states of one qubit. Design a circuit with a data qubit in one of these states and a target qubit in $\ket0$, which outputs $\ket\psi\ket\psi$ or $\ket\phi\ket\phi$. Discuss why this works for orthogonal but not for non-orthogonal states. How is cloning of orthogonal states connected to accessible information?
 == ask
-For two states that are **completely different** (orthogonal), copying is possible. Draw the circuit. Say why it does not work for similar states, and what this has to do with the amount of information one can read out.
+For two states that are **completely different** (orthogonal), copying is possible. Draw the circuit. Say why it does not work for similar states. Then say what this has to do with the amount of information one can read out.
 == use
 Rotate the two states to $\ket0$ and $\ket1$, copy with CNOT, and rotate both qubits back.
 == idea
@@ -504,9 +504,9 @@ CNOT can already copy $\ket0$ and $\ket1$. It flips the empty second qubit exact
 
 If you are given two other states at right angles, make a small detour. First rotate, so that $\ket\psi$ becomes $\ket0$ and $\ket\phi$ becomes $\ket1$. Then copy with CNOT, and after that rotate both qubits back.
 
-With two similar states you cannot even take the first step. A rotation does not change angles, and $\ket0$ and $\ket1$ are at right angles, so only states that were at right angles to begin with can be turned into them.
+With two similar states you cannot even take the first step. A rotation does not change angles. $\ket0$ and $\ket1$ are at right angles, so only states that were at right angles to begin with can be turned into them.
 
-**Accessible information** is how much you can find out about the state by measuring it. When the two states are at right angles, one measurement tells them apart with certainty, which is one full bit. Such a state is no different from an ordinary bit, and ordinary bits can be copied. When the states are similar you can never be fully sure, and so you get less than one bit. If copying were possible, you could make a thousand copies and raise it to a full bit, and this is another way of seeing why copying is impossible.
+**Accessible information** is how much you can find out about the state by measuring it. When the two states are at right angles, one measurement tells them apart with certainty, which is one full bit. Such a state is no different from an ordinary bit, and ordinary bits can be copied. When the states are similar you can never be fully sure, and so you get less than one bit. If copying were possible, you could make a thousand copies and raise it to a full bit. This is another way of seeing why copying is impossible.
 == write
 - **The rotation.** Let $V=\kb0\psi+\kb1\phi$. Then $V\ket\psi=\ket0$ and $V\ket\phi=\ket1$. It is unitary, because it maps one orthonormal basis to another.
 - **The circuit.** Apply $V$ to the data qubit, then CNOT (control data, target the $\ket0$ qubit), then $V^\dagger$ to both qubits. As a formula, $(V^\dagger\otimes V^\dagger)\,\text{CNOT}\,(V\otimes I)$.
@@ -585,7 +585,7 @@ The calculation shows the same thing. Multiply out $\rho\otimes\rho$ as you woul
 ? If $D\ne0$ has an entry $D_{ij}\ne0$, then $D\otimes D$ has the entry $D_{ij}^2\ne0$.
 - So $\mathcal E(\rho\otimes\sigma)\ne\rho\otimes\rho$. A linear machine that copies $\rho_1$ and $\rho_2$ fails on every proper mixture of them. So no linear machine copies all states.
 == note
-This is different from [[PS4.20]]. It uses only linearity, so it also covers machines that are not unitary, for example those that measure or throw things away. And it shows that a machine that copies two orthogonal states must fail on mixtures of them.
+This is different from [[PS4.20]]. It uses only linearity. So it also covers machines that are not unitary, for example those that measure or throw things away. And it shows that a machine that copies two orthogonal states must fail on mixtures of them.
 :::
 
 ## 5.5 Entanglement and Bell's inequality {#bell 80}
@@ -609,7 +609,7 @@ The fact used for cheating in the next question is that $\ket{\beta_{00}}=\frac{
 == ask
 Alice and Bob want to toss a coin over the phone, and neither trusts the other. In this method Alice fixes a "kind of arrow" in secret, and Bob wins if he guesses it. Show how Alice can cheat with entangled pairs.
 == use
-Know the honest protocol first. Alice picks one random basis and sends random bits in it. Bob measures each photon in a random basis and keeps two tables. He guesses the basis. If he is right he wins. Alice then reveals her basis and bits, and Bob checks them against his table for that basis, which should agree completely.
+Know the honest protocol first. Alice picks one random basis and sends random bits in it. Bob measures each photon in a random basis and keeps two tables. He guesses the basis. If he is right he wins. Alice then reveals her basis and bits. Bob checks them against his table for that basis, which should agree completely.
 == idea
 **The fair method.** Alice chooses a kind, straight or slanted, and sends many photons of that kind. Bob reads each photon with a random reader and notes the results in two lists, one for each reader. Then he guesses the kind. If he is right, he wins. Then Alice says which bits she had sent, and Bob compares them with his list for that kind. This is meant to stop her from lying.
 
@@ -661,7 +661,7 @@ In both cases the result is $+2$ or $-2$. Try it with $Q=1,R=-1,S=1,T=1$. You ge
 
 **(c)** If a number is never above 2, then its average is also not above 2. If nobody in the class has more than 80 marks, the average cannot be 85.
 
-This step looks harmless, but it uses the assumption that all four values exist at the same time, although Alice measures only one of $Q,R$, and Bob only one of $S,T$. Say this in your answer.
+This step looks simple, but in it we use the assumption that all four values exist at the same time. In reality Alice measures only one of $Q,R$ and Bob only one of $S,T$. Say this in your answer.
 == write
 **(a)**
 
@@ -725,7 +725,7 @@ $Z\otimes Z$ means "both measure with $Z$, and multiply the two results". The av
 
 - The proof of the inequality used two assumptions. **Realism** says that the values of $Q,R,S,T$ exist before they are measured. **Locality** says that Alice's choice and result do not affect Bob's.
 - Experiments agree with $2\sqrt2$. So at least one of the two must be given up. The inequality does not tell us which.
-- The usual reading of quantum mechanics gives up realism, since results do not exist until the measurement. Other readings, such as Bohm's, keep realism and give up locality.
+- In the usual reading of quantum mechanics realism is given up, since results do not exist until the measurement. In other readings, such as Bohm's, realism is kept and locality is given up.
 - In no case can Alice send a message this way. Bob's own results look like fair coin flips, whatever she does.
 == note
 $S$ and $T$ are valid $\pm1$ observables. For example $S^2=\frac{(Z+X)^2}2=\frac{Z^2+X^2+ZX+XZ}2=\frac{2I}2=I$, because $ZX=-XZ$.
@@ -741,7 +741,7 @@ The surprising part is that Shor does not look for factors. He looks for a **rep
 
 **How does the order give the factors?** $2^4\equiv1$ means that 15 divides $2^4-1$. And $2^4-1=(2^2-1)(2^2+1)=3\times5$. These are the factors of 15.
 
-Finding the length of the pattern is hopeless for an ordinary computer if $N$ is large, because the pattern can be enormously long. A quantum computer finds it quickly. Everything else is done by an ordinary computer.
+Finding the length of the pattern is hopeless for an ordinary computer if $N$ is large. The pattern can be enormously long. A quantum computer finds it quickly. Everything else is done by an ordinary computer.
 
 $\gcd(a,b)$ is the greatest common divisor, which you know from school as HCF.
 
@@ -790,7 +790,7 @@ The 1 comes at the sixth step and not earlier. So the order is 6. Write down all
 - For example $5^2=25\equiv4$, $5\cdot20=100=4\cdot21+16$, and $5\cdot17=85=4\cdot21+1$.
 - $5^6\equiv1$, and none of $5^1,\dots,5^5$ is 1. So the order is $r=6$.
 == note
-Here $5^{3}\equiv20\equiv-1\pmod{21}$. So $x=5$ is one of the choices for which step 5 of Shor's algorithm fails, and another $x$ would have to be picked.
+Here $5^{3}\equiv20\equiv-1\pmod{21}$. So $x=5$ is one of the choices for which step 5 of Shor's algorithm fails. Another $x$ would have to be picked.
 :::
 
 ::: q PS4.26 | Why 15 is the first interesting number | compute
@@ -824,7 +824,7 @@ $U$ takes a number $y$ and turns it into $xy\bmod N$. Show that this is a permit
 == use
 $x$ has an inverse modulo $N$. So multiplication by $x$ can be undone.
 == idea
-**The idea.** If an operation only rearranges the basic states, like shuffling a pack of cards, it is always unitary. Shuffling can be undone, and nothing gets lost or doubled. So we have to show only that $y\mapsto xy$ is a shuffle, and that no two different $y$ land on the same place.
+**The idea.** If an operation only rearranges the basic states, like shuffling a pack of cards, it is always unitary. Shuffling can be undone, and nothing gets lost or doubled. So we have to show only that $y\mapsto xy$ is a shuffle, so that no two different $y$ land on the same place.
 
 Take $N=5$ and $x=2$. Then $0,1,2,3,4$ go to $0,2,4,1,3$. Every number appears once, so it is a shuffle.
 
