@@ -476,7 +476,36 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Each bucket has a <em class="t">local depth</em> <math><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></math>, the number of bits its own rows actually agree on. Always <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>≤</mo><mi>d</mi></mrow></math>. If <math><mrow><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup><mo>&lt;</mo><mi>d</mi></mrow></math>, then <math><msup><mn>2</mn><mrow><mi>d</mi><mo>−</mo><msup><mi>d</mi><mo lspace="0em" rspace="0em" class="tml-prime tml-lrg-pad">′</mo></msup></mrow></msup></math> directory entries share that bucket.</li>
 <li>A bucket holds a fixed number of rows, for example one disk block's worth.</li>
 </ul>
-<p>L07 slide 3 draws a directory with global depth 3 and only six buckets. Entries 010 and 011 share one bucket of local depth 2, which holds every key that starts with 01. Entries 100 and 101 share the bucket for keys that start with 10 in the same way. The other four entries (000, 001, 110 and 111) have a bucket each, with local depth 3. That makes <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math> entries for <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>6</mn></mrow></math> buckets.</p>
+<p>The local depth is easiest to see in a picture. L07 slide 3 draws a directory with global depth 3 and six buckets.</p>
+<figure class="fig">
+<svg class="plot" viewBox="0 0 400 286" role="img" aria-label="Directory entries 000 to 111. Entries 010 and 011 point to one bucket, entries 100 and 101 point to one bucket, and the other four entries have a bucket each.">
+<text class="lb" x="60" y="18" text-anchor="middle" style="fill:var(--fg)">Directory</text>
+<text class="lb" x="282" y="18" text-anchor="middle" style="fill:var(--fg)">Buckets</text>
+<rect x="28" y="30" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="47.5" text-anchor="middle" style="fill:var(--fg)">000</text>
+<rect x="28" y="62" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="79.5" text-anchor="middle" style="fill:var(--fg)">001</text>
+<rect x="28" y="94" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="111.5" text-anchor="middle" style="fill:var(--fg)">010</text>
+<rect x="28" y="126" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="143.5" text-anchor="middle" style="fill:var(--fg)">011</text>
+<rect x="28" y="158" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="175.5" text-anchor="middle" style="fill:var(--fg)">100</text>
+<rect x="28" y="190" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="207.5" text-anchor="middle" style="fill:var(--fg)">101</text>
+<rect x="28" y="222" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="239.5" text-anchor="middle" style="fill:var(--fg)">110</text>
+<rect x="28" y="254" width="64" height="26" fill="var(--card)" stroke="var(--axis)"/><text class="al" x="60" y="271.5" text-anchor="middle" style="fill:var(--fg)">111</text>
+<line x1="92" y1="43" x2="180" y2="43" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="180" y="30" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="190" y="47.5" style="fill:var(--fg)">keys 000…</text><text class="al" x="376" y="47.5" text-anchor="end">local depth 3</text>
+<line x1="92" y1="75" x2="180" y2="75" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="180" y="62" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="190" y="79.5" style="fill:var(--fg)">keys 001…</text><text class="al" x="376" y="79.5" text-anchor="end">local depth 3</text>
+<line x1="92" y1="107" x2="180" y2="123" stroke="var(--c2)" stroke-width="1.3"/>
+<line x1="92" y1="139" x2="180" y2="123" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="180" y="110" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c2) 16%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="190" y="127.5" style="fill:var(--fg)">keys 01…</text><text class="al" x="376" y="127.5" text-anchor="end">local depth 2</text>
+<line x1="92" y1="171" x2="180" y2="187" stroke="var(--c2)" stroke-width="1.3"/>
+<line x1="92" y1="203" x2="180" y2="187" stroke="var(--c2)" stroke-width="1.3"/>
+<rect x="180" y="174" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c2) 16%,var(--card))" stroke="var(--c2)" stroke-width="1.3"/><text class="al" x="190" y="191.5" style="fill:var(--fg)">keys 10…</text><text class="al" x="376" y="191.5" text-anchor="end">local depth 2</text>
+<line x1="92" y1="235" x2="180" y2="235" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="180" y="222" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="190" y="239.5" style="fill:var(--fg)">keys 110…</text><text class="al" x="376" y="239.5" text-anchor="end">local depth 3</text>
+<line x1="92" y1="267" x2="180" y2="267" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="180" y="254" width="204" height="26" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="190" y="271.5" style="fill:var(--fg)">keys 111…</text><text class="al" x="376" y="271.5" text-anchor="end">local depth 3</text>
+</svg>
+<figcaption>Global depth 3. Two entries can share one bucket, and that bucket then has a smaller local depth.</figcaption></figure>
+<p>The bucket for keys that start with 01 looks at only 2 bits, so its local depth is 2. The third bit of such a key can be 0 or 1. Both entries 010 and 011 must therefore lead to that bucket, which is the <math><mrow><msup><mn>2</mn><mrow><mn>3</mn><mo>−</mo><mn>2</mn></mrow></msup><mo>=</mo><mn>2</mn></mrow></math> entries from the rule above. Entries 100 and 101 share the bucket for 10 in the same way. The other four entries have a bucket each, with local depth 3. That makes <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>8</mn></mrow></math> entries for <math><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>6</mn></mrow></math> buckets.</p>
 <p>The name comes from the directory, which extends (doubles) as the file grows. The slides spell it "extendable" in one place and "extendible" in another. Both mean the same thing.</p>
 <figure class="slide"><img src="../../assets/slides/L07/p06.webp" alt="Slide: keys 8 to 15 in binary and four stages A to D of an extendible hash directory growing from 2 to 8 entries" loading="lazy">
 <figcaption>L07, slide 6. Keys 8, 9, 10, 15, 14, 13, 12, 11 inserted in that order, two rows per bucket. The small numbers 1 to 5 mark the steps. The directory doubles three times in all, and the slide leaves out the empty bucket shared by the entries that start with 0.</figcaption></figure>
@@ -738,6 +767,37 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 </table>
 <p>A <em class="t">dense</em> index has an entry for every value that appears in the file, so it can say whether a value exists without touching the data. A <em class="t">sparse</em> index has an entry for only some values (one per block), which works only because the data file is sorted. The slides use "non-dense" for sparse.</p>
 <p>The clustering index falls between these two definitions. Slide 5 calls it sparse, with one entry per data block. The picture on slide 7 has one entry per distinct value, and that is the count the board used (200 entries for 200 values). It is called sparse because it has far fewer entries than the file has rows. If a question asks for the number of entries, use the number of distinct values.</p>
+
+<h3>The four indexes on one small file</h3>
+<p>Take six employees with a key Eno and a department number Dno that can repeat. Each data block holds two rows. First store the file sorted on <strong>Eno</strong>.</p>
+<table class="tbl">
+<tr><th>Block</th><th>Rows (Eno, Dno)</th></tr>
+<tr><td>B1</td><td>(1, 5), (2, 3)</td></tr>
+<tr><td>B2</td><td>(4, 5), (6, 4)</td></tr>
+<tr><td>B3</td><td>(7, 3), (9, 5)</td></tr>
+</table>
+<ul>
+<li><strong>Primary index on Eno.</strong> One entry per block, holding its first key. The entries are 1 → B1, 4 → B2, 7 → B3. To find Eno 6, take the largest entry that is at most 6, which is 4, and read B2.</li>
+<li><strong>Secondary index on Dno (a non-key).</strong> One entry per department, leading to a list of row pointers. Here (B1, 2) means block B1, row 2.
+<br>3 → (B1, 2), (B3, 1)
+<br>4 → (B2, 2)
+<br>5 → (B1, 1), (B2, 1), (B3, 2)
+<br>The rows of department 5 are in three different blocks, so all three must be read.</li>
+</ul>
+<p>Now store the same six rows sorted on <strong>Dno</strong> instead.</p>
+<table class="tbl">
+<tr><th>Block</th><th>Rows (Eno, Dno)</th></tr>
+<tr><td>B1</td><td>(2, 3), (7, 3)</td></tr>
+<tr><td>B2</td><td>(6, 4), (1, 5)</td></tr>
+<tr><td>B3</td><td>(4, 5), (9, 5)</td></tr>
+</table>
+<ul>
+<li><strong>Clustering index on Dno.</strong> One entry per department, pointing to the first block that has it. The entries are 3 → B1, 4 → B2, 5 → B2. For department 5, start at B2 and read on into B3. That is two blocks, because equal values now sit together.</li>
+<li><strong>Secondary index on Eno (a key).</strong> The file is no longer sorted on Eno, so one entry per block is not enough. Every row needs its own entry.
+<br>1 → (B2, 2), 2 → (B1, 1), 4 → (B3, 1)
+<br>6 → (B2, 1), 7 → (B1, 2), 9 → (B3, 2)</li>
+</ul>
+<p>The sections below describe each kind in general.</p>
 
 <h3>Primary index</h3>
 <p>The data file is sorted on the key. The index has one entry per data block, holding the key of one row in that block and a pointer to the block. These entries are called <em class="t">anchor</em> entries.</p>
@@ -1070,6 +1130,14 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>Drawn this way, a multi-level index is a tree in which every node is one disk block. L10 defines a <em class="t">search tree of order <math><mi>p</mi></math></em>. Each node holds at most <math><mi>p</mi></math> pointers and one fewer keys,</p>
 <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><msub><mi>P</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>K</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msub><mi>P</mi><mi>q</mi></msub><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mo separator="true">,</mo><mspace width="1em"></mspace><mi>q</mi><mo>≤</mo><mi>p</mi><mo separator="true">,</mo></mrow></math></div>
 <p>with <math><msub><mi>K</mi><mn>1</mn></msub></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mn>2</mn></msub></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><mo>…</mo></mrow></math><wbr><math><mrow><mrow></mrow><mo>&lt;</mo><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></math>. Pointer <math><msub><mi>P</mi><mi>i</mi></msub></math> leads to the subtree of values <math><mi>X</mi></math> with <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mi>X</mi><mo>&lt;</mo><msub><mi>K</mi><mi>i</mi></msub></mrow></math>. <math><msub><mi>P</mi><mn>1</mn></msub></math> covers everything below <math><msub><mi>K</mi><mn>1</mn></msub></math> and <math><msub><mi>P</mi><mi>q</mi></msub></math> everything above <math><msub><mi>K</mi><mrow><mi>q</mi><mo>−</mo><mn>1</mn></mrow></msub></math>. The order <math><mi>p</mi></math> counts pointers, not keys.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>A node of a search tree of order 3 holds the keys 20 and 50. It has <math><mrow><mi>q</mi><mo>=</mo><mn>3</mn></mrow></math> pointers.</p>
+<ol class="steps">
+<li><math><msub><mi>P</mi><mn>1</mn></msub></math> leads to keys below 20, <math><msub><mi>P</mi><mn>2</mn></msub></math> to keys between 20 and 50, and <math><msub><mi>P</mi><mn>3</mn></msub></math> to keys above 50.</li>
+<li>To search for 35, compare it with the keys. <math><mrow><mn>20</mn><mo>&lt;</mo><mn>35</mn><mo>&lt;</mo><mn>50</mn></mrow></math>, so follow <math><msub><mi>P</mi><mn>2</mn></msub></math> and read that node.</li>
+<li>To search for 60, <math><mrow><mn>60</mn><mo>&gt;</mo><mn>50</mn></mrow></math>, so follow <math><msub><mi>P</mi><mn>3</mn></msub></math>.</li>
+<li>To search for 20, it is in this node, so stop.</li>
+</ol></div>
 <p>Each key <math><msub><mi>K</mi><mi>i</mi></msub></math> also comes with a pointer to the row with that key, or to the data block that holds the row (slide 5). The notation above leaves it out. The B-tree in 2.8 writes it explicitly.</p>
 <p>For the tree to be fast, it must be <em class="t">balanced</em>, meaning every leaf is at the same depth. An unbalanced tree can degrade into a long chain, and then a lookup reads many blocks. Inserting and deleting should also not require rebuilding large parts of the tree. A plain multi-level index fails this second test, because it is a set of sorted files and an insert into a sorted file shifts everything after it. B-trees and B+-trees solve both problems.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
@@ -1247,6 +1315,27 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li>Final tree. Root [40]. Under it, [20] with leaves [10, 20] and [30, 40], and [60] with leaves [50, 60] and [70]. All leaves are at depth 3.</li>
 <li>Check by searching 40. At the root, <math><mrow><mn>40</mn><mo>≤</mo><mn>40</mn></mrow></math>, go left. At [20], <math><mrow><mn>40</mn><mo>&gt;</mo><mn>20</mn></mrow></math>, go right. Leaf [30, 40] holds it.</li>
 </ol></div>
+<figure class="fig">
+<svg class="plot" viewBox="0 0 400 206" role="img" aria-label="Root 40. Below it, internal nodes 20 and 60. Below those, leaves 10 20, 30 40, 50 60 and 70, linked left to right.">
+<line x1="200" y1="34" x2="98" y2="78" stroke="var(--edge)" stroke-width="1.3"/>
+<line x1="200" y1="34" x2="302" y2="78" stroke="var(--edge)" stroke-width="1.3"/>
+<line x1="98" y1="108" x2="47" y2="152" stroke="var(--edge)" stroke-width="1.3"/>
+<line x1="98" y1="108" x2="149" y2="152" stroke="var(--edge)" stroke-width="1.3"/>
+<line x1="302" y1="108" x2="251" y2="152" stroke="var(--edge)" stroke-width="1.3"/>
+<line x1="302" y1="108" x2="353" y2="152" stroke="var(--edge)" stroke-width="1.3"/>
+<rect x="170" y="4" width="60" height="30" rx="5" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="200" y="23.5" text-anchor="middle" style="fill:var(--fg)">40</text>
+<rect x="68" y="78" width="60" height="30" rx="5" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="98" y="97.5" text-anchor="middle" style="fill:var(--fg)">20</text>
+<rect x="272" y="78" width="60" height="30" rx="5" fill="color-mix(in srgb,var(--c3) 16%,var(--card))" stroke="var(--c3)" stroke-width="1.3"/><text class="al" x="302" y="97.5" text-anchor="middle" style="fill:var(--fg)">60</text>
+<rect x="8" y="152" width="78" height="30" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="47" y="171.5" text-anchor="middle" style="fill:var(--fg)">10, 20</text>
+<path d="M86 167h22m-6 -5l6 5l-6 5" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="110" y="152" width="78" height="30" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="149" y="171.5" text-anchor="middle" style="fill:var(--fg)">30, 40</text>
+<path d="M188 167h22m-6 -5l6 5l-6 5" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="212" y="152" width="78" height="30" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="251" y="171.5" text-anchor="middle" style="fill:var(--fg)">50, 60</text>
+<path d="M290 167h22m-6 -5l6 5l-6 5" fill="none" stroke="var(--c1)" stroke-width="1.3"/>
+<rect x="314" y="152" width="78" height="30" rx="5" fill="color-mix(in srgb,var(--c1) 16%,var(--card))" stroke="var(--c1)" stroke-width="1.3"/><text class="al" x="353" y="171.5" text-anchor="middle" style="fill:var(--fg)">70</text>
+<text class="al" x="200" y="202" text-anchor="middle">Leaves, linked left to right</text>
+</svg>
+<figcaption>The final tree of the example. The internal nodes only steer the search. Every key is in a leaf, so 20, 40 and 60 each appear twice.</figcaption></figure>
 <h3>Range queries on the linked leaves</h3>
 <p>The board listed three kinds of range (class notes, page 41). All of them use the chain of leaves.</p>
 <ul>

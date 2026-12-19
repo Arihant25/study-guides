@@ -1242,6 +1242,13 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><strong>Materialisation.</strong> Each operator runs to completion and writes its whole result. The next operator reads it back. This costs a write and a read of every intermediate block, but it is simple and the result can be reused.</li>
 <li><strong>Pipelining.</strong> Several operators run interleaved. Each row produced by one operator is passed straight to the next, so the intermediate result is never stored. This saves the disk traffic but needs memory for all the operators running at once.</li>
 </ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>The query is <math><mrow><msub><mi>π</mi><mi>L</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>σ</mi><mi>c</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>R</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>. <math><mi>R</mi></math> has 5000 blocks, and the rows that pass <math><mi>c</mi></math> fill 1000 blocks.</p>
+<ol class="steps">
+<li>Materialised. The selection reads 5000 blocks and writes its 1000 result blocks to disk. The projection then reads those 1000 blocks. Total <math><mrow><mn>5000</mn><mo>+</mo><mn>1000</mn><mo>+</mo><mn>1000</mn><mo>=</mo><mn>7000</mn></mrow></math> block accesses.</li>
+<li>Pipelined. The selection reads a row, tests it, and hands it straight to the projection if it passes. Nothing is stored in between. Total 5000.</li>
+<li>The saving is <math><mrow><mn>2</mn><mo>×</mo><mn>1000</mn></mrow></math>, one write and one read of every intermediate block.</li>
+</ol></div>
 <p>The choice depends on the sizes of the intermediate results and on what the next operator needs. A selection above a scan is always pipelined, since it looks at one row at a time. The build side of a hash join must be complete before probing starts, and a sort must see all its input before producing the first row, so those break the pipeline.</p>
 <div class="card remember"><span class="tag">Remember</span><ul>
 <li>Physical plan = logical plan plus an algorithm and access path at every node, plus materialise or pipeline on every edge.</li>

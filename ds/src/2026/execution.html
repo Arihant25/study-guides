@@ -696,6 +696,19 @@
 <p>The method needs each bucket of the smaller relation to fit in memory. With \(M - 1\) buckets of at most \(M\) blocks, that means about \(B(S) \le M(M-1)\), the same bound as the L06 problem in 1.11.</p>
 </div>
 
+<div class="card ex"><span class="tag">Example with rows</span>
+<p>R.A holds 1, 4, 6, 7 and S.A holds 4, 5, 7, 7, 8. Use two buckets with \(h(A) = A \bmod 2\), so even values go to bucket 0 and odd values to bucket 1.</p>
+<table class="tbl">
+<tr><th>Bucket</th><th>From R</th><th>From S</th><th>Matches</th></tr>
+<tr><td>0 (even)</td><td>4, 6</td><td>4, 8</td><td>4 with 4</td></tr>
+<tr><td>1 (odd)</td><td>1, 7</td><td>5, 7, 7</td><td>7 with 7, twice</td></tr>
+</table>
+<ol class="steps">
+<li>Bucket 0 of R is compared only with bucket 0 of S. An even value can never equal an odd one, so nothing is missed.</li>
+<li>Bucket 1 is joined in the same way, after bucket 0 is finished. Only one pair of buckets has to be worked on at a time.</li>
+<li>The result has \(1 + 2 = 3\) rows.</li>
+<li>Check against the full lists. 4 appears once in each, and 7 appears once in R and twice in S, so there are \(1 + 2 = 3\) pairs.</li>
+</ol></div>
 <h3>Hybrid hash join</h3>
 <p>The slide's idea is to start joining during partitioning. Give enough buffers to keep bucket 1 of the smaller relation in memory, as a hash table, while the other buckets go to disk. Then, while partitioning the larger relation, any row that hashes to bucket 1 is joined at once and never written. The remaining buckets are joined as in the Grace method.</p>
 <div class="card ex"><span class="tag">Example</span>
@@ -909,6 +922,16 @@
 </ol>
 </div>
 
+<div class="card ex"><span class="tag">Example</span>
+<p>A tiny pool has two frames. Frame 1 holds page 5, which is dirty and has pin count 0. Frame 2 holds page 8, which is clean and has pin count 1.</p>
+<ol class="steps">
+<li>An operation asks for page 8. The page table says frame 2, so this is a hit. Its pin count becomes 2. The disk is not used.</li>
+<li>Another operation asks for page 3. It is not in the page table, so this is a miss, and there is no free frame.</li>
+<li>Page 8 is pinned, so it cannot be evicted. The victim has to be page 5.</li>
+<li>Page 5 is dirty, so write it to disk first. That is 1 disk write.</li>
+<li>Read page 3 into frame 1. That is 1 disk read. Set its pin count to 1 and its dirty flag to 0.</li>
+<li>The page table now says page 3 → frame 1 and page 8 → frame 2. The entry for page 5 is gone.</li>
+</ol></div>
 <h3>Locks and latches</h3>
 <table class="tbl">
 <tr><th></th><th>Lock</th><th>Latch</th></tr>

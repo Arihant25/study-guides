@@ -144,4 +144,8 @@ Also take screenshots of a few answers and derivation boxes and look at them. Th
 - Build, commit and push after each change. If the site exists in more than one repo, sync every copy and check the copies match.
 - If the network is down, commit locally and retry the push in the background. Tell the student that the live site is behind but their local copy is up to date.
 - Generate long HTML edits from a Python script written to a file. Do not pipe the script through a shell heredoc, because that removed backslashes from TeX and regex patterns and corrupted the output. In Python, keep TeX in raw strings, and watch for `\'` inside raw strings, which stays as two characters.
-- When the student reports one problem, such as a skipped step or an unexplained formula, treat it as an example of a class of problem and audit the whole page for that class. They will ask about the rest anyway.
+- When the student suggests an improvement or reports one problem, such as a skipped step or an unexplained formula, do two things.
+  1. Fix that part, then commit and push it straight away so they can read it.
+  2. Treat it as an example of a class of problem. Go through everything after that part, including the later pages of a multi-page guide, and fix other places with the same problem. Then push again. They will ask about the rest anyway. Leave parts that already work alone.
+
+  Look especially for terms used before they are introduced, structures or schemes described without a small worked example, options compared only in a table, and layouts that need a picture.

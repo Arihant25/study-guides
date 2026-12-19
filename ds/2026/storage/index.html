@@ -1068,7 +1068,20 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>A <em class="t">heap file</em> is an unordered collection of pages, with rows in no particular order. It supports create, get, write and delete page, and iterate over all pages. If the heap is a single file, page <math><mi>i</mi></math> is found directly at byte offset</p>
 <div class="eq"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>offset</mtext><mrow><mspace width="0.2778em"></mspace><mo>=</mo><mspace width="0.2778em"></mspace></mrow><mtext>page number</mtext><mrow><mspace width="0.222em"></mspace><mo>×</mo><mspace width="0.222em"></mspace></mrow><mtext>page size</mtext><mi>.</mi></mrow></math></div>
 <p>For example, page 3 of a file with 8 KB pages starts at byte <math><mrow><mn>3</mn><mo>×</mo><mn>8192</mn><mo>=</mo><mn>24576</mn></mrow></math>.</p>
-<p>With several files, the DBMS needs to know which pages exist and which have free space. There are two designs. L06 shows a <em class="t">linked list</em>, in which a header page stored at a known place points to a list of full pages and a list of pages with free space. Each page holds two page-id pointers (previous and next) plus data. L04 shows a <em class="t">page directory</em>, which is a set of special pages that record the location of every data page and its free space (number of free slots, list of empty pages). The directory must always agree with the data pages.</p>
+<p>With several files, that formula is not enough. The DBMS has to keep track of which pages exist and which of them have room for a new row. There are two designs.</p>
+<ul>
+<li><strong>Linked list</strong> (L06). A <em class="t">header page</em> stored at a known place points to two lists, one of full pages and one of pages with free space. Each page holds two page ids (the previous and the next page in its list) plus its data.</li>
+<li><strong>Page directory</strong> (L04). A few special pages hold a table with the location of every data page and how much free space it has. The directory must always agree with the data pages, so it is updated whenever their free space changes.</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>A heap file has 5 pages. Pages 1, 3 and 4 are full, page 2 has 300 free bytes and page 5 has 2000. A new row of 1000 bytes arrives.</p>
+<ol class="steps">
+<li>With the linked list, read the header page. The free list is page 2, then page 5.</li>
+<li>Read page 2. It has only 300 free bytes, so follow its pointer to page 5, which has room. Two data pages were read to find the space.</li>
+<li>With the directory, read the directory page. It shows 300 bytes for page 2 and 2000 for page 5.</li>
+<li>Go straight to page 5. Only one data page was read.</li>
+</ol>
+<p>The difference grows with the file, because the linked list may pass many pages that are nearly full.</p></div>
 <div class="slidepair">
 <figure class="slide"><img src="../../assets/slides/L06/p03.webp" alt="Slide: heap file as two linked lists from a header page, one of full pages and one of pages with free space" loading="lazy">
 <figcaption>L06, slide 3. A heap file as linked lists. Finding free space means walking the free list.</figcaption></figure>
@@ -1107,6 +1120,21 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p>The address of a row is its <em class="t">tuple identifier</em> (TID), also called record id (RID) in DB2. It is a pair of the page number <math><mi>p</mi></math> and the slot number <math><mi>s</mi></math>.</p>
 <div class="eq boxed"><math display="block" class="tml-display" style="display:block math;"><mrow><mtext>TID</mtext><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo separator="true">,</mo><mi>s</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
 <p>To fetch a row from its TID, read page <math><mi>p</mi></math> (one page access) and look up slot <math><mi>s</mi></math> to find the byte offset. When rows move inside the page during compaction, only the slot array changes, so the TID stays valid. This stability is the reason for the design. Indexes (page 2) store TIDs, and they would all need updating if row addresses changed whenever a page was tidied. PostgreSQL uses TIDs and DB2 uses RIDs.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>Page 7 holds three rows of 100, 150 and 120 bytes, written one after another from byte 0. To keep the numbers simple, the header is left out.</p>
+<table class="tbl">
+<tr><th>Slot</th><th>Offset at first</th><th>After deleting row 2</th><th>After compaction</th></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>2</td><td>100</td><td>empty</td><td>empty</td></tr>
+<tr><td>3</td><td>250</td><td>250</td><td>100</td></tr>
+<tr><td>Free space starts at</td><td>370</td><td>370</td><td>220</td></tr>
+</table>
+<ol class="steps">
+<li>Row 1 fills bytes 0 to 99, row 2 bytes 100 to 249 and row 3 bytes 250 to 369. Each slot holds the first of these numbers.</li>
+<li>Deleting row 2 only empties slot 2. Its 150 bytes become a gap.</li>
+<li>Compaction moves row 3 down to byte 100 and writes 100 into slot 3. The free space now starts at <math><mrow><mn>100</mn><mo>+</mo><mn>120</mn><mo>=</mo><mn>220</mn></mrow></math>.</li>
+<li>The TID of row 3 is (7, 3) before and after. An index that stores (7, 3) still finds the row, because it looks up slot 3 and reads whatever offset is there.</li>
+</ol></div>
 <p>The slides name the alternatives. <em class="t">Direct addressing</em> stores the logical offset of the row in the segment, which breaks when rows move. <em class="t">Indirect addressing</em> uses either TIDs or a separate mapping table from row ids to locations.</p>
 <h3>Page layouts in real systems</h3>
 <p>L04 slides 18 to 21 show four commercial and open-source layouts. All of them use the slotted idea, though they differ in which end of the page holds the slots.</p>
@@ -1186,7 +1214,22 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <h3>Reaching the <math><mi>i</mi></math>-th field directly</h3>
 <figure class="slide"><img src="../../assets/slides/L05/p04.webp" alt="Slide: a row with a field count and a delimiter after each field, a row with an array of offsets before the fields, and a fixed-size row with address of third field B plus L1 plus L2" loading="lazy">
 <figcaption>L05, slide 4. Top, a field count with a delimiter ($) after each field. Below it, an array of offsets before the fields. For fixed-size fields, field 3 starts at <math><mrow><mi>B</mi><mo>+</mo><msub><mi>L</mi><mn>1</mn></msub><mo>+</mo><msub><mi>L</mi><mn>2</mn></msub></mrow></math>.</figcaption></figure>
-<p>The slide shows two formats for variable-length rows. In the first, the row starts with the number of fields, and a delimiter such as $ follows each field. To find field <math><mi>i</mi></math> you must scan past all of the fields before it. In the second, the row starts with an array of offsets, one per field and one more for the end of the row. The <math><mi>i</mi></math>-th field starts at the <math><mi>i</mi></math>-th offset, so any field can be reached directly without reading the fields before it. A NULL field takes no space, because its offset simply equals the next one. The directory adds only a few bytes. If all fields have fixed lengths <math><mrow><msub><mi>L</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>L</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo></mrow></math>, field 3 of a row starting at address <math><mi>B</mi></math> is at <math><mrow><mi>B</mi><mo>+</mo><msub><mi>L</mi><mn>1</mn></msub><mo>+</mo><msub><mi>L</mi><mn>2</mn></msub></mrow></math>, with no directory at all. Rows that grow are awkward to handle. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
+<p>If every field has a fixed length, finding a field is only addition. For a row that starts at address <math><mi>B</mi></math> with field lengths <math><mrow><msub><mi>L</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>L</mi><mn>2</mn></msub><mo separator="true">,</mo><mo>…</mo></mrow></math>, field 3 starts at <math><mrow><mi>B</mi><mo>+</mo><msub><mi>L</mi><mn>1</mn></msub><mo>+</mo><msub><mi>L</mi><mn>2</mn></msub></mrow></math>.</p>
+<p>With variable-length fields the lengths differ from row to row, so the row itself must say where its fields are. The slide shows two formats.</p>
+<ul>
+<li><strong>Count and delimiters.</strong> The row starts with the number of fields, and a special character such as $ follows each field. To reach field <math><mi>i</mi></math>, you read through all the fields before it.</li>
+<li><strong>Array of offsets.</strong> The row starts with a list of positions, one for the start of each field and one more for the end of the row. To reach field <math><mi>i</mi></math>, you read the <math><mi>i</mi></math>-th position and jump there.</li>
+</ul>
+<div class="card ex"><span class="tag">Example</span>
+<p>A row has three fields, which are Name = Asha, Phone = NULL and City = Pune.</p>
+<ol class="steps">
+<li>With delimiters the row is 3 Asha$$Pune$. To find City, scan past two $ signs.</li>
+<li>With offsets, three fields need <math><mrow><mn>3</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>4</mn></mrow></math> positions. At 2 bytes each they take bytes 0 to 7, so the first field starts at byte 8.</li>
+<li>Asha fills bytes 8 to 11, Phone takes nothing, and Pune fills bytes 12 to 15. The positions are <strong>8, 12, 12, 16</strong>.</li>
+<li>To find City (field 3), read the third position, 12, and the fourth, 16. The value is in bytes 12 to 15. Name was never read.</li>
+<li>Phone starts at 12 and the next field also starts at 12, so it has length 0. That is how a NULL takes no space in the data part.</li>
+</ol></div>
+<p>The offset array adds only a few bytes per row. Rows that grow are awkward in either format. When a value gets longer, or an attribute is added or dropped, the row no longer fits where it was.</p>
 <p>Oracle's two answers are on L04 slide 20. With <em class="t">row migration</em>, an updated row that no longer fits moves as a whole to another block, and a pointer to it stays in the old place so that its ROWID remains valid. With <em class="t">row chaining</em>, a row too large for one block is split into pieces in several blocks, each pointing to the next. Either way, reading the row costs at least one extra block access.</p>
 <h3>Unspanned and spanned</h3>
 <figure class="slide"><img src="../../assets/slides/L05/p05.webp" alt="Slide: unspanned blocks with unused space at the end, spanned blocks where record 4 continues into the next block with a pointer P" loading="lazy">

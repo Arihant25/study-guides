@@ -1151,6 +1151,20 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <figcaption>L22, slide 8. Case 3. The two transactions overlap almost completely, so the write sets have to be compared as well.</figcaption></figure>
 <p>The symbol ∩ means "the items in both sets" (intersection), and ∅ is the empty set. So "WriteSet(T<sub>i</sub>) ∩ ReadSet(T<sub>j</sub>) = ∅" says that T<sub>j</sub> read nothing that T<sub>i</sub> wrote.</p>
 <p>Here is why these conditions are needed. In case 2, T<sub>j</sub> may have read an item before T<sub>i</sub>'s write phase put the new value in. Then T<sub>j</sub> saw the old value, but it is supposed to come after T<sub>i</sub>, so it should have seen the new one. In case 3, the write phases may also overlap, so if both write the same item the final value could come from either. Checking that the write sets do not share items rules that out.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>T<sub>1</sub> has validated and is still writing. Its write set is {X}. Three other transactions started reading before T<sub>1</sub> finished. Each is checked against T<sub>1</sub>.</p>
+<table class="tbl">
+<tr><th>Transaction</th><th>Read set</th><th>Write set</th><th>Case 2</th><th>Case 3</th></tr>
+<tr><td>T<sub>2</sub></td><td>Y, Z</td><td>Z</td><td>pass</td><td>pass</td></tr>
+<tr><td>T<sub>3</sub></td><td>X</td><td>Z</td><td>abort</td><td>abort</td></tr>
+<tr><td>T<sub>4</sub></td><td>Y</td><td>X</td><td>pass</td><td>abort</td></tr>
+</table>
+<ol class="steps">
+<li>T<sub>2</sub> did not read or write X, so it shares nothing with {X}. It passes in both cases.</li>
+<li>T<sub>3</sub> read X, so {X} ∩ {X} = {X}, which is not empty. It may have read the old X, so it aborts in both cases.</li>
+<li>T<sub>4</sub> did not read X but wants to write it. In case 2, T<sub>1</sub> finishes writing first, so T<sub>4</sub>'s value correctly ends up last and it passes.</li>
+<li>In case 3 the two write phases overlap, so T<sub>1</sub>'s X could land after T<sub>4</sub>'s. The write sets share X, so T<sub>4</sub> aborts.</li>
+</ol></div>
 <figure class="slide"><img src="../../assets/slides/L22/p09.webp" alt="Slide: OCC example, T2 aborted because it read Y, which T1 and T3 wrote" loading="lazy">
 <figcaption>L22, slide 9. T<sub>2</sub> starts reading while T<sub>1</sub> (top) or T<sub>3</sub> (bottom) is still running. Both times T<sub>2</sub> read Y, which the other wrote, so T<sub>2</sub> is aborted and restarted.</figcaption></figure>
 <div class="card exam"><span class="tag">Write this in the exam</span>
@@ -1198,6 +1212,18 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <p class="slides">Lecture L22, slides 12 to 21</p>
 <p class="oneline">Keep old versions of each item, so readers read a consistent snapshot and never block writers.</p>
 <p>In <em class="t">multi-version concurrency control</em> (MVCC), a write does not overwrite an item. It creates a new <em class="t">version</em> of it. We write X0 for the initial version of X, then X1, X2 and so on. Each transaction starts at some time and sees a <em class="t">snapshot</em>, the database as it was when it started, where every item has a fixed value. A read returns the version from that snapshot, or the transaction's own newer version if it has written the item.</p>
+<div class="card ex"><span class="tag">Example</span>
+<p>X starts with one version, X0 = 10.</p>
+<table class="tbl">
+<tr><th>Time</th><th>What happens</th><th>Versions of X</th></tr>
+<tr><td>1</td><td>T<sub>1</sub> starts. Its snapshot has X0.</td><td>X0 = 10</td></tr>
+<tr><td>2</td><td>T<sub>2</sub> starts and writes X = 20.</td><td>X0 = 10, X1 = 20 (not committed)</td></tr>
+<tr><td>3</td><td>T<sub>2</sub> commits.</td><td>X0 = 10, X1 = 20</td></tr>
+<tr><td>4</td><td>T<sub>1</sub> reads X and gets <strong>10</strong>.</td><td>X0 = 10, X1 = 20</td></tr>
+<tr><td>5</td><td>T<sub>3</sub> starts, reads X and gets <strong>20</strong>.</td><td>X0 = 10, X1 = 20</td></tr>
+<tr><td>6</td><td>T<sub>1</sub> commits.</td><td>X1 = 20 (X0 can be deleted)</td></tr>
+</table>
+<p>At time 4 the newest committed value is 20, but T<sub>1</sub> started before T<sub>2</sub> committed, so its snapshot still has 10. T<sub>1</sub> did not wait for T<sub>2</sub>, and T<sub>2</sub> did not wait for T<sub>1</sub>. After time 6 the only active transaction, T<sub>3</sub>, started after X1 was committed, so nobody can need X0 any more.</p></div>
 <h3>Snapshot isolation</h3>
 <p>The most common form is <em class="t">snapshot isolation</em>. The slides give it two selling points.</p>
 <ul>
@@ -1299,6 +1325,21 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <tr><td><strong>Undo/redo logging</strong></td><td>&lt;T, X, old, new&gt;</td><td>Only: the update record reaches disk before the changed X does. The commit may be before or after the data.</td><td>Redo committed transactions from the start forward, and undo uncommitted ones from the end backward.</td></tr>
 </table>
 <p>The rule shared by all three, "log record on disk before the data page", is the <em class="t">write-ahead logging</em> rule (WAL). It is why the buffer manager cannot write a dirty page whenever it likes. Before background writing (L14) sends a dirty page to disk, the log records for the changes on that page must be flushed. That is the "certain requirements" L14 mentions without saying what they are.</p>
+<h4>The three schemes on one transaction</h4>
+<p>T changes A from 10 to 20 and B from 5 to 7. The schemes differ in what they log and in the order in which things reach the disk.</p>
+<table class="tbl">
+<tr><th>Order on disk</th><th>Undo</th><th>Redo</th><th>Undo/redo</th></tr>
+<tr><td>First</td><td>&lt;START T&gt;<br>&lt;T, A, 10&gt;<br>&lt;T, B, 5&gt;</td><td>&lt;START T&gt;<br>&lt;T, A, 20&gt;<br>&lt;T, B, 7&gt;</td><td>&lt;START T&gt;<br>&lt;T, A, 10, 20&gt;<br>&lt;T, B, 5, 7&gt;</td></tr>
+<tr><td>Then</td><td>the data, A = 20 and B = 7</td><td>&lt;COMMIT T&gt;</td><td rowspan="2">the data and &lt;COMMIT T&gt;, in any order</td></tr>
+<tr><td>Last</td><td>&lt;COMMIT T&gt;</td><td>the data, A = 20 and B = 7</td></tr>
+</table>
+<p>Now suppose that the system crashes at the point between "then" and "last".</p>
+<ul>
+<li><strong>Undo.</strong> The new data is on disk but there is no COMMIT, so T does not count as committed. The log has the old values, so recovery puts back A = 10 and B = 5.</li>
+<li><strong>Redo.</strong> COMMIT is on disk but the data may not be. The log has the new values, so recovery writes A = 20 and B = 7.</li>
+<li><strong>Undo/redo.</strong> The log has both values. Recovery redoes T if COMMIT is in the log and undoes it if not.</li>
+</ul>
+<p>This also explains the rules. An undo log has no new values, so it cannot repair a committed transaction whose data is missing. The data must therefore reach the disk before COMMIT. A redo log has no old values, so it cannot remove the changes of an uncommitted transaction. The data must therefore stay off the disk until after COMMIT.</p>
 <h3>Steal and force</h3>
 <p>The schemes match two buffer policies.</p>
 <ul>
@@ -1317,6 +1358,25 @@ figure.slide figcaption{font-size:.84rem; color:var(--muted-fg); margin-top:8px;
 <li><strong>Simple (quiescent) checkpoint</strong> for undo logging. Stop accepting new transactions, wait until all active ones commit or abort, flush the log, write &lt;CKPT&gt;, and carry on. Recovery scans back only to the latest &lt;CKPT&gt;, since every transaction before it is finished. The cost is that the system stalls while it waits.</li>
 <li><strong>Non-quiescent checkpoint</strong>. Write &lt;START CKPT(T<sub>1</sub>, ..., T<sub>k</sub>)&gt; listing the active transactions, keep accepting new ones, and write &lt;END CKPT&gt; once all of T<sub>1</sub> to T<sub>k</sub> have finished. When an undo recovery scanning backward meets &lt;END CKPT&gt; first, it only needs to go back as far as the matching &lt;START CKPT&gt;. If it meets a &lt;START CKPT&gt; with no END, the crash came during the checkpoint, and it must go back to the earliest &lt;START T<sub>i</sub>&gt; of the listed transactions.</li>
 </ul>
+<div class="card ex"><span class="tag">Example of a non-quiescent checkpoint</span>
+<p>An undo log holds these records when the system crashes.</p>
+<ol>
+<li>&lt;START T<sub>1</sub>&gt;</li>
+<li>&lt;T<sub>1</sub>, A, 5&gt;</li>
+<li>&lt;START CKPT(T<sub>1</sub>)&gt;</li>
+<li>&lt;START T<sub>2</sub>&gt;</li>
+<li>&lt;T<sub>2</sub>, B, 8&gt;</li>
+<li>&lt;COMMIT T<sub>1</sub>&gt;</li>
+<li>&lt;END CKPT&gt;</li>
+<li>&lt;T<sub>2</sub>, C, 3&gt;</li>
+</ol>
+<ol class="steps">
+<li>Scan backward. Record 8 belongs to T<sub>2</sub>, which has no COMMIT, so put back C = 3.</li>
+<li>Record 7 is an END CKPT. Every transaction that was active at record 3 has finished, so the scan can stop at record 3.</li>
+<li>Record 5 is T<sub>2</sub>'s, so put back B = 8. Records 1 and 2 are never read.</li>
+<li>Suppose instead that the crash came right after record 5. Undo record 5 as before. The scan then meets START CKPT(T<sub>1</sub>) without having seen an END.</li>
+<li>T<sub>1</sub> was active then and has not committed, so go on back to &lt;START T<sub>1</sub>&gt; and put back A = 5.</li>
+</ol></div>
 <div class="card exam"><span class="tag">Write this in the exam</span>
 <h4>Recover from an undo/redo log after a crash</h4>
 <ol class="steps lines">
